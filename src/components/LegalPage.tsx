@@ -8,7 +8,7 @@ const Page = styled.main`
   min-height: 100dvh;
   padding: calc(4.5rem + 26px) 1rem 80px;
   background:
-    radial-gradient(circle at 82% 0%, rgba(181, 168, 255, 0.13), transparent 28rem),
+    radial-gradient(circle at 82% 0%, var(--primary-accent-tr), transparent 28rem),
     var(--global-primary-bg);
 
   @media (max-width: 768px) {
@@ -22,18 +22,14 @@ const Shell = styled.div`
 `;
 
 const Header = styled.header`
-  padding: clamp(22px, 4vw, 42px);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  background: linear-gradient(130deg, var(--global-div), var(--global-secondary-bg));
+  padding: clamp(18px, 3vw, 30px) 0 0;
 
-  h1 { margin: 20px 0 10px; color: var(--global-text); font-size: clamp(30px, 5vw, 48px); letter-spacing: -0.06em; line-height: 1; }
-  p { max-width: 66ch; margin: 0; color: var(--global-text-muted-strong); font-size: 13px; line-height: 1.65; }
+  h1 { margin: 16px 0 10px; color: var(--global-text); font-size: clamp(30px, 5vw, 44px); letter-spacing: -0.03em; line-height: 1.02; font-weight: 800; }
+  p { max-width: 66ch; margin: 0; color: var(--global-text-muted-strong); font-size: 13.5px; line-height: 1.65; }
 
   @media (max-width: 480px) {
-    padding: 20px 16px;
-    border-radius: var(--global-border-radius);
-    h1 { font-size: clamp(29px, 10vw, 39px); line-height: 1.04; letter-spacing: -0.045em; }
+    padding: 16px 0 0;
+    h1 { font-size: clamp(28px, 9vw, 36px); line-height: 1.05; letter-spacing: -0.03em; }
     p { font-size: 12.5px; line-height: 1.6; }
   }
 `;
@@ -52,12 +48,10 @@ const BackLink = styled(Link)`
 const Eyebrow = styled.div`
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   color: var(--primary-accent);
-  font-size: 10px;
-  font-weight: 850;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
+  font-size: 12px;
+  font-weight: 700;
   svg { color: var(--primary-accent); }
 `;
 
