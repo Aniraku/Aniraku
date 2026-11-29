@@ -196,15 +196,13 @@ const VisuallyHiddenHeading = styled.h1`
   border: 0;
 `;
 
+/* Single-column control strip: the old sticky side rail is gone — the
+   sort/pause/search controls sit in one toolbar row above the cards. */
 const TwoColumnLayout = styled.div`
   display: flex;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 1.25rem;
   width: 100%;
-  height: 100%;
-
-  @media (max-width: 1000px) {
-    flex-direction: column;
-  }
 `;
 
 const MainColumn = styled.div`
@@ -223,19 +221,18 @@ const ContentContainer = styled.div`
 `;
 
 const SideColumn = styled.div`
-  position: sticky;
-  top: 4.5rem;
   display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  gap: 0.75rem;
-  align-self: flex-start;
-  width: 21rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem;
+  background: var(--global-card-bg);
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-md);
 
-  @media (max-width: 1000px) {
-    position: static;
-    order: -1;
-    width: 100%;
+  /* Controls spread across the toolbar row. */
+  & > * {
+    flex: 1 1 auto;
   }
 `;
 
@@ -244,10 +241,9 @@ const SidePanel = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  padding: 0.5rem;
-  background-color: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
 `;
 
 const SidePanelSection = styled.div`
@@ -1524,6 +1520,93 @@ const History = () => {
         sub='Pick up where you left off — progress is saved on this device the moment an episode plays.'
       />
       <TwoColumnLayout>
+        <SideColumn>
+          <SidePanel>
+            <SidePanelSection>
+              <SortRow>
+                <ThemedSelect
+                  fullWidth
+                  value={order}
+                  onChange={(value) => setOrder(value as SortValue)}
+                  ariaLabel='Sort'
+                  options={SORT_OPTIONS}
+                />
+                <DirectionButton
+                  type='button'
+                  onClick={handleDirectionToggle}
+                  title={direction === 'asc' ? 'Ascending' : 'Descending'}
+                  aria-label={direction === 'asc' ? 'Ascending' : 'Descending'}
+                >
+                  {direction === 'asc' ? <IoArrowUp /> : <IoArrowDown />}
+                </DirectionButton>
+              </SortRow>
+              <PauseRow>
+                <PauseLabel>Pause history</PauseLabel>
+                <SwitchButton
+                  type='button'
+                  role='switch'
+                  aria-checked={historyPaused}
+                  aria-label='Pause history'
+                  onClick={handlePauseChange}
+                >
+                  <SwitchTrack $checked={historyPaused}>
+                    <SwitchThumb $checked={historyPaused} />
+                  </SwitchTrack>
+                </SwitchButton>
+              </PauseRow>
+            </SidePanelSection>
+            <SearchInput
+              type='text'
+              placeholder='Search history'
+              value={filter}
+              onChange={handleFilterChange}
+            />
+            <HelpSection>
+              <HelpToggle>What's all this?</HelpToggle>
+              <HelpContent>
+                <HelpBlock>
+                  <span>
+                    <strong>Local</strong> browser watch history, tracked
+                    automatically as you watch.
+                  </span>
+                </HelpBlock>
+                <HelpBlock>
+                  <span>
+                    Use the dropdown to sort by{' '}
+                    <strong>last watched</strong>, <strong>A-Z</strong>,{' '}
+                    <strong>progress</strong>, or <strong>air date</strong>.
+                  </span>
+                  <span>
+                    <IoArrowUp />
+                    <IoArrowDown /> Toggle between ascending and descending
+                    order.
+                  </span>
+                </HelpBlock>
+                <HelpBlock>
+                  <span>
+                    <strong>Pause history</strong> temporarily stops recording
+                    local watch history.
+                  </span>
+                </HelpBlock>
+                <HelpBlock>
+                  <span>
+                    <strong>Search history</strong> by anime title.
+                  </span>
+                </HelpBlock>
+                <HelpBlock>
+                  <span>
+                    Tick a card's checkbox (or <strong>Select all</strong>)
+                    to pick entries, then <strong>Remove selected</strong> or{' '}
+                    <strong>Clear History</strong> — both ask once more
+                    before doing anything, and offer <strong>Undo</strong>{' '}
+                    right after.
+                  </span>
+                </HelpBlock>
+              </HelpContent>
+            </HelpSection>
+          </SidePanel>
+        </SideColumn>
+
         <MainColumn>
           <ContentContainer>
             {undo ? (
@@ -1646,92 +1729,6 @@ const History = () => {
           ) : null}
         </MainColumn>
 
-        <SideColumn>
-          <SidePanel>
-            <SidePanelSection>
-              <SortRow>
-                <ThemedSelect
-                  fullWidth
-                  value={order}
-                  onChange={(value) => setOrder(value as SortValue)}
-                  ariaLabel='Sort'
-                  options={SORT_OPTIONS}
-                />
-                <DirectionButton
-                  type='button'
-                  onClick={handleDirectionToggle}
-                  title={direction === 'asc' ? 'Ascending' : 'Descending'}
-                  aria-label={direction === 'asc' ? 'Ascending' : 'Descending'}
-                >
-                  {direction === 'asc' ? <IoArrowUp /> : <IoArrowDown />}
-                </DirectionButton>
-              </SortRow>
-              <PauseRow>
-                <PauseLabel>Pause history</PauseLabel>
-                <SwitchButton
-                  type='button'
-                  role='switch'
-                  aria-checked={historyPaused}
-                  aria-label='Pause history'
-                  onClick={handlePauseChange}
-                >
-                  <SwitchTrack $checked={historyPaused}>
-                    <SwitchThumb $checked={historyPaused} />
-                  </SwitchTrack>
-                </SwitchButton>
-              </PauseRow>
-            </SidePanelSection>
-            <SearchInput
-              type='text'
-              placeholder='Search history'
-              value={filter}
-              onChange={handleFilterChange}
-            />
-            <HelpSection>
-              <HelpToggle>What's all this?</HelpToggle>
-              <HelpContent>
-                <HelpBlock>
-                  <span>
-                    <strong>Local</strong> browser watch history, tracked
-                    automatically as you watch.
-                  </span>
-                </HelpBlock>
-                <HelpBlock>
-                  <span>
-                    Use the dropdown to sort by{' '}
-                    <strong>last watched</strong>, <strong>A-Z</strong>,{' '}
-                    <strong>progress</strong>, or <strong>air date</strong>.
-                  </span>
-                  <span>
-                    <IoArrowUp />
-                    <IoArrowDown /> Toggle between ascending and descending
-                    order.
-                  </span>
-                </HelpBlock>
-                <HelpBlock>
-                  <span>
-                    <strong>Pause history</strong> temporarily stops recording
-                    local watch history.
-                  </span>
-                </HelpBlock>
-                <HelpBlock>
-                  <span>
-                    <strong>Search history</strong> by anime title.
-                  </span>
-                </HelpBlock>
-                <HelpBlock>
-                  <span>
-                    Tick a card's checkbox (or <strong>Select all</strong>)
-                    to pick entries, then <strong>Remove selected</strong> or{' '}
-                    <strong>Clear History</strong> — both ask once more
-                    before doing anything, and offer <strong>Undo</strong>{' '}
-                    right after.
-                  </span>
-                </HelpBlock>
-              </HelpContent>
-            </HelpSection>
-          </SidePanel>
-        </SideColumn>
       </TwoColumnLayout>
       {toast ? (
         <Toast key={toast.id} role='status'>

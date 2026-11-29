@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import styled from 'styled-components';
+import { Link } from 'react-router-dom';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { IoIosArrowForward } from 'react-icons/io';
+import { FaStar } from 'react-icons/fa';
 import { fetchAdvancedSearch } from '../index';
 import CardGrid, { StyledCardGrid } from '../components/Cards/CardGrid';
 import { SkeletonCard } from '../components/Skeletons/Skeletons';
@@ -11,6 +14,8 @@ import { filterAdult, useNsfw } from '../hooks/useNsfw';
 import { useEdgeFade } from '../hooks/useEdgeFade';
 import { edgeFadeCss } from '../components/shared/edgeFade';
 import PageHero from '../components/shared/PageHero';
+import { infoPathFor } from '../utils/animePaths';
+import { resolveDisplayTitle } from '../lib/displayLanguage';
 import { useSeo, breadcrumbLd } from '../utils/seo';
 
 // Season display order.
@@ -32,6 +37,13 @@ const currentSeason = (): (typeof SEASONS)[number] => {
   if (m >= 7 && m <= 9) return 'SUMMER';
   return 'FALL';
 };
+
+// Leaderboard descriptions arrive with AniList markup — strip tags.
+const stripDesc = (html: string): string =>
+  html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const capitalizeSeason = (season: string) =>
   season.charAt(0) + season.slice(1).toLowerCase();
@@ -194,10 +206,163 @@ const YearRail = styled.div`
   }
 `;
 
+/* Top-5 leaderboard — the editorial moment: five full-width landscape
+   feature cards with rank numerals, then the compact grid. Only on page 1. */
+const Leaderboard = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+`;
+
+const LeaderboardHeader = styled.h2`
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--global-text);
+
+  svg {
+    color: var(--primary-accent);
+    flex-shrink: 0;
+  }
+`;
+
+const LeaderCard = styled(Link)`
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: 13rem;
+  overflow: hidden;
+  color: var(--global-text);
+  text-decoration: none;
+  background: var(--global-card-bg);
+  border-radius: var(--radius-md);
+  isolation: isolate;
+
+  img {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
+  /* Bottom scrim behind the text block */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      0deg,
+      rgb(0 0 0 / 78%) 0%,
+      rgb(0 0 0 / 28%) 45%,
+      transparent 72%
+    );
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover img {
+      transform: scale(1.04);
+    }
+    &:hover {
+      box-shadow: 0 12px 36px rgb(0 0 0 / 45%);
+    }
+  }
+  &:active img {
+    transform: scale(1.04);
+  }
+
+  @media (max-width: 700px) {
+    min-height: 10rem;
+  }
+`;
+
+/* The rank numeral sits LEFT of the still, outside the artwork. */
+const LeaderRank = styled.span`
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 4.5rem;
+  min-height: 13rem;
+  font-size: 3rem;
+  font-weight: 800;
+  font-style: italic;
+  color: var(--global-text);
+  background: var(--global-card-bg);
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+  font-variant-numeric: tabular-nums;
+
+  @media (max-width: 700px) {
+    width: 3.25rem;
+    min-height: 10rem;
+    font-size: 2.2rem;
+  }
+`;
+
+const LeaderCardInner = styled.span`
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  min-width: 0;
+`;
+
+const LeaderBody = styled.span`
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  width: min(42rem, 100%);
+  padding: 1.25rem 1.5rem;
+`;
+
+const LeaderTitle = styled.span`
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+  text-shadow: 0 2px 12px rgb(0 0 0 / 55%);
+`;
+
+const LeaderMeta = styled.span`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  align-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgb(255 255 255 / 82%);
+
+  svg {
+    color: var(--primary-accent);
+    margin-right: 0.15rem;
+  }
+`;
+
+const LeaderDesc = styled.span`
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: rgb(255 255 255 / 75%);
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+
+  @media (max-width: 700px) {
+    display: none;
+  }
+`;
+
 const ContentColumn = styled.div`
   display: flex;
   flex-direction: column;
   height: 100%;
+  gap: 2rem;
 `;
 
 const PaginationContainer = styled.div`
@@ -446,6 +611,16 @@ const Trending = () => {
     () => filterAdult(anime, nsfwEnabled),
     [anime, nsfwEnabled],
   );
+  // Page 1 splits into the top-5 leaderboard + the compact grid; deeper
+  // pages are grid-only (a leaderboard of page-2 results reads wrong).
+  const leaderboard = useMemo(
+    () => (page === 1 ? visibleAnime.slice(0, 5) : []),
+    [visibleAnime, page],
+  );
+  const gridAnime = useMemo(
+    () => (page === 1 ? visibleAnime.slice(5) : visibleAnime),
+    [visibleAnime, page],
+  );
 
   useSeo({
     title: 'Trending Anime — Most Popular This Season | Aniraku',
@@ -610,13 +785,67 @@ const Trending = () => {
             ))}
           </StyledCardGrid>
         ) : (
-          <CardGrid
-            animeData={visibleAnime}
-            hasNextPage={false}
-            onLoadMore={() => {
-              /* Paginated page — no infinite scroll here. */
-            }}
-          />
+          <>
+            {/* Top-5 leaderboard — page 1 only; the season's five biggest
+                titles get the editorial moment, the rest the compact grid. */}
+            {page === 1 && leaderboard.length > 0 && (
+              <Leaderboard aria-label='Top 5 trending'>
+                <LeaderboardHeader>
+                  <IoIosArrowForward aria-hidden='true' />
+                  Top 5
+                </LeaderboardHeader>
+                {leaderboard.map((anime, index) => {
+                  const name = resolveDisplayTitle(anime.title);
+                  return (
+                    <LeaderCard key={anime.id} to={infoPathFor(anime)}>
+                      <LeaderRank aria-hidden='true'>{index + 1}</LeaderRank>
+                      <LeaderCardInner>
+                        <img
+                          src={anime.cover || anime.image}
+                          alt=''
+                          loading='lazy'
+                          decoding='async'
+                        />
+                        <LeaderBody>
+                          <LeaderTitle>{name}</LeaderTitle>
+                          <LeaderMeta>
+                            {!!anime.rating && (
+                              <span>
+                                <FaStar aria-hidden='true' />
+                                {Math.round(anime.rating * 10) / 10}
+                              </span>
+                            )}
+                            {anime.type && <span>{anime.type}</span>}
+                            {!!anime.totalEpisodes && (
+                              <span>{anime.totalEpisodes} eps</span>
+                            )}
+                            {anime.genres?.[0] && (
+                              <span>{anime.genres.slice(0, 2).join(' · ')}</span>
+                            )}
+                          </LeaderMeta>
+                          {anime.description && (
+                            <LeaderDesc>
+                              {stripDesc(anime.description)}
+                            </LeaderDesc>
+                          )}
+                        </LeaderBody>
+                      </LeaderCardInner>
+                    </LeaderCard>
+                  );
+                })}
+              </Leaderboard>
+            )}
+
+            {gridAnime.length > 0 && (
+              <CardGrid
+                animeData={gridAnime}
+                hasNextPage={false}
+                onLoadMore={() => {
+                  /* Paginated page — no infinite scroll here. */
+                }}
+              />
+            )}
+          </>
         )}
       </ContentColumn>
 
