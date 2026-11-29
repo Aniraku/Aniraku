@@ -95,29 +95,21 @@ const MainContent = styled.div`
   min-width: 0;
 `;
 
-/* Just Finished / Top Movies: two rails side by side ≥900px, stacked below. */
+/* Just Finished / Top Movies: full-width stacked rails. */
 const SideListRow = styled.div`
-  display: grid;
-  gap: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
   width: 100%;
-  grid-template-columns: 1fr;
-
-  @media (min-width: 900px) {
-    grid-template-columns: 1fr 1fr;
-  }
 `;
 
-/* Top Airing / Upcoming / Schedule: same pairing rhythm. */
+/* Top Airing / Upcoming / Schedule: full-width stacked rails. */
 const Side = styled.aside`
-  display: grid;
-  gap: 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5rem;
   width: 100%;
   min-width: 0;
-  grid-template-columns: 1fr;
-
-  @media (min-width: 900px) {
-    grid-template-columns: 1fr 1fr;
-  }
 `;
 
 const ScheduleSlot = styled.div`

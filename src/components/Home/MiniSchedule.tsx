@@ -151,9 +151,9 @@ const Row = styled(Link)<{ $aired: boolean }>`
   position: relative;
   box-sizing: border-box;
   display: flex;
-  gap: 0.75rem;
+  gap: 0.7rem;
   align-items: center;
-  height: 2.625rem;
+  height: 4rem;
   padding: 0 0.75rem;
   text-decoration: none;
   border-bottom: 1px solid var(--global-border-color);
@@ -177,6 +177,24 @@ const Row = styled(Link)<{ $aired: boolean }>`
   }
 `;
 
+/* Persistent mini-poster — every row shows its title's art. */
+const RowPoster = styled.span`
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 2.6rem;
+  height: 3.4rem;
+  overflow: hidden;
+  background-color: var(--global-primary-skeleton);
+  border-radius: var(--radius-xs);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+`;
+
 const RowTime = styled.span`
   flex-shrink: 0;
   width: 3rem;
@@ -190,9 +208,13 @@ const RowTitle = styled.span`
   min-width: 0;
   overflow: hidden;
   font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.3;
   color: var(--title-color, var(--global-text-muted));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 `;
 
 // Plain "EP n" text — no boxed chip.
@@ -399,6 +421,19 @@ export const MiniSchedule: React.FC = () => {
                     onMouseEnter={() => setHovered(i)}
                     onMouseLeave={() => setHovered(null)}
                   >
+                    <RowPoster aria-hidden='true'>
+                      <img
+                        src={
+                          e.anime.thumbnail ||
+                          e.anime.image ||
+                          e.anime.coverImage?.large ||
+                          ''
+                        }
+                        alt=''
+                        loading='lazy'
+                        decoding='async'
+                      />
+                    </RowPoster>
                     <RowTime>{time === prevTime ? '' : time}</RowTime>
                     <RowTitle>{name}</RowTitle>
                     <RowEpisode>EP {e.episode}</RowEpisode>

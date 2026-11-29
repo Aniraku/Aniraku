@@ -1,7 +1,7 @@
 import React from 'react';
 import styled from 'styled-components';
 import { Link } from 'react-router-dom';
-import { IoChevronForward, IoChevronDown } from 'react-icons/io5';
+import { IoChevronForward } from 'react-icons/io5';
 import { TbCards } from 'react-icons/tb';
 import { resolveDisplayTitle } from '../../lib/displayLanguage';
 import { FaStar } from 'react-icons/fa';
@@ -9,16 +9,15 @@ import type { Anime } from '../../hooks/animeInterface';
 import StatusIndicator from '../shared/StatusIndicator';
 import { infoPathFor } from '../../utils/animePaths';
 
-// SidePanels — side-list sections: TOP AIRING, UPCOMING, JUST FINISHED, TOP
-// MOVIES. Bordered wrapper contains the header, the 6rem cards (poster +
-// title/status + a plain meta line), and a boxed chevron-down link at the
-// bottom that navigates to the full list page (`listPath`) rather than
-// expanding in place. Renders nothing when empty.
+// SidePanels — horizontal poster-card rails (Top Airing, Upcoming, Just
+// Finished, Top Movies). Each rail: ember-chevron header, a scroll-snap row
+// of portrait cards with rank badges, and a "View all" pill. Renders nothing
+// when empty.
 
-// Same format whitelist as the side list (matched case-insensitively
+// Same format whitelist as the old side list (matched case-insensitively
 // because the API may report "Movie" rather than "MOVIE").
 const FORMATS = ['OVA', 'SPECIAL', 'TV', 'TV_SHORT', 'MOVIE', 'ONA', 'MUSIC'];
-const DEFAULT_VISIBLE = 5;
+const DEFAULT_VISIBLE = 14;
 
 const Panel = styled.section`
   display: flex;
@@ -28,39 +27,46 @@ const Panel = styled.section`
   overflow: hidden;
 `;
 
-/* Rails sit directly on the page ground — no boxed wrapper. */
 const PanelWrapper = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 0;
-  background-color: transparent;
-  border: none;
-  border-radius: 0;
 `;
 
 const PanelHeader = styled.header`
   display: flex;
-  gap: 0.4rem;
+  gap: 0.5rem;
   align-items: center;
+  justify-content: space-between;
   padding: 0 0 0.75rem;
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--global-text);
 
-  svg {
-    font-size: 1.1rem;
-    color: var(--primary-accent);
-    flex-shrink: 0;
+  > span {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--global-text);
+
+    svg {
+      font-size: 1.2rem;
+      color: var(--primary-accent);
+      flex-shrink: 0;
+    }
   }
 `;
 
+/* Horizontal scroll-snap row of portrait cards. */
 const CardList = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+  flex-direction: row;
+  gap: 0.9rem;
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-bottom: 0.25rem;
   scrollbar-width: none;
-  border-radius: var(--radius-md);
 
   &::-webkit-scrollbar {
     display: none;
@@ -70,9 +76,10 @@ const CardList = styled.div`
 const Card = styled(Link)`
   position: relative;
   display: flex;
-  gap: 0.6rem;
-  align-items: center;
-  height: 5.5rem;
+  flex-direction: column;
+  flex: 0 0 auto;
+  width: clamp(8.5rem, 13vw, 10.5rem);
+  scroll-snap-align: start;
   overflow: hidden;
   cursor: pointer;
   color: inherit;
@@ -83,91 +90,90 @@ const Card = styled(Link)`
     background-color 0.2s ease-in-out,
     transform 0.2s ease-in-out;
 
-  &:hover,
-  &:active,
-  &:focus {
-    color: var(--side-list-accent, var(--global-text));
-    background-color: var(--global-button-hover-bg);
-    transform: translateX(2px);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--global-button-hover-bg);
+      transform: translateY(-3px);
+    }
+  }
+  &:active {
+    transform: translateY(-1px) scale(0.98);
   }
 `;
 
 const CardImage = styled.div`
   position: relative;
   z-index: var(--z-index-above, 1);
-  width: 4rem;
-  min-width: 4rem;
-  height: 5.5rem;
+  aspect-ratio: 133 / 184;
   overflow: hidden;
   background-color: var(--global-primary-skeleton);
-  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
 
   img {
-    width: 4rem;
-    height: 5.5rem;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
+    transition: transform 0.35s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
+  ${Card}:hover & {
+    img {
+      transform: scale(1.05);
+    }
   }
 `;
 
 const CardContent = styled.div`
   position: relative;
   z-index: var(--z-index-above, 1);
-  min-width: 0;
-  flex: 1;
-`;
-
-const TitleRow = styled.div`
   display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  padding: 0.5rem;
-  cursor: pointer;
-  border-radius: var(--global-border-radius);
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+  padding: 0.5rem 0.6rem 0.6rem;
 `;
 
 const Title = styled.span`
-  display: -webkit-box;
   overflow: hidden;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 600;
-  letter-spacing: 0.01em;
-  line-height: 1.25;
-  line-clamp: 2;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  line-height: 1.3;
+  color: var(--global-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
-// Big rank numeral over the poster's bottom-left corner (Re:Anime's
-// Top-Trending look) — index+1 of the visible list.
+// Big italic rank numeral over the poster's bottom-left corner — index+1
+// of the visible list.
 const RankNumeral = styled.span`
   position: absolute;
-  bottom: -0.2rem;
-  left: 0.15rem;
+  bottom: -0.3rem;
+  left: 0.2rem;
   z-index: var(--z-index-above, 2);
-  font-size: 1.9rem;
+  font-size: 2.4rem;
   font-weight: 800;
   font-style: italic;
   line-height: 1;
   color: #fff;
   pointer-events: none;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
 `;
 
 const Details = styled.div`
   display: flex;
-  gap: 0.3rem;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.55rem;
   align-items: center;
-  margin: 0.2rem 1.25rem 0 0.5rem;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--global-text-muted);
+  font-variant-numeric: tabular-nums;
 
   svg {
-    color: var(--side-list-accent, var(--primary-accent));
+    color: var(--global-text-muted);
   }
 `;
 
-// Plain muted meta segments — no chip chrome; the row reads as one quiet
-// "★ 85 · TV · 12" line.
 const Detail = styled.span`
   display: flex;
   flex-shrink: 0;
@@ -180,7 +186,7 @@ const Detail = styled.span`
   }
 `;
 
-/* Quiet "View all" text link that closes the rail — no boxed chrome. */
+/* Quiet "View all" pill that closes the rail. */
 const ViewMoreButton = styled(Link)`
   display: flex;
   gap: 0.3rem;
@@ -211,15 +217,19 @@ const ViewMoreButton = styled(Link)`
   }
 `;
 
-// 96px skeleton rows matching the content-loader rects.
-const SkeletonRow = styled.div`
-  height: 5.5rem;
+/* Portrait skeleton cards for the rail's loading state. */
+const SkeletonCard = styled.div`
+  flex: 0 0 auto;
+  width: clamp(8.5rem, 13vw, 10.5rem);
+  aspect-ratio: 133 / 184;
   overflow: hidden;
   background-color: var(--global-card-bg);
   border-radius: var(--radius-md);
 
   svg {
     display: block;
+    width: 100%;
+    height: 100%;
     background-color: var(--global-primary-skeleton);
   }
 
@@ -234,7 +244,7 @@ export const SidePanel: React.FC<{
   defaultVisible?: number;
   loading?: boolean;
   icon?: React.ReactNode;
-  /** Full-list page the bottom chevron opens (e.g. `/search?status=...`). */
+  /** Full-list page the "View all" pill opens (e.g. `/search?status=...`). */
   listPath: string;
 }> = ({
   title,
@@ -257,25 +267,26 @@ export const SidePanel: React.FC<{
     <Panel>
       <PanelWrapper>
         <PanelHeader>
-          {icon ?? <IoChevronForward />}
-          {title}
+          <span>
+            {icon ?? <IoChevronForward aria-hidden='true' />}
+            {title}
+          </span>
+          <ViewMoreButton
+            to={listPath}
+            aria-label={`View all ${title.toLowerCase()}`}
+            title={`View all ${title.toLowerCase()}`}
+          >
+            View all
+          </ViewMoreButton>
         </PanelHeader>
-        <CardList>
+        <CardList aria-label={`${title} rail`}>
           {loading
-            ? Array.from({ length: DEFAULT_VISIBLE }, (_, i) => (
-                <SkeletonRow key={i}>
-                  <svg
-                    width='100%'
-                    height='96'
-                    viewBox='0 0 400 96'
-                    preserveAspectRatio='xMinYMin slice'
-                  >
-                    <rect x='0' y='0' width='68' height='96' rx='5' ry='5' />
-                    <rect x='85' y='23' width='220' height='13' rx='5' ry='5' />
-                    <rect x='95' y='45' width='180' height='10' rx='5' ry='5' />
-                    <rect x='95' y='65' width='140' height='10' rx='5' ry='5' />
+            ? Array.from({ length: 6 }, (_, i) => (
+                <SkeletonCard key={i} aria-hidden='true'>
+                  <svg viewBox='0 0 170 235' preserveAspectRatio='none'>
+                    <rect x='0' y='0' width='170' height='235' rx='10' ry='10' />
                   </svg>
-                </SkeletonRow>
+                </SkeletonCard>
               ))
             : visible.map((anime, index) => {
                 const name = resolveDisplayTitle(anime.title) || 'Untitled';
@@ -296,7 +307,6 @@ export const SidePanel: React.FC<{
                       {
                         ['--side-list-accent' as string]:
                           anime.color || undefined,
-                        animationDelay: `${index * 0.1}s`,
                       } as React.CSSProperties
                     }
                   >
@@ -314,23 +324,21 @@ export const SidePanel: React.FC<{
                       <RankNumeral>{index + 1}</RankNumeral>
                     </CardImage>
                     <CardContent>
-                      <TitleRow>
-                        <Title>{name}</Title>
-                      </TitleRow>
+                      <Title>{name}</Title>
                       <Details>
                         {!!anime.rating && (
                           <Detail>
-                            <FaStar />
+                            <FaStar aria-hidden='true' />
                             {Math.round(anime.rating * 10)}
                           </Detail>
                         )}
                         {anime.type && <Detail>{anime.type}</Detail>}
                         {eps != null && eps > 0 && (
                           <Detail>
-                            <TbCards />
+                            <TbCards aria-hidden='true' />
                             {isPartial
-                              ? `${anime.currentEpisode} / ${eps}`
-                              : ` ${eps}`}
+                              ? `${anime.currentEpisode}/${eps}`
+                              : eps}
                           </Detail>
                         )}
                       </Details>
@@ -339,15 +347,9 @@ export const SidePanel: React.FC<{
                 );
               })}
         </CardList>
-        <ViewMoreButton
-          to={listPath}
-          aria-label={`View all ${title.toLowerCase()}`}
-          title={`View all ${title.toLowerCase()}`}
-        >
-          View all
-          <IoChevronDown size={16} />
-        </ViewMoreButton>
       </PanelWrapper>
     </Panel>
   );
 };
+
+export default SidePanel;
