@@ -180,9 +180,9 @@ const DayCell = styled.button<{
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  min-height: 5.4rem;
-  padding: 0.375rem;
+  gap: 0.3rem;
+  min-height: 7rem;
+  padding: 0.45rem;
   overflow: hidden;
   font-family: var(--app-font-family);
   text-align: left;
@@ -213,8 +213,8 @@ const DayCell = styled.button<{
   }
 
   @media (max-width: 500px) {
-    min-height: 4rem;
-    padding: 0.25rem;
+    min-height: 4.5rem;
+    padding: 0.3rem;
   }
 `;
 
@@ -257,13 +257,19 @@ const DayThumbs = styled.span`
 
 const DayThumb = styled.img`
   width: 100%;
-  height: 1.4rem;
+  height: 1.9rem;
   object-fit: cover;
   background: var(--global-primary-skeleton);
-  border-radius: 2px;
+  border-radius: var(--radius-xs);
+  transition: transform 0.25s ease-in-out;
+
+  /* Backward reference is safe: DayCell is declared above. */
+  ${DayCell}:hover & {
+    transform: scale(1.04);
+  }
 
   @media (max-width: 500px) {
-    height: 1rem;
+    height: 1.3rem;
   }
 `;
 
@@ -687,12 +693,12 @@ const pulse = css`
 
 /* Calendar skeleton: pulsing cells in the same 7-col grid. */
 const SkeletonCell = styled.div`
-  min-height: 5.4rem;
+  min-height: 7rem;
   border-radius: var(--radius-sm);
   ${pulse}
 
   @media (max-width: 500px) {
-    min-height: 4rem;
+    min-height: 4.5rem;
   }
 `;
 
