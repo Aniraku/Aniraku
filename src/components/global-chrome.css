@@ -121,10 +121,12 @@
   font-size: 1.2rem;
 }
 
-.shareButton:hover {
-  color: var(--global-button-text);
-  text-decoration: underline;
-  transform: scale(1.15);
+@media (hover: hover) and (pointer: fine) {
+  .shareButton:hover {
+    color: var(--global-button-text);
+    text-decoration: underline;
+    transform: scale(1.15);
+  }
 }
 
 /* --- footer legal links (user mandate: Privacy/Terms/DMCA/AGPL/

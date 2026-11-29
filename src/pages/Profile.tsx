@@ -597,15 +597,18 @@ const StatusChipRow = styled.div`
 `;
 
 const StatusChip = styled.button<{ $active?: boolean }>`
-  padding: 6px 12px;
-  font-size: 12px;
+  padding: 6px 14px;
+  font-size: 13px;
   font-weight: 600;
-  color: ${({ $active }) => ($active ? '#fff' : 'var(--global-text)')};
+  font-family: var(--app-font-family);
+  color: ${({ $active }) =>
+    $active ? 'var(--primary-accent-contrast)' : 'var(--global-text-muted)'};
   cursor: pointer;
   background: ${({ $active }) =>
-    $active ? 'var(--primary-accent)' : 'var(--global-div-tr)'};
+    $active ? 'var(--global-text)' : 'var(--global-div)'};
   border: 1px solid
-    ${({ $active }) => ($active ? 'var(--primary-accent)' : 'var(--global-border-color)')};
+    ${({ $active }) =>
+      $active ? 'var(--global-text)' : 'var(--global-border-color)'};
   border-radius: 999px;
 `;
 
@@ -616,11 +619,8 @@ const BookmarkStatusBadge = styled.span`
   padding: 3px 8px;
   font-size: 10px;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: #fff;
-  background: rgba(0, 0, 0, 0.72);
-  border: 1px solid var(--global-border-color);
+  background: rgb(0 0 0 / 62%);
   border-radius: 999px;
 `;
 

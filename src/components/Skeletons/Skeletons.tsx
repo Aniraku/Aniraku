@@ -1,8 +1,10 @@
 import React from "react";
-import styled, { keyframes } from "styled-components";
+import styled, { css, keyframes } from "styled-components";
 
 /**
- * Loading skeletons with the pop-in entrance and primary/secondary shimmer.
+ * Loading skeletons — the premium language: solid tone blocks with a soft
+ * light sweep (transform-only, compositor-friendly), pop-in entrance, and a
+ * static mid-tone fallback for reduced-motion users.
  */
 
 // Pop-in entrance
@@ -17,20 +19,54 @@ const popInSk = keyframes`
   }
 `;
 
-// Background pulse between primary and secondary skeleton colors
-const skeletonPulse = keyframes`
-  0%, 100% {
-    background-color: var(--global-primary-skeleton);
+/* The sweep: a soft diagonal light band travels across the block once every
+   1.6s. Transform/opacity only — no repaint of the block itself. */
+const shimmerSweep = keyframes`
+  0% {
+    transform: translateX(-120%);
   }
-  50% {
+  100% {
+    transform: translateX(220%);
+  }
+`;
+
+/* Shared skeleton surface: tone block + sweeping highlight. Wrapped in the
+   css helper — keyframes interpolated in a plain string throw SC error #12. */
+const skeletonSurface = css`
+  position: relative;
+  overflow: hidden;
+  background-color: var(--global-primary-skeleton);
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 45%;
+    background: linear-gradient(
+      100deg,
+      transparent 0%,
+      var(--global-secondary-skeleton) 45%,
+      var(--global-secondary-skeleton) 55%,
+      transparent 100%
+    );
+    transform: translateX(-120%);
+    animation: ${shimmerSweep} 1.6s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+      opacity: 0;
+    }
     background-color: var(--global-secondary-skeleton);
   }
 `;
 
 export const SkeletonBox = styled.div`
-  background-color: var(--global-primary-skeleton);
-  border-radius: var(--global-border-radius);
-  animation: ${skeletonPulse} 2.5s ease-in-out infinite;
+  ${skeletonSurface}
+  border-radius: var(--radius-md);
 `;
 
 export const SkeletonImageBox = styled(SkeletonBox)`
@@ -44,24 +80,27 @@ export const SkeletonTextLine = styled(SkeletonBox)<{
 }>`
   width: ${(props) => props.width ?? "100%"};
   height: ${(props) => props.height ?? "1rem"};
-  border-radius: 0.3125rem;
+  border-radius: var(--radius-pill);
 `;
 
 const CardSkeletonContainer = styled.div`
-  animation: ${popInSk} 2s ease-in-out infinite alternate;
+  /* One-shot entrance — the sweep belongs to the box surfaces (status),
+     not the whole card. */
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ${popInSk} 0.2s ease-out 1;
+  }
   display: flex;
   flex-direction: column;
   width: 100%;
 `;
 
+/* Poster placeholder — pure aspect-ratio box (the old % padding hack
+   resolved against the wrong base in grid contexts). */
 const SkeletonImage = styled.div`
-  position: relative;
+  ${skeletonSurface}
   width: 100%;
-  padding-top: calc(100% * 184 / 133);
-  background-color: var(--global-primary-skeleton);
-  border-radius: var(--global-border-radius);
-  overflow: hidden;
-  animation: ${skeletonPulse} 2.5s ease-in-out infinite;
+  aspect-ratio: 133 / 184;
+  border-radius: var(--radius-md);
 `;
 
 const SkeletonTextBlock = styled.div`
@@ -95,6 +134,10 @@ const Spinner = styled.div`
       transform: rotate(360deg);
     }
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-duration: 2.4s;
+  }
 `;
 
 const InlineLoaderContainer = styled.div`
@@ -113,8 +156,8 @@ export const SkeletonCard: React.FC = () => (
   <CardSkeletonContainer>
     <SkeletonImage />
     <SkeletonTextBlock>
-      <SkeletonTextLine height="1.5rem" />
-      <SkeletonTextLine width="90%" height="0.75rem" />
+      <SkeletonTextLine height="1.25rem" />
+      <SkeletonTextLine width="55%" height="0.75rem" />
     </SkeletonTextBlock>
   </CardSkeletonContainer>
 );
@@ -126,7 +169,6 @@ export const SkeletonSlide: React.FC = () => (
       width: "100%",
       height: "100%",
       minHeight: "20rem",
-      borderRadius: "var(--global-border-radius)",
     }}
   />
 );
@@ -137,7 +179,6 @@ export const SkeletonPlayer: React.FC = () => (
     style={{
       width: "100%",
       aspectRatio: "16 / 9",
-      borderRadius: "var(--global-border-radius)",
     }}
   />
 );

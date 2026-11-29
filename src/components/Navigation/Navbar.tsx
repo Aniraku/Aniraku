@@ -1,6 +1,16 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { FiSearch, FiBell, FiX, FiLogIn, FiUserPlus } from 'react-icons/fi';
+import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import {
+  FiSearch,
+  FiBell,
+  FiX,
+  FiLogIn,
+  FiUserPlus,
+  FiHome,
+  FiCalendar,
+  FiClock,
+  FiTrendingUp,
+} from 'react-icons/fi';
 import { FaHeart } from 'react-icons/fa';
 import { GiPerspectiveDiceSixFacesRandom } from 'react-icons/gi';
 import { MdOutlineKeyboard } from 'react-icons/md';
@@ -275,6 +285,28 @@ const Navbar = () => {
 
   const hasQuery = query.trim().length > 0;
 
+  // Segmented route nav — the Cinejoy-pattern primary chrome: icon + label
+  // segments with the solid active block. BottomNav owns ≤768px, so the
+  // segments retire there.
+  const segments = [
+    { to: '/', label: 'Home', icon: <FiHome aria-hidden='true' />, end: true },
+    {
+      to: '/trending',
+      label: 'Trending',
+      icon: <FiTrendingUp aria-hidden='true' />,
+    },
+    {
+      to: '/schedule',
+      label: 'Schedule',
+      icon: <FiCalendar aria-hidden='true' />,
+    },
+    {
+      to: '/history',
+      label: 'History',
+      icon: <FiClock aria-hidden='true' />,
+    },
+  ];
+
   return (
     <>
       <header className={`navbar ${scrolled ? 'scrolled' : ''}`}>
@@ -312,6 +344,24 @@ const Navbar = () => {
                 />
               </Link>
             </div>
+
+            {/* Segmented route chrome (the Cinejoy-pattern): the active
+                segment is the solid white block with dark text. */}
+            <nav className='navSegments' aria-label='Primary'>
+              {segments.map((segment) => (
+                <NavLink
+                  key={segment.to}
+                  to={segment.to}
+                  end={segment.end}
+                  className={({ isActive }) =>
+                    `navSegment${isActive ? ' active' : ''}`
+                  }
+                >
+                  {segment.icon}
+                  <span>{segment.label}</span>
+                </NavLink>
+              ))}
+            </nav>
 
             {/* live `Dv` search section: [input container box, action
                 buttons] as siblings; the slash hint is the last child INSIDE

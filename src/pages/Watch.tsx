@@ -250,52 +250,41 @@ const LightsGlobalStyle = createGlobalStyle`
   }
 `;
 
+/* Cinejoy-style stacked watch page: the player runs full-width, the episode
+   card grid lands right below it (full width), then the data sections split
+   into an asymmetric 2-col band, then comments. Theater mode just widens
+   the column — the order never changes. */
 const WatchWrapper = styled.div`
   font-size: 0.9rem;
   gap: 1rem;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   background-color: var(--global-primary-bg);
   color: var(--global-text);
-
-  @media (min-width: 1000px) {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-
-  /* data-theater-mode: video row becomes a full-width column. */
-  &[data-theater-mode='true'] {
-    flex-direction: column;
-    align-items: stretch;
-  }
 `;
 
-// DataWrapper: 2-col grid below the player row —
-// left = source/comments/details sized to the player, right = relations +
-// recommendations. Collapses to one column under 1000px.
+// DataWrapper: asymmetric 2-col band — details/source left, seasons +
+// related right. Collapses to one column under 1000px.
 const DataWrapper = styled.div`
   display: grid;
-  gap: 1rem;
-  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   width: 100%;
+  align-items: start;
   @media (max-width: 1000px) {
     grid-template-columns: 1fr;
     max-width: 100%;
   }
 `;
 
-// SourceAndData — grid col 1 width tracks the measured player width,
-// 100% under 1000px. Slot order: [mediaSource, comments, details].
+// SourceAndData — grid col 1. Slot order: [mediaSource, rating, details].
 const SourceAndData = styled.div<{ $videoPlayerWidth: string }>`
   display: flex;
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
-  width: ${({ $videoPlayerWidth }) => $videoPlayerWidth};
-  @media (max-width: 1000px) {
-    width: 100%;
-  }
+  width: 100%;
 `;
 
 // RalationsTable + column gap so the SEASONS stack sits above RELATED /
@@ -308,6 +297,87 @@ const RalationsTable = styled.div`
   margin-top: 1rem;
   @media (max-width: 1000px) {
     margin-top: 0rem;
+  }
+`;
+
+/* Now-playing control bar — sits between the player and the episode grid:
+   what's playing + prev/next, always one glance away. */
+const NowPlayingBar = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.9rem 1.25rem;
+  background: var(--global-card-bg);
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-md);
+`;
+
+const NowPlayingInfo = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+`;
+
+const NowPlayingTitle = styled.strong`
+  overflow: hidden;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--global-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const NowPlayingMeta = styled.span`
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--global-text-muted);
+  font-variant-numeric: tabular-nums;
+`;
+
+const NowPlayingActions = styled.div`
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  align-items: center;
+`;
+
+const NowPlayingButton = styled.button`
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1.1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: var(--app-font-family);
+  color: var(--global-text);
+  cursor: pointer;
+  background: var(--global-div);
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      color: var(--global-text);
+      background-color: var(--global-button-hover-bg);
+      border-color: var(--global-text-muted);
+    }
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.97);
   }
 `;
 
@@ -331,30 +401,38 @@ const VideoPlayerContainer = styled.div`
 
 const EpisodeListContainer = styled.div`
   width: 100%;
-  /* The player-height cap (--ep-list-max carries the measured px) only
-     makes sense when the list sits BESIDE the player (≥1000px). Below that
-     it capped the phone list to ~2.5 episodes, torn mid-item (screencast):
-     ≤999 the list flows and the inner ListContainer bounds it (18rem). */
+  /* Full-width section under the player — the card grid gets a generous
+     fixed scroller height instead of the measured player height. */
   max-height: none;
 
   @media (min-width: 1000px) {
-    flex: 1 1 320px;
-    max-width: 380px;
-    max-height: var(--ep-list-max, 100%);
-  }
-
-  @media (max-width: 1000px) {
-    padding-left: 0rem;
+    max-height: none;
   }
 `;
 
+/* Error state — a centered, filled panel: art, heading, message, actions.
+   position: relative anchors the absolute home button inside the panel. */
 const NoEpsFoundDiv = styled.div`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(46rem, 100%);
+  min-height: 24rem;
+  padding: 3rem 1.5rem;
+  margin: 2rem auto 4rem;
   text-align: center;
-  margin-top: 7.5rem;
-  margin-bottom: 10rem;
-  @media (max-width: 1000px) {
-    margin-top: 2.5rem;
-    margin-bottom: 6rem;
+  background: var(--global-card-bg);
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-lg);
+
+  h2 {
+    margin: 1.25rem 0 0;
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--global-text);
   }
 `;
 
@@ -372,23 +450,28 @@ const NoEpsRetryButton = styled.button`
   gap: 0.4rem;
   align-items: center;
   justify-content: center;
-  padding: 0.55rem 1.5rem;
-  margin: 0 0.35rem 1rem;
-  font-size: 0.9rem;
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  margin: 1.25rem 0.5rem 0 0;
+  font-size: 0.95rem;
   font-weight: 600;
+  font-family: var(--app-font-family);
   color: var(--global-text);
   cursor: pointer;
-  background: var(--global-div);
+  background: transparent;
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
   transition:
     background-color 0.2s ease-in-out,
     border-color 0.2s ease-in-out;
 
-  &:hover {
-    color: var(--primary-accent);
-    background-color: var(--primary-accent-dk-tr);
-    border-color: var(--primary-accent);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--global-text);
+      background-color: var(--global-div);
+      border-color: var(--global-text-muted);
+    }
   }
 `;
 
@@ -469,36 +552,32 @@ const RecheckButton = styled.button`
 `;
 
 const NoEpsImage = styled.div`
-  margin-bottom: 3rem;
-  max-width: 100%;
+  max-width: min(20rem, 80%);
 
   img {
-    border-radius: var(--global-border-radius);
+    border-radius: var(--radius-md);
     max-width: 100%;
-    @media (max-width: 500px) {
-      max-width: 70%;
-    }
   }
 `;
 
 const StyledHomeButton = styled.button`
-  color: white;
-  border-radius: var(--global-border-radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin-top: 1.25rem;
+  padding: 0 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: var(--app-font-family);
+  color: var(--primary-accent-contrast);
+  background: var(--global-text);
   border: none;
-  background-color: var(--primary-accent);
-  margin-top: 0.5rem;
-  font-weight: bold;
-  padding: 1rem;
-  position: absolute;
-  transform: translate(-50%, -50%);
-  transition: transform 0.2s ease-in-out;
-  &:hover,
-  &:active,
-  &:focus {
-    transform: translate(-50%, -50%) scale(1.05);
-  }
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  transition: transform 0.15s ease-in-out;
   &:active {
-    transform: translate(-50%, -50%) scale(0.95);
+    transform: scale(0.97);
   }
 `;
 
@@ -2081,11 +2160,44 @@ const WatchInner: React.FC = () => {
               handleEpisodeSelect(episode);
             }
           }}
-          maxListHeight={maxEpisodeListHeight}
+          /* Full-width stacked section — a generous fixed scroller instead
+             of the measured player height. */
+          maxListHeight='26rem'
         />
       )}
     </EpisodeListContainer>
   );
+
+  // Now-playing control bar — title + EP position + prev/next.
+  const nowPlayingEl =
+    !showNoEpisodesMessage && !loading && episodes.length > 0 ? (
+      <NowPlayingBar>
+        <NowPlayingInfo>
+          <NowPlayingTitle>{watchSeoTitle}</NowPlayingTitle>
+          <NowPlayingMeta>
+            {`Episode ${Number(currentEpisode.number) || watchEpNum} of ${episodes.length}`}
+          </NowPlayingMeta>
+        </NowPlayingInfo>
+        <NowPlayingActions>
+          <NowPlayingButton
+            type='button'
+            onClick={onPrevEpisode}
+            disabled={currentEpisodeIndex <= 0}
+            aria-label='Previous episode'
+          >
+            ‹ Previous
+          </NowPlayingButton>
+          <NowPlayingButton
+            type='button'
+            onClick={onNextEpisode}
+            disabled={currentEpisodeIndex >= episodes.length - 1}
+            aria-label='Next episode'
+          >
+            Next ›
+          </NowPlayingButton>
+        </NowPlayingActions>
+      </NowPlayingBar>
+    ) : null;
 
   const detailsEl = animeInfo ? <AnimeData animeData={animeInfo} /> : null;
 
@@ -2244,7 +2356,7 @@ const WatchInner: React.FC = () => {
             The episode list took too long to load or failed — the backend may
             still be preparing it. Check your connection and try again.
           </NoEpsMessage>
-          <div>
+          <div style={{ display: 'flex', alignItems: 'center' }}>
             <NoEpsRetryButton
               type='button'
               onClick={() => {
@@ -2254,8 +2366,8 @@ const WatchInner: React.FC = () => {
             >
               <FaRedo aria-hidden='true' /> Try again
             </NoEpsRetryButton>
+            <GoToHomePageButton />
           </div>
-          <GoToHomePageButton />
         </NoEpsFoundDiv>
       ) : showNoEpisodesMessage ? (
         <NoEpsFoundDiv>
@@ -2287,26 +2399,20 @@ const WatchInner: React.FC = () => {
           <GoToHomePageButton />
         </NoEpsFoundDiv>
       ) : (
-        // Structure: ONE player row
-        // [player(3fr) | episode list(1fr, ≤380px)], then the 2-col data
-        // grid [mediaSource + comments + details | seasons + related].
-        // CSS handles the <1000px collapse; theater forces the row to a
-        // full-width column via [data-theater-mode].
+        // Structure (Cinejoy-style stack): full-width player → full-width
+        // episode card grid → asymmetric data band [source + rating +
+        // details | seasons + related] → comments full width.
         <>
           <WatchWrapper data-theater-mode={theaterMode ? 'true' : 'false'}>
-            {!showNoEpisodesMessage && (
-              <>
-                {playerEl}
-                {episodeListEl}
-              </>
-            )}
+            {!showNoEpisodesMessage && playerEl}
           </WatchWrapper>
+          {!showNoEpisodesMessage && nowPlayingEl}
+          {!showNoEpisodesMessage && episodeListEl}
           <DataWrapper>
             <SourceAndData $videoPlayerWidth={videoPlayerWidth}>
               {mediaSourceEl}
               {ratingRowEl}
               {detailsEl}
-              {commentsEl}
             </SourceAndData>
             <RalationsTable>
               {animeInfo && animeInfo.relations && (
@@ -2315,6 +2421,7 @@ const WatchInner: React.FC = () => {
               {animeInfo && <AnimeDataList animeData={animeInfo} />}
             </RalationsTable>
           </DataWrapper>
+          {commentsEl}
         </>
       )}
     </WatchContainer>

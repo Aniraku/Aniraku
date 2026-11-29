@@ -41,10 +41,13 @@ import { filterAdult, useNsfw } from '../hooks/useNsfw';
 const SimpleLayout = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 2.5rem;
   width: 100%;
   margin: 0 auto;
-  border-radius: var(--global-border-radius);
+
+  @media (max-width: 500px) {
+    gap: 2rem;
+  }
 `;
 
 // Uses class `vh` (visually-hidden h1); can't edit shared CSS.
@@ -63,29 +66,24 @@ const VisuallyHidden = styled.h1`
 const TabsRoot = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
 `;
 
 const GridSection = styled.section`
   padding: 0;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-md);
 `;
 
+/* Full-width single-column rail stack — no side rail, every section gets
+   the page's whole width (cinema rails). */
 const ContentSidebarLayout = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 2.5rem;
   width: 100%;
 
-  @media (max-width: 1450px) {
-    gap: 1.5rem;
-  }
-  @media (max-width: 1199px) {
-    gap: 1rem;
-  }
-  @media (min-width: 1200px) {
-    flex-direction: row;
-    justify-content: space-between;
+  @media (max-width: 500px) {
+    gap: 2rem;
   }
 `;
 
@@ -93,63 +91,41 @@ const MainContent = styled.div`
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
   min-width: 0;
 `;
 
-// JUST FINISHED / TOP MOVIES: row of equal panels ≥1200, hidden below.
+/* Just Finished / Top Movies: two rails side by side ≥900px, stacked below. */
 const SideListRow = styled.div`
-  display: flex;
-  flex-flow: row wrap;
-  gap: 1rem;
+  display: grid;
+  gap: 2rem;
   width: 100%;
+  grid-template-columns: 1fr;
 
-  & > * {
-    flex: 1;
-    min-width: 22rem;
-  }
-
-  @media (max-width: 1199px) {
-    display: none;
+  @media (min-width: 900px) {
+    grid-template-columns: 1fr 1fr;
   }
 `;
 
+/* Top Airing / Upcoming / Schedule: same pairing rhythm. */
 const Side = styled.aside`
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  gap: 1rem;
+  display: grid;
+  gap: 2rem;
   width: 100%;
+  min-width: 0;
+  grid-template-columns: 1fr;
 
-  @media (max-width: 1199px) {
-    flex-flow: row wrap;
-    width: 100%;
-    min-width: 0;
-
-    & > * {
-      flex: 1;
-      order: 0;
-      /* mobile pass: min(22rem, 100%) — the fixed 22rem (352px) clipped the
-         side-rail panels below ~368px viewports (body padding eats 16px);
-         identical rendering at ≥375px */
-      min-width: min(22rem, 100%);
-    }
-  }
-  @media (min-width: 1200px) {
-    width: 24rem;
+  @media (min-width: 900px) {
+    grid-template-columns: 1fr 1fr;
   }
 `;
 
-// Full-width, first row when the side becomes a wrapped row (≤1199).
 const ScheduleSlot = styled.div`
   width: 100%;
   min-width: 0;
 
-  @media (max-width: 1199px) {
-    flex: 0 0 100%;
-    max-width: 100%;
-    min-width: 0;
-    order: -2;
+  @media (min-width: 900px) {
+    grid-column: 1 / -1;
   }
 `;
 
@@ -494,7 +470,9 @@ const Home = () => {
   return (
     <>
       <VisuallyHidden>Aniraku - Watch Anime Online Free</VisuallyHidden>
-      <SimpleLayout>
+      {/* One container entrance (same utility Trending/Schedule use) so the
+          skeleton→content swap isn't a hard cut on the most-visited page. */}
+      <SimpleLayout className='animFadeIn'>
         {heroLoading ? (
           <SkeletonSlide />
         ) : (
@@ -537,13 +515,13 @@ const Home = () => {
 
             <SideListRow>
               <SidePanel
-                title='JUST FINISHED'
+                title='Just Finished'
                 animeData={finishedList}
                 loading={finishedPanelLoading}
                 listPath={justFinishedPath}
               />
               <SidePanel
-                title='TOP MOVIES'
+                title='Top Movies'
                 animeData={moviesList}
                 loading={moviesPanelLoading}
                 listPath='/search?format=MOVIE&sort=SCORE_DESC'
@@ -553,7 +531,7 @@ const Home = () => {
 
           <Side>
             <SidePanel
-              title='TOP AIRING'
+              title='Top Airing'
               animeData={heroList}
               loading={heroLoading}
               listPath='/search?status=RELEASING&sort=POPULARITY_DESC'
@@ -561,7 +539,7 @@ const Home = () => {
             {/* Live renders a "monkey" ad component here — no local ad
                 component (reported). */}
             <SidePanel
-              title='UPCOMING'
+              title='Upcoming'
               animeData={upcomingList}
               loading={upcomingPanelLoading}
               icon={<MegaPhone />}

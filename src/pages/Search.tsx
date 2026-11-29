@@ -27,17 +27,35 @@ const Container = styled.div`
   font-size: 0.9rem;
 `;
 
-// Visually-hidden heading, consistent `.vh`.
-const VisuallyHiddenH1 = styled.h1`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
+/* Cinejoy-style search header: the question IS the page title, centered,
+   with the keyword box under it. */
+const SearchHeader = styled.header`
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  align-items: center;
+  padding: 1.5rem 0 0.5rem;
+  text-align: center;
+`;
+
+const SearchHeadline = styled.h1`
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: var(--global-text);
+  max-width: 30ch;
+
+  @media (max-width: 500px) {
+    font-size: 1.4rem;
+  }
+`;
+
+const ResultCount = styled.p`
+  margin: -0.5rem 0 0;
+  font-size: 0.85rem;
+  color: var(--global-text-muted);
 `;
 
 const ResultsContainer = styled.div`
@@ -71,14 +89,15 @@ const ErrorToast = styled.div`
 
 // Simple keyword box (mobile-first; mirrors the navbar input's look).
 const SearchBox = styled.input`
-  width: 100%;
-  padding: 0.75rem 1rem;
-  font-size: 0.95rem;
+  width: min(34rem, 100%);
+  padding: 0.8rem 1.25rem;
+  font-size: 1rem;
   color: var(--global-text);
-  background-color: var(--global-card-bg);
+  background-color: var(--global-div);
   border: 1px solid var(--global-border-color);
-  border-radius: 0.75rem;
+  border-radius: var(--radius-pill);
   outline: none;
+  text-align: center;
 
   &::placeholder {
     color: var(--global-text-muted);
@@ -271,17 +290,26 @@ const Search = () => {
     (isLoading && page === 1) || (!!error && animeData.length === 0);
 
   return (
-    <Container>
-      <VisuallyHiddenH1>
-        {query ? `Search Results for "${query}"` : 'Search Anime'}
-      </VisuallyHiddenH1>
-      <SearchBox
-        type='search'
-        value={inputValue}
-        onChange={(e) => setInputValue(e.target.value)}
-        placeholder='Search anime…'
-        aria-label='Search anime'
-      />
+    <Container className='animFadeIn'>
+      <SearchHeader>
+        <SearchHeadline>
+          {query
+            ? `Results for “${query}”`
+            : 'What do you want to watch?'}
+        </SearchHeadline>
+        {!isLoading && pageInfo?.totalResults != null && (
+          <ResultCount>
+            {pageInfo.totalResults.toLocaleString()} anime found
+          </ResultCount>
+        )}
+        <SearchBox
+          type='search'
+          value={inputValue}
+          onChange={(e) => setInputValue(e.target.value)}
+          placeholder='Search anime…'
+          aria-label='Search anime'
+        />
+      </SearchHeader>
       <SearchFilters
         currentFilters={filters}
         onFiltersChange={handleFiltersChange}

@@ -461,8 +461,8 @@ const Menu = styled.div<{ $open: boolean; $align: 'left' | 'right' }>`
     $align === 'left' ? 'top left' : 'top right'};
   transition: ${({ $open }) =>
     $open
-      ? 'opacity .16s cubic-bezier(.16,1,.3,1), transform .16s cubic-bezier(.16,1,.3,1)'
-      : 'opacity .12s ease-in, transform .12s ease-in'};
+      ? 'opacity .16s var(--ease-out), transform .16s var(--ease-out)'
+      : 'opacity .12s var(--ease-out), transform .12s var(--ease-out)'};
 `;
 
 const MenuItem = styled.button`

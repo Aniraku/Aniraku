@@ -137,10 +137,10 @@ const Backdrop = styled.div`
 
 const Sheet = styled.section`
   position: relative; width: min(100%, 440px); padding: 14px; overflow: hidden; color: var(--global-text);
-  border: 1px solid var(--global-border-color); border-bottom: 3px solid var(--primary-accent); border-radius: var(--global-border-radius);
+  border: 1px solid var(--global-border-color); border-radius: var(--radius-lg);
   background: var(--global-card-bg); box-shadow: 0 24px 70px rgba(0,0,0,.62);
   animation: supportSheetIn 240ms cubic-bezier(.23,1,.32,1);
-  &::before { content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .3; background-image: linear-gradient(var(--global-border-color) 1px, transparent 1px), linear-gradient(90deg, var(--global-border-color) 1px, transparent 1px); background-size: 30px 30px; mask-image: linear-gradient(145deg, black, transparent 62%); }
+  @media (prefers-reduced-motion: reduce) { animation: none; }
   > * { position: relative; z-index: 1; }
   h2 { margin: 16px 0 8px; max-width: 350px; font-size: clamp(1.9rem, 8vw, 2.6rem); font-weight: 800; letter-spacing: -.05em; line-height: .95; }
   h2 em { color: var(--primary-accent); font-style: normal; }
@@ -159,12 +159,12 @@ const Signal = styled.span`
 `
 
 const CloseButton = styled.button`
-  display: grid; width: 32px; height: 32px; place-items: center; color: var(--global-text-muted); border: 1px solid var(--global-border-color); border-radius: var(--global-border-radius); background: var(--global-div); transition: color 150ms ease, border-color 150ms ease;
+  display: grid; width: 32px; height: 32px; place-items: center; color: var(--global-text-muted); border: 1px solid var(--global-border-color); border-radius: var(--radius-sm); background: transparent; transition: color 150ms ease, border-color 150ms ease;
   &:hover { color: var(--global-text); border-color: var(--global-text); }
 `
 
 const Mark = styled.div`
-  display: grid; width: 44px; height: 44px; place-items: center; margin-top: 20px; color: #fff; background: var(--primary-accent); border-radius: var(--global-border-radius); font-size: 1.2rem;
+  display: grid; width: 44px; height: 44px; place-items: center; margin-top: 20px; color: var(--primary-accent-contrast); background: var(--primary-accent); border-radius: var(--radius-sm); font-size: 1.2rem;
 `
 
 const PrimaryLink = styled.a`

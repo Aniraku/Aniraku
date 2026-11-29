@@ -747,22 +747,27 @@ const InfoContainer = styled.div.attrs({ className: 'animFadeIn' })`
   margin: 0 auto;
 `;
 
+/* Cinematic full-bleed banner — breaks out of the content column like the
+   hero, with a deeper fade into the page ground. */
 const BannerImg = styled.img`
   display: block;
-  width: 100%;
-  height: 20rem;
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  height: 26rem;
   object-fit: cover;
   background-color: var(--global-div-tr);
-  border-radius: var(--global-border-radius);
-  -webkit-mask-image: linear-gradient(to bottom, #000, #0000);
-  mask-image: linear-gradient(to bottom, #000, #0000);
+  -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 94%);
+  mask-image: linear-gradient(to bottom, #000 40%, transparent 94%);
   transition: opacity 0.3s ease-in-out;
 
   @media (max-width: 950px) {
     height: 15rem;
+    /* ≤950 the page column is near full-width anyway — skip the breakout. */
+    width: 100%;
+    margin-left: 0;
   }
   @media (min-width: 951px) {
-    margin-bottom: -11rem;
+    margin-bottom: -13rem;
   }
 `;
 
@@ -789,6 +794,12 @@ const HeroRow = styled.div`
   align-items: flex-start;
   transition: transform 0.2s ease-in-out;
 
+  @media (min-width: 951px) {
+    /* The hero overlay: poster + title sit ON the banner's lower half,
+       inset like the home hero. */
+    margin-top: -13.5rem;
+    padding: 0 clamp(1.5rem, 4vw, 3.5rem);
+  }
   @media (max-width: 950px) {
     margin-top: -10rem;
     padding-left: 1rem;
@@ -1139,19 +1150,15 @@ const DataWrapper = styled.div`
      z-index still clears the navbar. */
   isolation: isolate;
 
+  /* Cinejoy-style detail composition: one full-width column — the hero
+     overlay (poster + title + actions) sits on the banner, the fact strip
+     follows, then the tabbed content runs the page's whole width. The old
+     2-col sidebar skeleton is gone. */
   display: flex;
-  flex-direction: row;
-  gap: 1rem;
-  // Equal-height columns: the sidebar details panel is JS-capped to the
-  // main column height (internal scroll), so both columns end together —
-  // no blank void beside a long sidebar.
+  flex-direction: column;
+  gap: 1.25rem;
   align-items: stretch;
   min-width: 0;
-
-  @media (max-width: 950px) {
-    flex-direction: column;
-    align-items: stretch;
-  }
 `;
 
 // Poster + details sidebar. The wrappers are inset by `side-column-inset`
@@ -1160,19 +1167,12 @@ const DataWrapper = styled.div`
 const SideColumn = styled.div`
   box-sizing: border-box;
   display: flex;
-  flex: 0 0 var(--info-desktop-side-column-outer-width);
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
   min-height: 0;
-
-  @media (min-width: 951px) {
-    padding-left: calc(var(--info-desktop-side-column-inset) * 2);
-  }
-  @media (max-width: 950px) {
-    flex: 1 1 auto;
-    width: 100%;
-  }
+  width: 100%;
 `;
 
 // title + chips + tab bar + panel.
@@ -1202,9 +1202,11 @@ const Title = styled.h1<{ $mobile?: boolean }>`
   flex-direction: column;
   gap: 0.5rem;
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.6rem;
+  font-size: clamp(1.9rem, 3vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  text-shadow: 0 2px 20px rgb(0 0 0 / 45%);
   /* Long single-word titles (no spaces) wrap instead of clipping under the
      mobile title block's overflow: hidden — mobile polish pass. */
   overflow-wrap: anywhere;
@@ -1240,7 +1242,6 @@ const TitleBlock = styled.div<{ $mobile?: boolean }>`
     width: auto;
     @media (min-width: 951px) { display: none; }`
       : `
-    padding-right: 1rem;
     @media (max-width: 950px) { display: none; }`}
 `;
 
@@ -1419,7 +1420,6 @@ const EpisodeButton = styled(Link).attrs({ className: 'animFadeIn' })<{
   border-radius: var(--global-border-radius);
   outline: var(--episode-item-outline);
   transition:
-    padding 0.25s ease-in-out,
     background-color 0.25s ease-in-out,
     box-shadow 0.25s ease-in-out,
     transform 0.25s ease-in-out,
@@ -1719,15 +1719,15 @@ const ErrorBox = styled.div`
 const TabBar = styled.div`
   box-sizing: border-box;
   display: flex;
-  gap: 0.25rem;
+  gap: 0.375rem;
   align-items: stretch;
   min-height: 2.6rem;
-  padding: 0.25rem;
+  padding: 0;
   overflow-x: auto;
   white-space: nowrap;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
   scrollbar-width: none;
   -ms-overflow-style: none;
 
@@ -1740,28 +1740,36 @@ const TabBar = styled.div`
   }
 `;
 
+/* Section tabs — segmented pills, the active tab is the white block. */
 const Tab = styled.button<{ $active?: boolean }>`
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: center;
-  min-height: 2rem;
-  padding: 0.6rem 2rem;
+  min-height: 2.25rem;
+  padding: 0.45rem 1.4rem;
   line-height: 1.2;
+  font-weight: 600;
   color: ${({ $active }) =>
-    $active ? 'var(--primary-accent)' : 'var(--global-text-muted)'};
+    $active ? 'var(--primary-accent-contrast)' : 'var(--global-text-muted)'};
   cursor: pointer;
   background-color: ${({ $active }) =>
-    $active ? 'var(--primary-accent-tr)' : 'var(--global-div)'};
-  border: none;
-  border-radius: var(--global-border-radius);
+    $active
+      ? 'var(--global-text)'
+      : 'color-mix(in srgb, var(--global-primary-bg) 62%, transparent)'};
+  border: 1px solid
+    ${({ $active }) => ($active ? 'var(--global-text)' : 'transparent')};
+  border-radius: var(--radius-pill);
 
-  &:hover {
-    color: var(--primary-accent);
-    background: var(--primary-accent-tr);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: ${({ $active }) =>
+        $active ? 'var(--primary-accent-contrast)' : 'var(--global-text)'};
+    }
   }
   @media (max-width: 550px) {
-    padding: 0.6rem 1rem;
+    padding: 0.4rem 1rem;
+    flex: 1 1 auto;
   }
 `;
 
@@ -1823,108 +1831,15 @@ const TabScroll = styled.div`
   }
 `;
 
-const DetailsWrapper = styled.div`
-  width: 100%;
-  overflow: hidden;
-  border-radius: var(--global-border-radius);
-`;
+/* Desktop: a full-width horizontal fact strip under the hero. */
+
 
 // sidebar rows; horizontal scroller ≤950px
-const DetailsPanel = styled.div`
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  align-items: flex-start;
-  padding: 1rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--global-text);
-  background-color: var(--global-div-tr);
-  border-radius: var(--global-border-radius);
 
-  @media (min-width: 951px) {
-    flex: 1 1 auto;
-    height: auto;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    border: 1px solid var(--global-border-color);
-  }
-  @media (max-width: 950px) {
-    /* Mobile screencast complaint: the hidden x-scroller cut every row at
-       the viewport edge ("Seaso[n]", tag chips floating mid-scroll). Rows
-       now stack full-width — page length instead of cut edges
-       (the user's chosen trade-off). */
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    width: 100%;
-    max-width: 100%;
-    overflow: visible;
-  }
-`;
 
 // label above value; value nowrap/scrollable
 // ≥951 only, weight-300 muted from `infoDataContainer span`
-const DetailRow = styled.div<{
-  $hideOnDesktop?: boolean;
-  $hideOnMobile?: boolean;
-}>`
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  gap: 0.5rem;
-  justify-content: space-between;
 
-  span {
-    display: block;
-    flex-shrink: 0;
-    font-weight: 300;
-    color: var(--global-text-muted);
-  }
-  strong,
-  b {
-    font-weight: 700;
-  }
-  /* Mobile: rows stack full-width (genres block, then tags block) so chip
-     groups never sit side-by-side in cramped uneven columns */
-  @media (max-width: 950px) {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
-
-  a {
-    color: var(--global-text);
-    text-decoration: none;
-
-    &:hover {
-      color: var(--primary-accent);
-    }
-  }
-
-  @media (min-width: 951px) {
-    width: 100%;
-    min-width: 0;
-
-    span {
-      max-width: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-      white-space: nowrap;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-
-      &::-webkit-scrollbar {
-        display: none;
-      }
-    }
-  }
-  ${({ $hideOnDesktop }) =>
-    $hideOnDesktop ? '@media (min-width: 951px) { display: none; }' : ''}
-  ${({ $hideOnMobile }) =>
-    $hideOnMobile ? '@media (max-width: 950px) { display: none; }' : ''}
-`;
 
 // Mobile synopsis (≤950): full-width block under the poster/title row.
 // The old narrow-column synopsis (capped to the poster height, clipped
@@ -2005,17 +1920,25 @@ const HeroDetailsToggle = styled.button`
   }
 `;
 
+/* Desktop: a horizontal fact strip — Format · Episodes · Status · Season ·
+   Studio · Source as wrapping label:value pairs. */
 const HeroDetailsList = styled.div`
   display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 2.25rem;
   min-height: 0;
-  padding: 0 0.75rem 0.75rem;
-  overflow-y: auto;
+  padding: 0 clamp(1.5rem, 4vw, 3.5rem);
   font-size: 0.85rem;
   line-height: 1.3rem;
-  scrollbar-width: thin;
+
+  @media (max-width: 950px) {
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0 0.75rem 0.75rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
 
   a {
     color: var(--global-text);
@@ -2061,8 +1984,10 @@ const SeasonsTitle = styled.h2`
   display: flex;
   align-items: center;
   margin: 0;
-  font-size: 1rem;
+  padding-bottom: 0.5rem;
+  font-size: 1.25rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
 `;
 
 const SeasonsRow = styled.div`
@@ -2113,16 +2038,15 @@ const SeasonMeta = styled.div`
 const SeasonBadge = styled.span<{ $kind: 'PREQUEL' | 'SEQUEL' }>`
   display: inline-flex;
   align-items: center;
-  padding: 0.1rem 0.4rem;
+  padding: 0.15rem 0.5rem;
   font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.04rem;
+  font-weight: 700;
   white-space: nowrap;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-pill);
   ${({ $kind }) =>
     $kind === 'SEQUEL'
-      ? 'color: #7bd88a; background-color: rgba(76, 175, 80, 0.15); outline: 1px solid rgba(76, 175, 80, 0.4);'
-      : 'color: #82b4ff; background-color: rgba(76, 140, 255, 0.15); outline: 1px solid rgba(76, 140, 255, 0.4);'}
+      ? 'color: var(--ongoing); background-color: var(--primary-accent-dk-tr);'
+      : 'color: var(--global-text-muted-strong); background-color: var(--global-div);'}
 `;
 
 const SeasonTitle = styled.span`
@@ -2220,29 +2144,34 @@ const TabSection = styled.div.attrs({ className: 'animFadeIn' })`
   }
 `;
 
+/* Section header — the rail-title language: unboxed, title-case, ember
+   icon lead. */
 const SectionBar = styled.h2`
   display: flex;
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
   width: auto;
-  padding: 0.5rem;
+  padding: 0 0 0.25rem;
   margin: 0;
-  font-size: 1rem;
-  font-weight: 500;
-  background-color: var(--global-div-tr);
-  border-bottom: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--global-text);
+  background-color: transparent;
+  border-bottom: none;
+  border-radius: 0;
 `;
 
 const SectionBarLabel = styled.span`
   display: flex;
-  gap: 0.25rem;
+  gap: 0.5rem;
   align-items: center;
   min-width: 0;
 
   svg {
     flex-shrink: 0;
+    color: var(--primary-accent);
   }
 `;
 
@@ -2349,7 +2278,8 @@ const DragListBox = styled.div`
   scrollbar-width: none;
   -ms-overflow-style: none;
   border-radius: var(--global-border-radius);
-  transition: 0.4s ease-in-out;
+  /* No transition: nothing on this container animates on state (the scroll
+     button has its own); the old implicit-all animated every inherited change. */
   --drag-list-item-width: 12rem;
 
   &::-webkit-scrollbar {
@@ -2362,11 +2292,15 @@ const DragListBox = styled.div`
 
 const DragListTitle = styled.h2`
   display: flex;
+  gap: 0.5rem;
   align-items: center;
   margin: 0;
-  font-size: 1.5rem;
+  padding-bottom: 0.5rem;
+  font-size: 1.25rem;
   font-weight: 700;
-  transition: 0.4s ease-in-out;
+  letter-spacing: -0.01em;
+  /* breakpoint font-size changes snap on purpose — animating layout on resize
+     reads as lag, and the old implicit-all also caught every color change */
 
   @media (max-width: 600px) {
     font-size: 1.25rem;
@@ -2388,7 +2322,6 @@ const DragListWrapper = styled.ul`
   scrollbar-width: none;
   -ms-overflow-style: none;
   border-radius: var(--global-border-radius);
-  transition: 0.4s ease-in-out;
   list-style: none;
 
   &::-webkit-scrollbar {
@@ -2399,7 +2332,7 @@ const DragListWrapper = styled.ul`
 const DragListItem = styled.li`
   width: var(--drag-list-item-width);
   min-width: var(--drag-list-item-width);
-  transition: 0.5s ease-in-out;
+  /* breakpoint width changes snap on purpose — see DragListTitle */
 
   @media (max-width: 1000px) {
     width: calc(var(--drag-list-item-width) - 2rem);
@@ -2481,10 +2414,14 @@ const CharGrid = styled.div`
 
 const CharCardWrap = styled.div`
   height: 4.5rem;
-  transition: padding 0.2s ease-in-out;
+  transition: transform 0.2s ease-out;
 
-  &:hover {
-    padding-left: 0.25rem;
+  /* Gated + transform-based: the old padding slide animated layout and stuck
+     on touch (phantom hover). Press feedback stays on :active. */
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateX(2px);
+    }
   }
 `;
 
@@ -2497,12 +2434,14 @@ const CharCard = styled.div`
   overflow: hidden;
   color: var(--global-text);
   text-decoration: none;
-  background-color: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: var(--global-card-bg);
+  border: none;
+  border-radius: var(--radius-md);
 
-  &:hover {
-    border-color: var(--global-text);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--global-button-hover-bg);
+    }
   }
 `;
 
@@ -2511,7 +2450,7 @@ const CharImage = styled.img`
   height: 4.5rem;
   object-fit: cover;
   background-color: var(--global-div);
-  box-shadow: 0 0 10px var(--global-shadow);
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 `;
 
 const CharDetails = styled.div<{ $right?: boolean }>`
@@ -2927,12 +2866,6 @@ const Info: React.FC = () => {
   // Hero details card (≤950, full-width under the poster/title row):
   // collapsed by default; open state expands to natural height.
   const [heroDetailsOpen, setHeroDetailsOpen] = useState(false);
-  // Desktop (≥951px) details cap: max-height so the sidebar panel ends
-  // where the main column (trailer/tab panel) ends, with internal scroll.
-  // Null = uncapped (mobile stack, or before first measure).
-  const [detailsMaxHeight, setDetailsMaxHeight] = useState<number | null>(
-    null,
-  );
   const heroPanelRef = useRef<HTMLDivElement>(null);
   const mainColRef = useRef<HTMLDivElement>(null);
   const dataWrapperRef = useRef<HTMLDivElement>(null);
@@ -3248,49 +3181,6 @@ const Info: React.FC = () => {
     return () => window.removeEventListener('resize', sync);
   }, [animeInfo]);
 
-  // Desktop details cap (≥951px): panel max-height = main column height
-  // minus the poster block minus the row gap, so the details END where the
-  // trailer/tab panel ends (internal scroll handles the overflow). Mobile
-  // stacks naturally → uncapped. Re-measures on content/resize changes;
-  // ResizeObservers catch late image/iframe loads.
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 951px)');
-    const compute = () => {
-      if (!mq.matches) {
-        setDetailsMaxHeight(null);
-        return;
-      }
-      const main = mainColRef.current;
-      const hero = heroPanelRef.current;
-      const wrap = dataWrapperRef.current;
-      if (!main || !hero) return;
-      const gap = wrap
-        ? parseFloat(getComputedStyle(wrap).rowGap || '0') || 0
-        : 0;
-      const cap =
-        main.getBoundingClientRect().height -
-        hero.getBoundingClientRect().height -
-        gap;
-      setDetailsMaxHeight(Math.max(128, Math.round(cap)));
-    };
-    compute();
-    window.addEventListener('resize', compute);
-    const observer =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(compute)
-        : null;
-    if (observer) {
-      if (mainColRef.current) observer.observe(mainColRef.current);
-      if (heroPanelRef.current) observer.observe(heroPanelRef.current);
-    }
-    const onMqChange = () => compute();
-    if (mq.addEventListener) mq.addEventListener('change', onMqChange);
-    return () => {
-      window.removeEventListener('resize', compute);
-      observer?.disconnect();
-      if (mq.removeEventListener) mq.removeEventListener('change', onMqChange);
-    };
-  }, [animeInfo, activeSection, descExpanded]);
 
   if (loading) {
     return (
@@ -3546,13 +3436,13 @@ const Info: React.FC = () => {
   // ($hideOnMobile); mobile keeps its full hero-card copy.
   const midRows = (
     <>
-      <DetailRow key='duration' $hideOnMobile>
+      <div className='infoFactRow' key='duration'>
         Duration
         <span>
           {animeInfo.duration ? `${animeInfo.duration} min` : 'Unknown'}
         </span>
-      </DetailRow>
-      <DetailRow key='season' $hideOnMobile>
+      </div>
+      <div className='infoFactRow' key='season'>
         Season
         <span>
           {animeInfo.season && animeInfo.releaseDate ? (
@@ -3571,12 +3461,12 @@ const Info: React.FC = () => {
             'Unknown'
           )}
         </span>
-      </DetailRow>
-      <DetailRow key='rating' $hideOnMobile>
+      </div>
+      <div className='infoFactRow' key='rating'>
         Rating
         <span>{score ? `${score}/100` : 'Unknown'}</span>
-      </DetailRow>
-      <DetailRow key='source' $hideOnMobile>
+      </div>
+      <div className='infoFactRow' key='source'>
         Source
         <span>
           {source ? (
@@ -3587,8 +3477,8 @@ const Info: React.FC = () => {
             'Unknown'
           )}
         </span>
-      </DetailRow>
-      <DetailRow key='start-date' $hideOnMobile>
+      </div>
+      <div className='infoFactRow' key='start-date'>
         {sameDate ? 'Release Date' : 'Start Date'}
         <span>
           {startText ? (
@@ -3603,9 +3493,9 @@ const Info: React.FC = () => {
             'Unknown'
           )}
         </span>
-      </DetailRow>
+      </div>
       {!sameDate && (
-        <DetailRow key='end-date' $hideOnMobile>
+        <div className='infoFactRow' key='end-date'>
           End Date
           <span>
             {endText ? (
@@ -3620,7 +3510,7 @@ const Info: React.FC = () => {
               'Unknown'
             )}
           </span>
-        </DetailRow>
+        </div>
       )}
     </>
   );
@@ -3799,6 +3689,12 @@ const Info: React.FC = () => {
                   </StatsRow>
                 )}
               </PosterCol>
+              {/* Desktop: the title + chips sit right of the poster, ON the
+                  banner (≥951). ≤950 the compact mobile title shows instead. */}
+              <TitleBlock>
+                <Title>{title}</Title>
+                {chipList(true)}
+              </TitleBlock>
               {/* live `Ze` (infoMobileTitle): h1 + chips beside the poster;
                   the synopsis lives full-width below this row
                   (MobileSynopsis) instead of squeezed into this column */}
@@ -3985,16 +3881,10 @@ const Info: React.FC = () => {
                 </HeroDetailsCard>
           </HeroPanel>
 
-          <DetailsWrapper>
-            <DetailsPanel
-              style={
-                detailsMaxHeight == null
-                  ? undefined
-                  : { maxHeight: detailsMaxHeight, overflowY: 'auto' as const }
-              }
-            >
+          <div className='infoFactStrip'>
+            <div className='infoFactPanel'>
               {!!officialSite && (
-                <DetailRow key='official-site' $hideOnMobile>
+                <div className='infoFactRow' key='official-site'>
                   Official Site
                   <span>
                     <strong>
@@ -4009,9 +3899,9 @@ const Info: React.FC = () => {
                       </a>
                     </strong>
                   </span>
-                </DetailRow>
+                </div>
               )}
-              <DetailRow key='format' $hideOnMobile>
+              <div className='infoFactRow' key='format'>
                 Format
                 <span>
                   {animeInfo.type ? (
@@ -4026,17 +3916,17 @@ const Info: React.FC = () => {
                     'Unknown'
                   )}
                 </span>
-              </DetailRow>
-              <DetailRow key='status' $hideOnMobile>
+              </div>
+              <div className='infoFactRow' key='status'>
                 Status
                 <span>{displayStatus(animeInfo.status)}</span>
-              </DetailRow>
-              <DetailRow key='episodes' $hideOnMobile>
+              </div>
+              <div className='infoFactRow' key='episodes'>
                 Episodes
                 <span>
                   {animeInfo.totalEpisodes || episodes.length || 'Unknown'}
                 </span>
-              </DetailRow>
+              </div>
               {/* Compact details (user spec): without prequel/sequel the
                   panel ends at Episodes; with seasons it ends at End Date
                   (midRows). Everything after lives in DetailsExtra behind
@@ -4052,7 +3942,7 @@ const Info: React.FC = () => {
                     only the rows below do. Desktop-only ($hideOnMobile);
                     mobile keeps its hero-card copy. */}
                 {!hasSeasons && midRows}
-                <DetailRow key='country' $hideOnMobile>
+                <div className='infoFactRow' key='country'>
                   Country
                   <span>
                     {animeInfo.countryOfOrigin ? (
@@ -4067,29 +3957,29 @@ const Info: React.FC = () => {
                       'Unknown'
                     )}
                   </span>
-                </DetailRow>
-                <DetailRow key='adult' $hideOnMobile>
+                </div>
+                <div className='infoFactRow' key='adult'>
                   Adult
                   <span>{animeInfo.isAdult ? 'Yes' : 'No'}</span>
-                </DetailRow>
+                </div>
                 {variantRows.map((row) => (
-                  <DetailRow key={`variant-${row.label}`} $hideOnMobile>
+                  <div className='infoFactRow' key={`variant-${row.label}`}>
                     {row.label}
                     <span>{row.value}</span>
-                  </DetailRow>
+                  </div>
                 ))}
                 {lastUpdate && (
-                  <DetailRow key='updated' $hideOnMobile>
+                  <div className='infoFactRow' key='updated'>
                     Last Update
                     <span>{lastUpdate}</span>
-                  </DetailRow>
+                  </div>
                 )}
-                <DetailRow key='studios' $hideOnMobile>
+                <div className='infoFactRow' key='studios'>
                   Studios
                   <span>{studioNames}</span>
-                </DetailRow>
+                </div>
                 {genres.length > 0 && (
-                  <DetailRow key='genres'>
+                  <div className='infoFactRow' key='genres'>
                     Genres
                     <span>
                       <nav aria-label='Genres'>
@@ -4106,10 +3996,10 @@ const Info: React.FC = () => {
                         </ChipList>
                       </nav>
                     </span>
-                  </DetailRow>
+                  </div>
                 )}
                 {tags.length > 0 && (
-                  <DetailRow key='tags'>
+                  <div className='infoFactRow' key='tags'>
                     Tags
                     <span>
                       <nav aria-label='Tags'>
@@ -4126,7 +4016,7 @@ const Info: React.FC = () => {
                         </ChipList>
                       </nav>
                     </span>
-                  </DetailRow>
+                  </div>
                 )}
               </DetailsExtra>
 
@@ -4138,17 +4028,12 @@ const Info: React.FC = () => {
               >
                 <FaChevronDown />
               </DetailsToggle>
-            </DetailsPanel>
-          </DetailsWrapper>
+            </div>
+          </div>
         </SideColumn>
 
         {/* main column — h1 + chips (`Qe`) + tab bar (`Rt`) + active panel */}
         <MainColumn ref={mainColRef}>
-          <TitleBlock>
-            <Title>{title}</Title>
-            {chipList(true)}
-          </TitleBlock>
-
           <TabBar role='tablist' aria-label='Anime info sections'>
             {INFO_TABS.map((tab) => (
               <Tab
@@ -4205,7 +4090,7 @@ const Info: React.FC = () => {
                         target='_blank'
                         rel='noopener noreferrer'
                       >
-                        SEARCH TRAILER
+                        Search Trailer
                       </SearchTrailerBtn>
                     ) : null}
                     {/* live has NO description show-more here — `yt` expands
@@ -4217,7 +4102,7 @@ const Info: React.FC = () => {
                     main-column space freed by the compacted details */}
                 {seasonList.length > 0 && (
                   <SeasonsBox>
-                    <SeasonsTitle>SEASONS</SeasonsTitle>
+                    <SeasonsTitle>Seasons</SeasonsTitle>
                     <SeasonsRow>
                       {seasonList.map((rel) => {
                         const kind =
@@ -4667,7 +4552,7 @@ const Info: React.FC = () => {
         <RelatedContent>
           {relatedList.length > 0 && (
             <DragListBox>
-              <DragListTitle>RELATED</DragListTitle>
+              <DragListTitle>Related</DragListTitle>
               <DragListRelative>
                 <DragListWrapper
                   ref={relatedScrollRef}
@@ -4725,7 +4610,7 @@ const Info: React.FC = () => {
 
           {recsList.length > 0 && (
             <DragListBox>
-              <DragListTitle>RECOMMENDATIONS</DragListTitle>
+              <DragListTitle>Recommendations</DragListTitle>
               <DragListRelative>
                 <DragListWrapper
                   ref={recsScrollRef}

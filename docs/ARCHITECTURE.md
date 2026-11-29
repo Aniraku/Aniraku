@@ -32,16 +32,19 @@ Siblings: `Aniraku-Backend` (Go — streaming, sync, import/export),
   local-only files (see `2f9b9c0`). They were once purged from history;
   keep it that way.
 
-## 2. Metadata reads (the 5 divergence spots)
+## 2. Metadata reads (the 7 divergence spots)
 
-Public AniList GraphQL is read in exactly 4 code sites + the sitemap
+Public AniList GraphQL is read in exactly 5 code sites + the sitemap
 crawler. When you merge preview → main, these go back to official:
 
 1. `src/hooks/useApi.ts` → `ANILIST_GRAPHQL`
 2. `src/pages/Info.tsx` → supplementary media fetch
 3. `src/lib/sync.ts` → `anilistBatchDetail` (new-episode notifications)
-4. `scripts/generate-sitemap.mjs` → `ANILIST_ENDPOINT`
-5. `vercel.json` → CSP `connect-src` (drop the mirror origin on main)
+4. `functions/info/[[path]].js` → server-side head injection for /info/*
+5. `functions/watch/[[path]].js` → server-side head injection for /watch/*
+   (media by id for titles/JSON-LD; same mirror pattern as the /info one)
+6. `scripts/generate-sitemap.mjs` → `ANILIST_ENDPOINT`
+7. `vercel.json` → CSP `connect-src` (drop the mirror origin on main)
 
 ## 3. Watch page flow (`src/pages/Watch.tsx`, ~2100 lines)
 

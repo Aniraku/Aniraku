@@ -12,99 +12,70 @@
 // table falls through with context.next() — static assets (favicon,
 // manifest, robots.txt, llms.txt, bundles) keep their normal pipeline, and
 // unknown routes continue to the `/* /index.html 200` rewrite.
+//
+// Shared plumbing (esc/ld/upsert/htmlHeaders) lives in shared/pages-head.js.
 
-const SITE_URL = 'https://www.aniraku.tech';
+import { SITE_URL, esc, htmlHeaders, ld, upsert } from '../shared/pages-head.js';
 
-// path (no trailing slash) → title + description + og:image override
-// (undefined = keep the template's og-image.png).
+// path (no trailing slash) → breadcrumb name + title + description.
+// `name` is the crumb shown for position 2 (kept separate from `title`
+// instead of parsing the display string back apart).
 const PAGES = {
   '/trending': {
+    name: 'Trending',
     title: 'Trending Anime — Most Popular This Season | Aniraku',
     description:
       'Browse the top trending anime by season and year on Aniraku. Discover the most popular airing, upcoming, and classic titles — watch online free in HD with subtitles and dubs.',
   },
   '/schedule': {
+    name: 'Schedule',
     title: 'Anime Schedule — Airing Calendar | Aniraku',
     description:
       'Check the latest anime airing schedule on Aniraku. Find out what anime episodes are airing today and this season.',
   },
   '/faq': {
+    name: 'FAQ',
     title: 'Frequently Asked Questions — Aniraku',
     description:
       'Answers to common questions about Aniraku: what it is, whether it is free and safe, English sub and dub support, where the data comes from, devices, privacy and how to report a broken video.',
   },
   '/about': {
+    name: 'About',
     title: 'About Aniraku — Open-Source Anime Streaming',
     description:
       'What Aniraku is, how it works, and the open-source project behind it. A free anime streaming client powered by AniList metadata.',
   },
   '/privacy': {
+    name: 'Privacy Policy',
     title: 'Privacy Policy | Aniraku',
     description:
       'Privacy policy for Aniraku — what information the client may handle, why it is needed, which parts stay in your browser, and the choices you have.',
   },
   '/terms': {
+    name: 'Terms',
     title: 'Terms of Service | Aniraku',
     description:
       'Terms of service for Aniraku — how the open-source anime client, account features, community tools, and third-party metadata sources fit together.',
   },
   '/dmca': {
+    name: 'DMCA',
     title: 'Copyright & DMCA Notices | Aniraku',
     description:
       'Copyright and DMCA notices for Aniraku — how to submit a copyright concern or community-content report, and how reviews and counter-notices work.',
   },
   '/license': {
+    name: 'License',
     title: 'AGPL-3.0 License | Aniraku',
     description:
       'Aniraku is free software under the GNU AGPL-3.0 — what the license permits, how network use applies, and third-party notices.',
   },
   '/community-guidelines': {
+    name: 'Community Guidelines',
     title: 'Community Guidelines | Aniraku',
     description:
       'Community guidelines for Aniraku — how to take part in comments, replies, profiles, and ratings, what is not allowed, and how reports work.',
   },
 };
-
-const esc = (s) =>
-  String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-
-// JSON inside <script> — escape "<" so "</script>" can never terminate it.
-const ld = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
-
-// Replace the first match, or append the tag before </head> when the
-// deployed template lacks it. The () => tag form avoids $-pattern
-// interpretation in title strings.
-const upsert = (html, pattern, tag) =>
-  pattern.test(html) ? html.replace(pattern, () => tag) : html.replace('</head>', () => `  ${tag}\n  </head>`);
-
-const SECURITY_HEADERS = [
-  'content-security-policy',
-  'x-frame-options',
-  'x-content-type-options',
-  'referrer-policy',
-];
-
-// Pages does not apply `_headers` to a Pages Function response, so the
-// function must copy the template's security headers itself.
-function htmlHeaders(source) {
-  const h = new Headers();
-  for (const name of SECURITY_HEADERS) {
-    const value = source?.get(name);
-    if (value) h.set(name, value);
-  }
-  if (!h.has('content-security-policy'))
-    h.set('content-security-policy', "default-src 'none'; frame-ancestors 'none'");
-  if (!h.has('x-content-type-options')) h.set('x-content-type-options', 'nosniff');
-  if (!h.has('x-frame-options')) h.set('x-frame-options', 'DENY');
-  if (!h.has('referrer-policy')) h.set('referrer-policy', 'strict-origin-when-cross-origin');
-  h.set('content-type', 'text/html;charset=UTF-8');
-  h.set('cache-control', 'public, max-age=3600');
-  return h;
-}
 
 export async function onRequest(context) {
   const { request, env, next } = context;
@@ -145,7 +116,7 @@ export async function onRequest(context) {
         {
           '@type': 'ListItem',
           position: 2,
-          name: title.split(' — ')[0].split(' | ')[0],
+          name: meta.name,
           item: `${SITE_URL}${path}`,
         },
       ],

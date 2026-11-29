@@ -23,32 +23,34 @@ const DEFAULT_VISIBLE = 5;
 const Panel = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  min-width: 22rem;
+  gap: 0.75rem;
+  min-width: 0;
   overflow: hidden;
 `;
 
+/* Rails sit directly on the page ground — no boxed wrapper. */
 const PanelWrapper = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 0.75rem;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  padding: 0;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
 `;
 
 const PanelHeader = styled.header`
   display: flex;
-  gap: 0.25rem;
+  gap: 0.4rem;
   align-items: center;
-  padding: 0.25rem 0 1rem;
-  font-size: 1.1rem;
+  padding: 0 0 0.75rem;
+  font-size: 1.25rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--global-text);
 
   svg {
-    font-size: 1.05rem;
-    color: var(--global-text-muted);
+    font-size: 1.1rem;
+    color: var(--primary-accent);
     flex-shrink: 0;
   }
 `;
@@ -56,9 +58,9 @@ const PanelHeader = styled.header`
 const CardList = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.4rem;
   scrollbar-width: none;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-md);
 
   &::-webkit-scrollbar {
     display: none;
@@ -68,42 +70,41 @@ const CardList = styled.div`
 const Card = styled(Link)`
   position: relative;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.6rem;
   align-items: center;
-  height: 6rem;
+  height: 5.5rem;
   overflow: hidden;
   cursor: pointer;
   color: inherit;
   text-decoration: none;
-  background-color: var(--global-div);
-  border-radius: var(--global-border-radius);
+  background-color: var(--global-card-bg);
+  border-radius: var(--radius-md);
   transition:
-    background-color 0s ease-in-out,
-    margin-left 0.2s ease-in-out,
-    filter 0.2s ease-in-out;
+    background-color 0.2s ease-in-out,
+    transform 0.2s ease-in-out;
 
   &:hover,
   &:active,
   &:focus {
-    margin-left: 0.35rem;
-    color: var(--side-list-accent, var(--primary-accent));
-    filter: brightness(1.1);
+    color: var(--side-list-accent, var(--global-text));
+    background-color: var(--global-button-hover-bg);
+    transform: translateX(2px);
   }
 `;
 
 const CardImage = styled.div`
   position: relative;
   z-index: var(--z-index-above, 1);
-  width: 4.25rem;
-  min-width: 4.25rem;
-  height: 6rem;
+  width: 4rem;
+  min-width: 4rem;
+  height: 5.5rem;
   overflow: hidden;
   background-color: var(--global-primary-skeleton);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 
   img {
-    width: 4.25rem;
-    height: 6rem;
+    width: 4rem;
+    height: 5.5rem;
     object-fit: cover;
   }
 `;
@@ -179,36 +180,43 @@ const Detail = styled.span`
   }
 `;
 
-// Boxed chevron-down at the bottom of the panel; it navigates to the
-// panel's full list page (placement bottom-of-panel).
+/* Quiet "View all" text link that closes the rail — no boxed chrome. */
 const ViewMoreButton = styled(Link)`
-  display: block;
-  padding: 0.5rem;
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
   color: var(--global-text-muted);
   text-align: center;
   cursor: pointer;
-  background-color: var(--global-div);
-  border: 1px solid transparent;
-  border-radius: var(--global-border-radius);
+  background-color: transparent;
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-pill);
   font-family: var(--app-font-family);
   text-decoration: none;
   transition: 0.15s ease;
 
-  &:hover {
-    color: var(--primary-accent);
-    filter: brightness(1.1);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--global-text);
+      border-color: var(--global-text-muted);
+    }
   }
   &:active {
-    transform: scale(0.95);
+    transform: scale(0.96);
   }
 `;
 
 // 96px skeleton rows matching the content-loader rects.
 const SkeletonRow = styled.div`
-  height: 6rem;
+  height: 5.5rem;
   overflow: hidden;
-  background-color: var(--global-div);
-  border-radius: var(--global-border-radius);
+  background-color: var(--global-card-bg);
+  border-radius: var(--radius-md);
 
   svg {
     display: block;
@@ -336,7 +344,8 @@ export const SidePanel: React.FC<{
           aria-label={`View all ${title.toLowerCase()}`}
           title={`View all ${title.toLowerCase()}`}
         >
-          <IoChevronDown size={20} />
+          View all
+          <IoChevronDown size={16} />
         </ViewMoreButton>
       </PanelWrapper>
     </Panel>

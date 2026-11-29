@@ -94,17 +94,19 @@ function RouteFallback() {
       {[0, 1, 2].map((i) => (
         <span
           key={i}
+          className="routeFallbackDot"
           style={{
             width: 8,
             height: 8,
             borderRadius: '50%',
-            background: 'var(--primary-accent, #b5a8ff)',
+            background: 'var(--primary-accent, #ff5c3d)',
             animation: 'routeFallbackPulse 1s ease-in-out infinite',
             animationDelay: `${i * 0.15}s`,
           }}
         />
       ))}
-      <style>{`@keyframes routeFallbackPulse { 0%,100% { opacity:.3; transform:scale(.85); } 50% { opacity:1; transform:scale(1); } }`}</style>
+      <style>{`@keyframes routeFallbackPulse { 0%,100% { opacity:.3; transform:scale(.85); } 50% { opacity:1; transform:scale(1); } }
+@media (prefers-reduced-motion: reduce) { .routeFallbackDot { animation: none !important; opacity: .6; } }`}</style>
     </div>
   );
 }

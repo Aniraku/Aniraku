@@ -17,13 +17,18 @@ body {
 body {
   font-family: var(--app-font-family);
   margin: 0 auto; /* Center the body content */
-  padding: 4.5rem 0.6rem 1rem; /* the live site: 72px 9.6px 16px at 16px root */
+  padding: 5rem 1rem 1rem; /* clears the floating chrome bar (0.75rem top + ~3.5rem bar + gap) */
   max-width: 109rem; /* the live site: 1744px max width */
   background-color: var(
     --global-primary-bg
   ); /* Background color from variable */
   color: var(--global-text); /* Text color from variable */
-  transition: 0.2s ease; /* Smooth transition for changes */
+  /* Theme-switch smoothing only: background/text crossfade. A property-less
+     shorthand here is transition:all on the whole body — every inherited
+     property change animates, off-GPU. */
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -60,17 +65,17 @@ summary {
 @media (max-width: 31.25rem) {
   /* 500px */
   body {
-    /* mobile pass: 4.75rem — the navbar grows to 76px here (1rem*2 padding +
-       44px icon controls, see .toggleSearchBtn block below) so the fixed
-       header never covers the first content row */
+    /* mobile pass: 4.75rem — the floating navbar grows to ~68px here
+       (0.5rem top + 44px icon controls + padding) so the fixed header
+       never covers the first content row */
     padding: 4.75rem 0.5rem 0; /* Adjust padding for small screens */
   }
 }
 
 /* Text Selection Color (the live site parity) */
 ::selection {
-  color: var(--primary-accent);
-  background-color: var(--primary-accent-bg);
+  color: var(--primary-accent-contrast);
+  background-color: var(--primary-accent);
 }
 
 /* Custom Scrollbar Styles (local-only) */
@@ -83,12 +88,12 @@ summary {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #888; /* Gray color for the handle */
-  border-radius: 0.2rem; /* Rounded handle */
+  background: var(--global-text-muted);
+  border-radius: var(--radius-pill);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #555; /* Darker gray when hovering */
+  background: var(--global-text-muted-strong);
 }
 
 /* ============================================================
@@ -107,39 +112,55 @@ summary {
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 }
 
 /* ---------------------------------------------------------- */
-/* NAVBAR                                                      */
+/* NAVBAR — floating chrome bar                                */
+/* Detached from the viewport edges: rounded slab that hovers
+   over the page content (cinema chrome), not an attached strip. */
 /* ---------------------------------------------------------- */
 .navbar {
   position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
+  top: 0.75rem;
+  right: 1rem;
+  left: 1rem;
   z-index: var(--z-index-navbar);
-  padding: 0.6rem;
-  margin: 0;
+  padding: 0.5rem 0.625rem;
+  margin: 0 auto;
   text-align: center;
   user-select: none;
   background-color: var(--global-div-tr);
-  border-bottom: 1px solid var(--global-border-color);
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 24px rgb(0 0 0 / 25%);
   --animation-duration: 0.4s;
   --animation-easing: ease-in-out;
 }
 
-@media (max-width: 700px) {
+/* Light blur on the small bar layer only (cheap to composite); solid
+   fallback where backdrop-filter is unsupported. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .navbar {
-    background-color: var(--global-primary-bg);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    background-color: color-mix(in srgb, var(--global-div-tr) 72%, transparent);
   }
+}
+
+.navbar.scrolled {
+  background-color: var(--global-div-tr);
+  box-shadow: 0 8px 32px rgb(0 0 0 / 40%);
 }
 
 @media (max-width: 500px) {
   .navbar {
-    padding: 1rem 0.5rem;
-    border-bottom: none;
+    top: 0.5rem;
+    right: 0.5rem;
+    left: 0.5rem;
+    padding: 0.5rem 0.5rem;
     transition: 0.2s ease-in-out;
   }
 
@@ -178,9 +199,16 @@ summary {
   font-size: 1.2rem;
   color: var(--global-text);
   cursor: pointer;
-  background-color: var(--global-div);
-  border: 1px solid var(--nav-button-border-color, var(--global-border-color));
-  border-radius: var(--global-border-radius);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hamburger:hover {
+    background-color: var(--global-div);
+    border-color: var(--global-border-color);
+  }
 }
 
 .hamburger:active {
@@ -215,12 +243,71 @@ summary {
   transition: 0.2s ease-in-out;
 }
 
+/* Segmented route chrome — icon + label segments in a quiet track; the
+   active segment is the solid white block with dark text (the house
+   signature). Retires ≤768px where the bottom dock owns navigation. */
+.navSegments {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  align-items: center;
+  padding: 3px;
+  background-color: var(--global-div-tr-2);
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-md);
+}
+
+.navSegment {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  height: 2.1rem;
+  padding: 0 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  font-family: var(--app-font-family);
+  letter-spacing: -0.01em;
+  color: var(--global-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  border-radius: var(--radius-sm);
+  transition:
+    color 0.2s ease-in-out,
+    background-color 0.2s ease-in-out;
+}
+
+.navSegment svg {
+  font-size: 0.95rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .navSegment:hover {
+    color: var(--global-text);
+  }
+}
+
+.navSegment.active {
+  color: var(--primary-accent-contrast);
+  background-color: var(--global-text);
+}
+
 .searchSection {
   display: flex;
   flex: 1;
   gap: 0.5rem;
   align-items: center;
-  max-width: 35rem;
+  max-width: 18rem;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .navSegments {
+    display: none;
+  }
+
+  .searchSection {
+    max-width: none;
+  }
 }
 
 .navSearchBar {
@@ -232,9 +319,9 @@ summary {
   max-width: 35rem;
   box-sizing: border-box;
   padding: 0.6rem;
-  background-color: var(--global-div);
+  background-color: var(--global-primary-bg-tr);
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
 }
 
 @media (max-width: 500px) {
@@ -330,9 +417,18 @@ summary {
   font-size: 1.2rem;
   color: var(--global-text);
   cursor: pointer;
-  background-color: var(--global-div);
-  border: 1px solid var(--nav-button-border-color, var(--global-border-color));
-  border-radius: var(--global-border-radius);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+  .searchSubmitBtn:hover,
+  .randomBtn:hover {
+    background-color: var(--global-div);
+    border-color: var(--global-border-color);
+  }
 }
 
 .searchSubmitBtn:active,
@@ -403,9 +499,19 @@ summary {
   font-size: 1.2rem;
   color: var(--global-text);
   cursor: pointer;
-  background-color: var(--global-div);
-  border: 1px solid var(--nav-button-border-color, var(--global-border-color));
-  border-radius: var(--global-border-radius);
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+}
+
+@media (hover: hover) and (pointer: fine) {
+
+  .toggleSearchBtn:hover,
+  .notificationBtn:hover,
+  .profileBtn:hover {
+    background-color: var(--global-div);
+    border-color: var(--global-border-color);
+  }
 }
 
 .toggleSearchBtn:active,
@@ -446,6 +552,7 @@ summary {
 
 .notificationBtn.show {
   --nav-button-border-color: var(--primary-accent);
+  border-color: var(--nav-button-border-color);
 }
 
 .notificationBadge {
@@ -461,9 +568,9 @@ summary {
   padding: 0.04rem;
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--primary-accent-bg);
+  color: var(--primary-accent-contrast);
   background-color: var(--primary-accent);
-  border: 1px solid var(--primary-accent-bg);
+  border: 1px solid var(--global-div-tr);
   border-radius: 50%;
 }
 
@@ -490,9 +597,9 @@ summary {
   overflow: hidden;
   visibility: hidden;
   pointer-events: none;
-  background-color: var(--global-div-tr);
+  background-color: var(--global-div);
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-lg);
   box-shadow: 0 8px 16px 0 rgb(0 0 0 / 30%);
   opacity: 0;
   transform: scale(0.95);
@@ -544,9 +651,9 @@ summary {
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
-  background: var(--global-div);
+  background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
 }
 
 .profileMenuItem:hover {
@@ -640,10 +747,12 @@ summary {
   width: 300px;
   height: 100%;
   pointer-events: none;
-  background-color: var(--global-div-tr);
-  box-shadow: -2px 0 5px rgb(0 0 0 / 30%);
+  background-color: var(--global-secondary-bg);
+  border-right: 1px solid var(--global-border-color);
+  border-radius: 0 var(--radius-lg) var(--radius-lg) 0;
+  box-shadow: -2px 0 24px rgb(0 0 0 / 40%);
   transform: translateX(-100%);
-  transition: transform 0.4s ease;
+  transition: transform 0.4s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
 .sideMenu.open {
@@ -654,6 +763,8 @@ summary {
 @media (max-width: 700px) {
   .sideMenu {
     width: 100%;
+    border-radius: 0;
+    border-right: none;
   }
 }
 
@@ -662,8 +773,7 @@ summary {
   inset: 0;
   z-index: var(--z-index-modal-backdrop);
   visibility: hidden;
-  background: rgb(0 0 0 / 50%);
-  backdrop-filter: blur(10px);
+  background: rgb(0 0 0 / 60%);
   opacity: 0;
   transition:
     opacity 0.4s ease-in-out,
@@ -686,9 +796,9 @@ summary {
   padding: 0.725rem;
   font-size: 1.3rem;
   font-weight: 700;
-  background-color: var(--global-div-tr);
+  background-color: transparent;
   border-bottom: 1px solid var(--global-border-color);
-  box-shadow: 0 10px 10px rgb(0 0 0 / 10%);
+  box-shadow: none;
 }
 
 .sideMenuLogo {
@@ -768,27 +878,25 @@ summary {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  padding: 1rem;
+  padding: 0.85rem 1rem;
   font-size: 1rem;
   color: var(--global-text);
   text-decoration: none;
   cursor: pointer;
-  background-color: var(--global-div-alt);
-  border-right: 3px solid transparent;
-  border-radius: var(--global-border-radius);
-}
-
-.navItem:nth-child(2n) {
-  background-color: var(--global-div);
+  background-color: transparent;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius-sm);
 }
 
 .navItem:hover,
-.navItem:focus,
+.navItem:focus {
+  background-color: var(--global-div);
+}
+
 .navItem.active {
   color: var(--primary-accent);
   background-color: var(--primary-accent-dk-tr);
-  filter: brightness(1.05);
-  border-right-color: var(--primary-accent);
+  border-left-color: var(--primary-accent);
 }
 
 .navItem svg {
@@ -813,14 +921,11 @@ summary {
 .themeButtons {
   display: flex;
   /* five names don't fit one row at drawer width — wrap instead of squeezing
-     the last button into clipped text (e.g. "Catppuccin" → "Cat…").
-     overflow: hidden stays so the striped button bg never pokes past the
-     container's rounded corners. */
+     the last button into clipped text (e.g. "Catppuccin" → "Cat…"). */
   flex-wrap: wrap;
-  overflow: hidden;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  gap: 0.375rem;
+  background-color: transparent;
+  border: none;
 }
 
 .themeBtn {
@@ -829,24 +934,24 @@ summary {
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  padding: 0.6rem;
-  font-size: 1rem;
+  padding: 0.55rem 0.75rem;
+  font-size: 0.875rem;
   color: var(--global-text-muted);
   cursor: pointer;
-  background-color: transparent;
-  border: none;
+  background-color: var(--global-div);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
 }
 
 .themeBtn[data-current='true'] {
   color: var(--primary-accent);
-}
-
-.themeBtn:nth-child(2n) {
-  background-color: var(--global-primary-bg-tr);
+  background-color: var(--primary-accent-dk-tr);
+  border-color: var(--primary-accent);
 }
 
 .themeBtn:hover {
-  background-color: var(--global-div);
+  color: var(--global-text);
+  background-color: var(--global-button-hover-bg);
 }
 
 .bottomSection {
@@ -983,18 +1088,20 @@ summary {
 }
 
 .footerBaseContainer[data-sub='false'] {
-  padding: 1rem 0 0.5rem;
+  padding: 2rem 0 1rem;
 }
 
 .footerBaseContainer[data-sub='true'] {
   padding: 0;
-  border-top: 0.125rem solid var(--global-secondary-bg);
+  border-top: 1px solid var(--global-border-color);
 }
 
 @media (min-width: 601px) {
   .footerBaseContainer {
-    flex-direction: row;
+    flex-direction: column;
     gap: 2rem;
+    align-items: center;
+    text-align: center;
   }
 }
 
@@ -1002,21 +1109,23 @@ summary {
   display: flex;
   flex-direction: column;
   width: 100%;
+  align-items: center;
 }
 
 .footerContent {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
   width: 100%;
+  align-items: center;
 }
 
 @media (min-width: 601px) {
   .footerContent {
-    flex-direction: row;
-    gap: 2rem;
-    align-items: flex-end;
-    justify-content: space-between;
+    flex-direction: column;
+    gap: 1.25rem;
+    align-items: center;
+    justify-content: center;
   }
 }
 
@@ -1029,6 +1138,7 @@ summary {
 .footerNav {
   display: flex;
   flex-direction: column;
+  align-items: center;
 }
 
 .footerLink {
@@ -1042,7 +1152,7 @@ summary {
 
 @media (min-width: 601px) {
   .footerLink {
-    align-self: flex-end;
+    align-self: center;
   }
 }
 
@@ -1054,58 +1164,59 @@ summary {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  align-items: flex-start;
+  align-items: center;
 }
 
 @media (min-width: 601px) {
   .footerThemeContainer {
-    align-items: flex-end;
+    align-items: center;
   }
 }
 
 .footerThemeButtons {
   display: flex;
-  overflow: hidden;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  background-color: transparent;
+  border: none;
 }
 
 .footerThemeBtn {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  padding: 0.6rem 1rem;
-  font-size: 0.9rem;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.875rem;
   color: var(--global-text-muted);
   cursor: pointer;
-  background-color: transparent;
-  border: none;
+  background-color: var(--global-div);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
 }
 
 .footerThemeBtn[data-current='true'] {
   color: var(--primary-accent);
-}
-
-.footerThemeBtn:nth-child(2n) {
-  background-color: var(--global-primary-bg-tr);
+  background-color: var(--primary-accent-dk-tr);
+  border-color: var(--primary-accent);
 }
 
 .footerThemeBtn:hover {
-  background-color: var(--global-div);
+  color: var(--global-text);
+  background-color: var(--global-button-hover-bg);
 }
 
 .socialThemeContainer {
   display: flex;
   gap: 1rem;
   align-items: center;
+  justify-content: center;
   padding: 1rem 0;
 }
 
 @media (max-width: 600px) {
   .socialThemeContainer {
     flex-direction: row-reverse;
-    justify-content: space-between;
+    justify-content: center;
   }
 }
 
@@ -1124,29 +1235,33 @@ summary {
   font-size: 1.2rem;
 }
 
-.socialLinksContainer a:hover {
-  color: var(--global-button-text);
-  transform: scale(1.15);
+@media (hover: hover) and (pointer: fine) {
+  .socialLinksContainer a:hover {
+    color: var(--global-button-text);
+    transform: scale(1.15);
+  }
 }
 
 .footerBottomContainer {
   display: flex;
   gap: 0.75rem;
   align-items: center;
+  justify-content: center;
 }
 
 .footerLogoImage {
-  max-width: 4.375rem;
-  height: 4.375rem;
+  max-width: 3.75rem;
+  height: 3.75rem;
   cursor: pointer;
   user-select: none;
-  border-radius: var(--global-border-radius);
-  transition: 0.1s ease-in-out;
+  border-radius: var(--radius-md);
+  /* Press feedback via transform — the old max-width/height press animated
+     layout. */
+  transition: transform 0.1s ease-in-out;
 }
 
 .footerLogoImage:active {
-  max-width: 4rem;
-  height: 4rem;
+  transform: scale(0.92);
   filter: brightness(0.7);
 }
 
@@ -1154,8 +1269,10 @@ summary {
   flex: 1;
   margin: 0;
   padding: 0.5rem 0;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   color: var(--global-text-muted);
+  text-align: center;
+  max-width: 42rem;
 }
 
 /* ---------------------------------------------------------- */
@@ -1181,8 +1298,8 @@ html {
   overflow: hidden;
   background-color: var(--global-div);
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  box-shadow: 0 8px 16px 0 rgb(0 0 0 / 30%);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 16px 40px rgb(0 0 0 / 40%);
   opacity: 0;
   transition:
     height 0.5s ease-in-out,
@@ -1234,17 +1351,9 @@ html {
   text-overflow: ellipsis;
   white-space: nowrap;
   border: 1px solid transparent;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
   --animation-duration: 0.4s;
   --animation-easing: ease-in-out;
-}
-
-.searchItem:nth-child(2n) {
-  background-color: var(--global-div);
-}
-
-.searchItem:nth-child(2n + 1) {
-  background-color: var(--global-div-tr);
 }
 
 .searchItem > a {
@@ -1269,7 +1378,7 @@ html {
   height: 3rem;
   object-fit: cover;
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-xs);
 }
 
 @media (max-width: 500px) {
@@ -1294,7 +1403,7 @@ html {
   margin: 0 0.5rem;
   overflow: hidden;
   font-size: 0.9rem;
-  font-weight: 700;
+  font-weight: 600;
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1326,13 +1435,12 @@ html {
   display: flex;
   gap: 0.15rem;
   align-items: center;
-  padding: 0.1rem 0.2rem;
-  font-size: 0.75rem;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.72rem;
   font-weight: 500;
   color: var(--global-text-muted);
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: var(--global-div);
+  border-radius: var(--radius-pill);
 }
 
 .searchItem:hover .detail,
@@ -1414,6 +1522,13 @@ html {
   animation: loadingDotPulse 1.2s ease-in-out infinite;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .loadingDot {
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
 .loadingDot:nth-child(2) {
   animation-delay: 0.2s;
 }
@@ -1444,7 +1559,10 @@ html {
   text-decoration: none;
   cursor: pointer;
   border-radius: var(--global-border-radius);
-  transition: 0.2s ease-in-out;
+  /* The hover effects (title color, edit buttons) are transitions on the
+     children — the card itself only ever changes color. An implicit-all
+     here animated every descendant-triggered property change off-GPU. */
+  transition: color 0.2s ease-in-out;
   --animation-duration: 0.4s;
   --animation-easing: ease-in-out;
 }
@@ -1457,7 +1575,9 @@ html {
 
 .cardImgContainer {
   position: relative;
-  padding-top: calc(100% * var(--img-ratio, 184 / 133));
+  /* Poster ratio via aspect-ratio (the old padding-top % hack resolved
+     against the wrong base inside grid contexts in some engines). */
+  aspect-ratio: var(--img-ratio, 133 / 184);
   overflow: hidden;
   text-align: left;
   background: transparent;
@@ -1482,7 +1602,26 @@ html {
 }
 
 .cardImgContainer:hover .cardImg {
-  filter: brightness(0.5);
+  filter: brightness(0.72);
+}
+
+/* Crisp focus ring on the poster: a 2px light outline + soft ember glow,
+   drawn on the container so it never re-rasterizes the image. */
+.cardImgContainer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-index-above);
+  pointer-events: none;
+  border: 2px solid var(--global-text);
+  border-radius: var(--global-border-radius);
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out;
+}
+
+.cardImgContainer:hover::after,
+.cardItem:focus-within .cardImgContainer::after {
+  opacity: 1;
 }
 
 .playIcon {
@@ -1493,8 +1632,12 @@ html {
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2rem;
-  color: #fff;
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.4rem;
+  color: var(--primary-accent-contrast);
+  background-color: var(--primary-accent);
+  border-radius: var(--radius-pill);
   opacity: 0;
   transition: 0.2s ease-in-out;
   transform: translate(-50%, -50%) scale(0.9);
@@ -1505,21 +1648,40 @@ html {
   transform: translate(-50%, -50%) scale(1);
 }
 
+/* Bare-poster card (the house signature): the title + meta live on a
+   gradient overlay INSIDE the poster bottom — revealed on hover/focus for
+   fine pointers, always on for touch (no hover to rely on). */
 .titleContainer {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z-index-above);
   display: flex;
-  /* Column like the reference card: chips strip above, title below. */
-  flex-direction: column;
-  gap: 0.3rem;
-  padding: 0.4rem 0.3rem;
-  margin-top: 0.35rem;
-  border-radius: var(--global-border-radius);
-  transition: background 0.2s ease-in-out;
+  flex-direction: column-reverse;
+  gap: 0.2rem;
+  padding: 1.6rem 0.55rem 0.5rem;
+  background: linear-gradient(transparent, rgb(0 0 0 / 82%) 72%);
+  border-radius: 0 0 var(--global-border-radius) var(--global-border-radius);
+  opacity: 1;
+  transition:
+    opacity 0.2s ease-in-out,
+    transform 0.2s ease-in-out;
 }
 
-.titleContainer:hover,
-.titleContainer:active,
-.titleContainer:focus {
-  background: var(--global-card-title-bg);
+/* Fine pointers: the overlay slides in only when engaged. */
+@media (hover: hover) and (pointer: fine) {
+  .titleContainer {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  .cardItem:hover .titleContainer,
+  .card:focus .titleContainer,
+  .cardItem:focus-within .titleContainer {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .titleWrapper {
@@ -1530,14 +1692,14 @@ html {
   min-width: 0;
 }
 
-/* 2-line clamped title under the chips, like the reference card. */
+/* 2-line clamped title under the poster. */
 .title {
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1.25;
+  font-size: 0.9rem;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--global-text);
   transition: 0.2s ease-in-out;
   line-clamp: 2;
@@ -1547,35 +1709,29 @@ html {
 
 @media (max-width: 500px) {
   .title {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
   }
 }
 
 .cardItem:hover .title,
 .card:focus .title {
-  color: var(--card-title-hover-color, inherit);
+  color: var(--card-title-hover-color, var(--global-text));
 }
 
 .cardDetails {
   display: flex;
-  /* Shrinkable + min-width 0: the strip must fit the card width so the
-     wrap override below can put chips on extra rows instead of the bar
-     overflowing the card edge and squeezing the title out. */
+  /* Meta rides inside the poster overlay, above the title (column-reverse
+     puts the DOM-first title at the bottom). */
   flex-shrink: 1;
   min-width: 0;
-  /* Chips strip renders above the title in the reference column layout. */
-  order: -1;
-  gap: 0.5rem;
+  gap: 0.4rem;
   align-items: center;
   overflow: hidden;
-  overflow-x: auto;
-  font-size: 0.75rem;
-  font-weight: 700;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--global-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
-  border-radius: var(--global-border-radius);
-  scrollbar-width: none;
 }
 
 .cardDetails::-webkit-scrollbar {
@@ -1625,27 +1781,30 @@ html {
     0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
-/* Poster-bottom badge row (aired EP left, next-EP countdown or last-update
-   ago right) over a gradient — reference card look. */
+/* Poster badges (aired EP / next-EP countdown) — pill chips pinned to the
+   poster's top-left, clear of the bottom title overlay. */
 .posterBadges {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  top: 0.3rem;
+  left: 0.3rem;
+  z-index: var(--z-index-above);
   display: flex;
   gap: 0.3rem;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 1rem 0.35rem 0.25rem;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 0;
   font-size: 0.7rem;
   font-weight: 700;
   color: #fff;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.72) 55%);
-  border-radius: 0 0 var(--global-border-radius) var(--global-border-radius);
+  background: transparent;
+  border-radius: 0;
 }
 
 .posterBadge {
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+  padding: 0.15rem 0.45rem;
+  background: rgb(0 0 0 / 62%);
+  border-radius: var(--radius-xs);
+  text-shadow: none;
   white-space: nowrap;
 }
 
@@ -1692,24 +1851,24 @@ html {
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background-color: #0000007f;
-  backdrop-filter: blur(10px);
+  background-color: rgb(0 0 0 / 62%);
   transition:
-    opacity 0.4s ease-in-out,
-    visibility 0.4s ease-in-out;
+    opacity 0.3s ease-in-out,
+    visibility 0.3s ease-in-out;
   scrollbar-width: none;
 }
 
 .shortcutsContent {
   display: flex;
   flex-direction: column;
-  width: min(64rem, calc(100vw - 2rem));
-  height: min(44rem, calc(100vh - 2rem));
-  height: min(44rem, calc(100dvh - 2rem)); /* mobile pass: no URL-bar jump */
+  width: min(58rem, calc(100vw - 2rem));
+  height: min(42rem, calc(100vh - 2rem));
+  height: min(42rem, calc(100dvh - 2rem)); /* mobile pass: no URL-bar jump */
   overflow: hidden;
-  background-color: var(--global-div-tr);
+  background-color: var(--global-secondary-bg);
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 32px 80px rgb(0 0 0 / 55%);
   --animation-duration: 0.4s;
   --animation-easing: ease-out;
 }
@@ -1729,18 +1888,20 @@ html {
   width: 2rem;
   height: 2rem;
   box-sizing: border-box;
-  color: var(--global-text);
+  color: var(--global-text-muted);
   cursor: pointer;
-  background-color: var(--global-div-tr);
+  background-color: transparent;
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
   outline: none;
 }
 
-.closeButton:hover {
-  color: var(--primary-accent);
-  background-color: var(--primary-accent-tr);
-  border-color: var(--primary-accent);
+@media (hover: hover) and (pointer: fine) {
+  .closeButton:hover {
+    color: var(--global-text);
+    background-color: var(--global-div);
+    border-color: var(--global-text-muted);
+  }
 }
 
 .closeButton:active {
@@ -1760,9 +1921,9 @@ html {
   gap: 1rem;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem;
-  background-color: var(--global-div);
-  border-bottom: 1px solid var(--global-border-color);
+  padding: 1.25rem 1.5rem 0.75rem;
+  background-color: transparent;
+  border-bottom: none;
 }
 
 .popupHeader h2 {
@@ -1770,9 +1931,10 @@ html {
   gap: 1rem;
   align-items: center;
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--global-text-muted);
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--global-text);
   user-select: none;
 }
 
@@ -1785,34 +1947,42 @@ html {
 .popupTabs {
   display: flex;
   flex-shrink: 0;
-  gap: 1rem;
+  gap: 0.375rem;
   align-items: center;
-  padding: 0.5rem 1rem;
-  background-color: var(--global-div);
-  border-bottom: 1px solid var(--global-border-color);
+  padding: 0.5rem 1.5rem 0.75rem;
+  background-color: transparent;
+  border-bottom: none;
 }
 
+/* Segmented pills — the house tab language. */
 .tab {
-  padding: 0;
-  font: inherit;
+  padding: 0.4rem 1rem;
+  font-family: var(--app-font-family);
+  font-size: 0.85rem;
+  font-weight: 600;
   color: var(--global-text-muted);
   cursor: pointer;
-  background: none;
-  border: none;
+  background: var(--global-div);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
   outline: none;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 .tab.active {
-  color: var(--global-text);
+  color: var(--primary-accent-contrast);
+  background: var(--global-text);
 }
 
 .shortcutsList {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 1rem;
+  padding: 0.75rem 1.5rem 1.5rem;
   overflow-y: auto;
-  background-color: var(--global-primary-bg);
+  background-color: transparent;
   scrollbar-width: none;
 }
 
@@ -1834,19 +2004,19 @@ html {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  font-size: 1rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.95rem;
   font-weight: 700;
-  color: var(--global-text-muted);
-  text-transform: uppercase;
+  color: var(--global-text);
 }
 
 .shortcutRows,
 .popupRows {
   display: flex;
   flex-direction: column;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
 }
 
 .shortcutItem,
@@ -1855,24 +2025,22 @@ html {
   gap: 1rem;
   align-items: center;
   justify-content: space-between;
-  padding: 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  transition: background-color 0.15s ease;
 }
 
 .shortcutItem:nth-child(2n),
 .settingItem:nth-child(2n) {
-  background-color: var(--global-div);
+  background-color: var(--global-card-bg);
 }
 
-.shortcutItem:first-child,
-.settingItem:first-child {
-  border-top-left-radius: var(--global-border-radius);
-  border-top-right-radius: var(--global-border-radius);
-}
+@media (hover: hover) and (pointer: fine) {
 
-.shortcutItem:last-child,
-.settingItem:last-child {
-  border-bottom-right-radius: var(--global-border-radius);
-  border-bottom-left-radius: var(--global-border-radius);
+  .shortcutItem:hover,
+  .settingItem:hover {
+    background-color: var(--global-button-hover-bg);
+  }
 }
 
 .shortcutDescription,
@@ -1924,12 +2092,14 @@ kbd {
   min-width: 1.35rem;
   height: 1.35rem;
   padding: 0 0.3rem;
-  font-size: 0.8rem;
+  font-family: var(--app-font-family);
+  font-size: 0.72rem;
   font-weight: 700;
   color: var(--global-text);
   background-color: var(--global-div);
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-xs);
+  box-shadow: 0 2px 0 var(--global-border-color);
 }
 
 .settingsPanel {
@@ -2344,8 +2514,12 @@ kbd {
     transform 0.35s ease-in-out;
 }
 
-.cardImgContainer:hover .cardImg {
-  transform: scale(1.06);
+/* Touch fires phantom hovers on tap — gate the zoom (press feedback stays on
+   :active via the interaction layer). */
+@media (hover: hover) and (pointer: fine) {
+  .cardImgContainer:hover .cardImg {
+    transform: scale(1.06);
+  }
 }
 
 /* Meta row (year · format · sub/dub chips · score): allow the chip
@@ -2353,4 +2527,75 @@ kbd {
 .cardDetails {
   flex-wrap: wrap;
   row-gap: 0.3rem;
+}
+
+/* ---------------------------------------------------------- */
+/* INFO FACT STRIP — the desktop detail-page facts, plain CSS   */
+/* (stable classes: the styled-components injection for this    */
+/* section was unreliable). Inline label + value pairs that     */
+/* wrap across the full content width.                          */
+/* ------------------------------------------------------------ */
+.infoFactStrip {
+  width: 100%;
+  padding: 0 clamp(1.5rem, 4vw, 3.5rem);
+}
+
+.infoFactPanel {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.6rem 2.75rem;
+  align-items: baseline;
+  width: 100%;
+  max-width: 100%;
+  padding: 1.1rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--global-text);
+  background-color: var(--global-card-bg);
+  border-radius: var(--radius-md);
+  overflow: visible;
+}
+
+.infoFactRow {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: row;
+  width: auto;
+  max-width: 100%;
+  gap: 0.5rem;
+  align-items: baseline;
+  justify-content: flex-start;
+}
+
+.infoFactRow > *:first-child {
+  color: var(--global-text-muted);
+  font-weight: 500;
+}
+
+.infoFactRow span,
+.infoFactRow strong,
+.infoFactRow b {
+  font-weight: 600;
+  color: var(--global-text);
+}
+
+.infoFactRow a {
+  color: var(--global-text);
+  text-decoration: none;
+}
+
+.infoFactRow a:hover {
+  color: var(--primary-accent);
+}
+
+/* Mobile: rows stack full-width with the label above the value */
+@media (max-width: 950px) {
+  .infoFactRow {
+    flex: 1 1 100%;
+    flex-direction: column;
+    gap: 0.15rem;
+    min-width: 0;
+  }
 }

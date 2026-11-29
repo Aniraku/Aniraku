@@ -8,6 +8,9 @@ import { Anime } from '../index';
 // NSFW gate — Aniraku shelf filtering: browse
 // results run through filterAdult (Hentai-genre rule, default OFF → hidden).
 import { filterAdult, useNsfw } from '../hooks/useNsfw';
+import { useEdgeFade } from '../hooks/useEdgeFade';
+import { edgeFadeCss } from '../components/shared/edgeFade';
+import PageHero from '../components/shared/PageHero';
 import { useSeo, breadcrumbLd } from '../utils/seo';
 
 // Season display order.
@@ -70,26 +73,13 @@ const readUrlState = () => {
 const Container = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
   width: 100%;
   max-width: 125rem;
   margin: 0 auto;
   --animation-duration: 0.4s;
   --animation-timing: ease-in-out;
   --animation-easing: ease-in-out;
-`;
-
-// Visually-hidden heading, consistent `.vh`.
-const VisuallyHiddenH1 = styled.h1`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border: 0;
 `;
 
 const TrendingFilters = styled.div`
@@ -134,65 +124,51 @@ const SeasonWrapper = styled.div`
     display: none;
   }
 
-  /* Scroll affordance for the hidden scrollbar: fade the edge(s) that hold
-     unfetched content — data-fade tracks scroll position, so a rail resting
-     at its origin never fakes a fade. */
-  &[data-fade='right'] {
-    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-  }
-  &[data-fade='left'] {
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px);
-    mask-image: linear-gradient(to right, transparent 0, #000 28px);
-  }
-  &[data-fade='both'] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      #000 28px,
-      #000 calc(100% - 28px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      #000 28px,
-      #000 calc(100% - 28px),
-      transparent 100%
-    );
-  }
+  ${edgeFadeCss}
 `;
 
+/* Season/year selectors — segmented pill chips, the house pattern (the
+   active choice is the white block); the "/" divider spans render nothing. */
 const SeasonButton = styled.button`
   flex-shrink: 0;
-  padding: 0;
-  margin: 0.5rem 0;
-  font-size: 2.5rem;
-  font-weight: 700;
+  padding: 0.5rem 1.1rem;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  font-family: var(--app-font-family);
+  letter-spacing: -0.01em;
   color: var(--global-text-muted);
   cursor: pointer;
-  background: none;
-  border: none;
-  transition: color 0.2s ease-in-out;
+  background: var(--global-div);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  transition:
+    color 0.2s ease-in-out,
+    background-color 0.2s ease-in-out;
 
   &[data-selected='true'] {
-    color: var(--global-text);
+    color: var(--primary-accent-contrast);
+    background: var(--global-text);
+    border-color: var(--global-text);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--global-text);
+    }
+  }
+  &:active {
+    transform: scale(0.97);
   }
 
   @media (max-width: 700px) {
-    font-size: 2rem;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.85rem;
   }
 `;
 
 const SeasonDivider = styled.span`
-  flex-shrink: 0;
-  margin: 0.5rem 0;
-  font-size: 2.5rem;
-  color: var(--global-text-muted);
-
-  @media (max-width: 700px) {
-    font-size: 2rem;
-  }
+  display: none;
 `;
 
 const YearRail = styled.div`
@@ -211,30 +187,7 @@ const YearRail = styled.div`
   user-select: none;
   scrollbar-width: none;
 
-  &[data-fade='right'] {
-    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-  }
-  &[data-fade='left'] {
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px);
-    mask-image: linear-gradient(to right, transparent 0, #000 28px);
-  }
-  &[data-fade='both'] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      #000 28px,
-      #000 calc(100% - 28px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      #000 28px,
-      #000 calc(100% - 28px),
-      transparent 100%
-    );
-  }
+  ${edgeFadeCss}
 
   &::-webkit-scrollbar {
     display: none;
@@ -267,29 +220,35 @@ const PaginationControls = styled.div`
   margin-left: auto;
 `;
 
-// Pagination — based on the module.
+// Pagination — segmented rounded controls, matching the home pager.
 const PagerWrapper = styled.div`
   display: flex;
+  gap: 0.375rem;
   width: 100%;
   max-width: max-content;
-  overflow: hidden;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  overflow: visible;
+  border: none;
+  border-radius: 0;
 `;
 
 const PagerButton = styled.button`
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 0.9rem;
   color: var(--global-text);
   cursor: pointer;
   background-color: var(--global-div);
-  border: none;
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-sm);
+  font-family: var(--app-font-family);
 
   &:disabled {
     cursor: not-allowed;
     opacity: 0.5;
   }
-  &:not(:disabled):hover {
-    filter: brightness(1.5);
+  @media (hover: hover) and (pointer: fine) {
+    &:not(:disabled):hover {
+      background-color: var(--global-button-hover-bg);
+      border-color: var(--global-text-muted);
+    }
   }
 
   @media (max-width: 700px) {
@@ -299,22 +258,28 @@ const PagerButton = styled.button`
 `;
 
 const PagerInput = styled.input`
-  width: 1.5rem;
+  width: 1.75rem;
   padding: 0.5rem;
   color: var(--global-text);
   text-align: center;
   background-color: var(--global-div);
-  border: none;
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-sm);
   outline: none;
-  opacity: 0.5;
+  opacity: 0.75;
 
   &::placeholder {
     color: var(--global-text-muted);
   }
+  &:focus {
+    opacity: 1;
+    border-color: var(--primary-accent);
+  }
 `;
 
 const PagerEllipsis = styled.span`
-  padding: 0.5rem 1rem;
+  padding: 0.5rem 0.5rem;
+  color: var(--global-text-muted);
 `;
 
 const ErrorToast = styled.div`
@@ -470,42 +435,10 @@ const Trending = () => {
   const didScrollToSeason = useRef(true);
   const fetchSeq = useRef(0);
 
-  // Edge-fade scroll affordance: the rails hide their scrollbars, so clipped
-  // big-text edges read as broken layout. data-fade names which side(s) hold
-  // unfetched content ("left", "right", "both", "none") — measured on resize
-  // AND scroll, so a rail at its scroll origin never fakes a left fade.
-  const [railsFade, setRailsFade] = useState({ season: 'none', year: 'none' });
-  useEffect(() => {
-    const fadeOf = (el: HTMLDivElement | null): 'left' | 'right' | 'both' | 'none' => {
-      if (!el) return 'none';
-      const overflow = el.scrollWidth - el.clientWidth > 1;
-      if (!overflow) return 'none';
-      const atStart = el.scrollLeft < 1;
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
-      if (atStart && atEnd) return 'none';
-      if (atStart) return 'right';
-      if (atEnd) return 'left';
-      return 'both';
-    };
-    const measure = () => {
-      const season = fadeOf(seasonRailRef.current);
-      const year = fadeOf(yearRailRef.current);
-      setRailsFade((prev) => (prev.season === season && prev.year === year ? prev : { season, year }));
-    };
-    const ro = new ResizeObserver(measure);
-    if (seasonRailRef.current) ro.observe(seasonRailRef.current);
-    if (yearRailRef.current) ro.observe(yearRailRef.current);
-    measure();
-    const season = seasonRailRef.current;
-    const year = yearRailRef.current;
-    season?.addEventListener('scroll', measure, { passive: true });
-    year?.addEventListener('scroll', measure, { passive: true });
-    return () => {
-      ro.disconnect();
-      season?.removeEventListener('scroll', measure);
-      year?.removeEventListener('scroll', measure);
-    };
-  }, []);
+  // Edge-fade scroll affordance (useEdgeFade + edgeFadeCss): the rails hide
+  // their scrollbars, so clipped big-text edges read as broken layout.
+  const seasonFade = useEdgeFade(seasonRailRef);
+  const yearFade = useEdgeFade(yearRailRef);
 
   // NSFW: filter at render derivation.
   const { nsfwEnabled } = useNsfw();
@@ -618,12 +551,14 @@ const Trending = () => {
 
   return (
     <Container className='animFadeIn'>
-      <VisuallyHiddenH1>
-        {`Trending Anime ${capitalizeSeason(season)} ${year}`}
-      </VisuallyHiddenH1>
+      <PageHero
+        title='Trending'
+        titleSuffix={`${capitalizeSeason(season)} ${year}`}
+        sub='What the community is watching right now — switch the season to travel through the year.'
+      />
 
       <TrendingFilters>
-        <SeasonWrapper ref={seasonRailRef} data-fade={railsFade.season}>
+        <SeasonWrapper ref={seasonRailRef} data-fade={seasonFade}>
           {SEASONS.map((s, index) => (
             <span key={s} style={{ display: 'contents' }}>
               <SeasonButton
@@ -645,7 +580,7 @@ const Trending = () => {
         </SeasonWrapper>
         {/* Year rail — same treatment as the season rail: big text options
             with "/" dividers, horizontal scroll, selected highlighted. */}
-        <YearRail ref={yearRailRef} data-fade={railsFade.year} role='group' aria-label='Choose year'>
+        <YearRail ref={yearRailRef} data-fade={yearFade} role='group' aria-label='Choose year'>
           {YEAR_OPTIONS.map((y, index) => (
             <span key={y} style={{ display: 'contents' }}>
               <SeasonButton
