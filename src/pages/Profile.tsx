@@ -267,11 +267,10 @@ const ListSection = styled.section`
 // restyled onto our CSS vars.
 const TabBar = styled.nav`
   display: flex;
-  align-items: flex-end;
-  gap: 2px;
+  align-items: center;
+  gap: 0.375rem;
   width: 100%;
   overflow-x: auto;
-  border-bottom: 1px solid var(--global-border-color);
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -281,17 +280,20 @@ const TabBar = styled.nav`
 
 const TabButton = styled.button`
   flex: 0 0 auto;
-  min-height: 42px;
-  padding: 10px 15px;
-  background: transparent;
-  border: 0;
-  border-bottom: 2px solid transparent;
+  min-height: 2.4rem;
+  padding: 0.45rem 1.1rem;
+  background: var(--global-div);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
   color: var(--global-text-muted);
-  font-family: inherit;
-  font-size: 0.86rem;
-  font-weight: 700;
+  font-family: var(--app-font-family);
+  font-size: 0.9rem;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    color 0.15s ease,
+    background-color 0.15s ease;
 
   &:hover,
   &:focus-visible {
@@ -299,8 +301,8 @@ const TabButton = styled.button`
   }
 
   &[data-active='true'] {
-    color: var(--global-text);
-    border-bottom-color: var(--primary-accent);
+    color: var(--primary-accent-contrast);
+    background: var(--global-text);
   }
 `;
 
@@ -628,26 +630,49 @@ const GuestPrompt = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 2.5rem 1rem;
-  background: var(--global-div-tr);
-  border-radius: var(--global-border-radius);
+  gap: 0.75rem;
+  width: min(34rem, 100%);
+  margin: 0 auto;
+  padding: 3rem 2rem;
+  text-align: center;
+  background: var(--global-card-bg);
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-lg);
   color: var(--global-text);
 
   h2 {
+    margin: 0.75rem 0 0;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  p {
     margin: 0;
-    font-size: 22px;
+    max-width: 30ch;
+    font-size: 0.9rem;
+    line-height: 1.55;
+    color: var(--global-text-muted);
   }
 
   a {
-    color: var(--global-primary-bg);
-    background: var(--primary-accent);
-    padding: 10px 24px;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 14px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.75rem;
+    margin-top: 0.9rem;
+    padding: 0 1.75rem;
+    color: var(--primary-accent-contrast);
+    background: var(--global-text);
+    border-radius: var(--radius-sm);
+    font-weight: 700;
+    font-size: 0.95rem;
     text-decoration: none;
+    transition: transform 0.15s ease;
+  }
+
+  a:active {
+    transform: scale(0.97);
   }
 `;
 
@@ -1308,6 +1333,10 @@ export const Profile: React.FC = () => {
           <GuestPrompt>
             <CgProfile size={'3rem'} aria-hidden='true' />
             <h2>You are not logged in</h2>
+            <p>
+              Sign in to keep your library, history, and ratings in sync on
+              every device.
+            </p>
             <Link to='/login'>Log In</Link>
           </GuestPrompt>
         ) : (
