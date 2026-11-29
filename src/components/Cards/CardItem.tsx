@@ -166,7 +166,7 @@ const CardItem: React.FC<CardItemProps> = ({ anime }) => {
       >
         <div
           className='cardImgContainer'
-          style={{ '--img-ratio': '184 / 133' } as React.CSSProperties}
+          style={{ '--img-ratio': '133 / 184' } as React.CSSProperties}
         >
           <img
             src={anime.thumbnail || anime.image}
@@ -263,7 +263,7 @@ export const CardItemSkeleton: React.FC = () => {
       <div className='card'>
         <div
           className='cardImgContainer'
-          style={{ '--img-ratio': '184 / 133' } as React.CSSProperties}
+          style={{ '--img-ratio': '133 / 184' } as React.CSSProperties}
         >
           <SkeletonBox style={{ width: '100%', height: '100%' }} />
         </div>

@@ -68,12 +68,12 @@ export function initDevtoolsTaunt(): void {
   if (fired || typeof window === 'undefined') return;
   fired = true;
 
-  const accent = 'color:#b5a8ff;font-weight:bold;font-size:14px;';
+  const accent = 'color:#ff5c3d;font-weight:bold;font-size:14px;';
   const muted = 'color:#9aa0a6;font-style:italic;';
   const clickbait = 'color:#ff5c8a;font-weight:bold;font-size:15px;';
 
   console.group('%c🕵️ Aniraku — welcome, endpoint hunter', accent);
-  BANNER.forEach((line) => console.log(`%c${line}`, 'color:#b5a8ff;'));
+  BANNER.forEach((line) => console.log(`%c${line}`, 'color:#ff5c3d;'));
 
   // Clickbait phase
   CLICKBAIT.forEach((t) => console.log(`%c${t}`, clickbait));

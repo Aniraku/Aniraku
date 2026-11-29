@@ -77,7 +77,7 @@ const LIVE_DEFAULTS: StoredSettings = {
   autoNext: true,
   defaultProvider: '',
   watchOrInfo: 'watch',
-  accentColor: '#b5a8ff',
+  accentColor: '#ff5c3d',
   borderRadius: isCoarsePointer ? 1 : 0.5,
   cardLayout: 'classic',
   cardSize: 'medium',

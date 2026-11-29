@@ -1,9 +1,12 @@
 <!doctype html>
-<html lang="en" style="background-color: #0b0b0f">
+<html lang="en" style="background-color: #0b100d">
   <head>
     <meta charset="UTF-8" />
-    <!-- Disable zooming -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover" />
+    <!-- Mobile baseline: zoom stays enabled (a11y), viewport-fit=cover feeds
+         env(safe-area-inset-*), and interactive-widget=resizes-content lets
+         the Android keyboard shrink the layout so 100svh heroes + bottom UI
+         react to it (mobile-native baseline). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta http-equiv="x-ua-compatible" content="ie=edge" />
     <meta name="color-scheme" content="dark light" />
     <meta
@@ -11,7 +14,7 @@
       content="Watch anime online for free on Aniraku. Stream the latest anime episodes in HD with subtitles and dubs. Browse top airing, most popular, and trending anime series and movies. Open-source anime streaming platform powered by AniList."
     />
     <!-- theme-color placeholder; the bootstrap script fills the active value -->
-    <meta name="theme-color" content="#080808" />
+    <meta name="theme-color" content="#0b100d" />
 
     <!-- Primary SEO — ported from Aniraku (https://www.aniraku.tech) -->
     <title>Aniraku — Free Anime Streaming | Watch Sub &amp; Dub Online</title>
@@ -77,11 +80,11 @@
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
     <link rel="dns-prefetch" href="https://artworks.thetvdb.com" />
     <link rel="preconnect" href="https://artworks.thetvdb.com" crossorigin />
-    <!-- Fonts: Rubik is the only family actually used (the Agbalumo/Orbitron
-         tokens are defined but never referenced — they were 4 dead font
-         downloads). The stylesheet loads ASYNC via a tiny inline loader so
-         the render is never blocked on fonts.googleapis.com; sync-csp.mjs
-         hashes this script automatically. font-display:swap hides the swap. -->
+    <!-- Fonts: Outfit (variable 300–800) is the single family — one async
+         request covers every weight via the variable axis. The stylesheet
+         loads ASYNC via a tiny inline loader so the render is never blocked
+         on fonts.googleapis.com; sync-csp.mjs hashes this script
+         automatically. font-display:swap hides the swap. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <script>
@@ -89,7 +92,7 @@
         var l = document.createElement('link');
         l.rel = 'stylesheet';
         l.href =
-          'https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap';
+          'https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap';
         document.head.appendChild(l);
       })();
     </script>
@@ -149,11 +152,11 @@
       h.classList.add(t + "-mode");
       h.style.backgroundColor =
         {
-          dark: "#0b0b0f",
-          light: "#f5f5f5",
+          dark: "#0b100d",
+          light: "#f4f6f4",
           anilist: "#0b1622",
           catppuccin: "#1e1e2e",
-        }[t] || "#0b0b0f";
+        }[t] || "#0b100d";
       /* local-only: themes.css selects palettes via [data-theme] (live selects
          its palettes via the t-mode classes above) — same resolved value */
       h.setAttribute("data-theme", t);

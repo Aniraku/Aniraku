@@ -9,117 +9,112 @@ import { infoPathFor } from '../../utils/animePaths';
 import { filterAdult, useNsfw } from '../../hooks/useNsfw';
 import { resolveDisplayTitle } from '../../lib/displayLanguage';
 
+/* Related / Recommendations rails — same language as the home rails:
+   title-case section header, unboxed panel, quiet hover cards, plain meta
+   line instead of pill chips. */
+
 const Sidebar = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
   transition: 0.2s ease-in-out;
   @media (min-width: 1000px) {
     min-width: 22rem;
   }
   .Section-Title {
     display: flex;
-    gap: 0.25rem;
+    gap: 0.4rem;
     align-items: center;
     margin: 0;
-    padding: 0.25rem 0 1rem 0;
+    padding: 0 0 0.75rem 0;
     color: var(--global-text);
-    font-size: 1.1rem;
+    font-size: 1.25rem;
     font-weight: 700;
+    letter-spacing: -0.01em;
   }
 `;
 
-// 6sw3k_19 — list container: padding .75rem, div-tr bg, border, radius.
 const SidebarContainer = styled.div`
-  padding: 0.75rem;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  padding: 0;
+  background-color: transparent;
+  border: none;
+  border-radius: 0;
 `;
 
-// 6sw3k_38 — side list card: height 6rem, bg div, hover margin-left +
-// brightness. The outer Link handles the accent color on hover.
+// Rail card: poster + quiet meta, hover lifts the surface — no margin
+// slide, no brightness filters, no pill chips.
 const Card = styled.div`
   position: relative;
   display: flex;
-  height: 6rem;
-  background-color: var(--global-div);
-  border-radius: var(--global-border-radius);
+  height: 5.5rem;
+  background-color: var(--global-card-bg);
+  border-radius: var(--radius-md);
   align-items: center;
   overflow: hidden;
-  gap: 0.5rem;
+  gap: 0.6rem;
   cursor: pointer;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
   animation: slideUp 0.5s ease-in-out;
   animation-fill-mode: backwards;
   transition:
-    background-color 0s ease-in-out,
-    margin-left 0.2s ease-in-out,
-    filter 0.2s ease-in-out;
-  &:hover,
-  &:active,
-  &:focus {
-    background-color: var(--global-div);
-    margin-left: 0.35rem;
-    filter: brightness(1.1);
-    @media (max-width: 500px) {
-      margin-left: unset;
+    background-color 0.2s ease-in-out,
+    transform 0.2s ease-in-out;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--global-button-hover-bg);
+      transform: translateX(2px);
     }
+  }
+  &:active {
+    transform: translateX(2px);
   }
 `;
 
 const AnimeImage = styled.img`
-  width: 4.25rem;
-  height: 6rem;
+  width: 4rem;
+  height: 5.5rem;
   object-fit: cover;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 `;
 
-const Info = styled.div``;
-
-const TitleWithDot = styled.div`
-  display: flex;
-  align-items: center;
-  padding: 0.5rem;
-  margin-top: 0.35rem;
-  gap: 0.4rem;
-  border-radius: var(--global-border-radius);
-  cursor: pointer;
-  transition: background 0.2s ease;
+const Info = styled.div`
+  min-width: 0;
+  flex: 1;
 `;
 
 const Title = styled.p`
-  top: 0;
-  margin-bottom: 0.5rem;
   display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  margin: 0 0 0.3rem;
   overflow: hidden;
   font-size: 0.9rem;
-  margin: 0;
+  font-weight: 600;
+  line-height: 1.3;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 `;
 
 const Details = styled.p`
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 0.45rem;
   align-items: center;
-  font-size: 0.75rem;
   margin: 0;
-  color: rgba(102, 102, 102, 0.75);
+  padding-left: 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--global-text-muted);
+
   svg {
-    margin-left: 0.15rem;
+    color: var(--global-text-muted);
   }
 `;
 
-// 6sw3k_124 — side list card detail pill.
-const DetailPill = styled.span`
+// Plain muted meta segment — no chip chrome.
+const DetailSegment = styled.span`
   display: inline-flex;
   align-items: center;
-  gap: 0.2rem;
-  padding: 0.1rem 0.4rem;
-  background-color: var(--global-div);
-  border-radius: var(--global-border-radius);
+  gap: 0.25rem;
 `;
 
 export const AnimeDataList: React.FC<{ animeData: Anime }> = ({
@@ -151,7 +146,7 @@ export const AnimeDataList: React.FC<{ animeData: Anime }> = ({
       {filteredRelations.length > 0 && (
         <SidebarContainer>
           <>
-            <p className='Section-Title'>RELATED</p>
+            <p className='Section-Title'>Related</p>
             {filteredRelations
               .slice(0, window.innerWidth > 500 ? 5 : 3)
               .map((relation, index) => (
@@ -167,33 +162,33 @@ export const AnimeDataList: React.FC<{ animeData: Anime }> = ({
                       src={relation.image}
                       alt={resolveDisplayTitle(relation.title)}
                       loading='lazy'
+                      decoding='async'
                     />
                     <StatusIndicator
                       status={relation.status}
                       className='statusBadge'
                     />
                     <Info>
-                      <TitleWithDot>
-                        <Title>
-                          {resolveDisplayTitle(relation.title)}
-                        </Title>
-                      </TitleWithDot>
+                      <Title>
+                        {resolveDisplayTitle(relation.title)}
+                      </Title>
                       <Details
                         aria-label={`Details about ${resolveDisplayTitle(relation.title)}`}
                       >
-                        {/* Conditionally render each piece of detail only if it's not null or empty */}
-                        {relation.type && <DetailPill>{relation.type}</DetailPill>}
+                        {relation.type && (
+                          <DetailSegment>{relation.type}</DetailSegment>
+                        )}
                         {relation.episodes && (
-                          <DetailPill>
+                          <DetailSegment>
                             <TbCards aria-hidden='true' />
                             {`${relation.episodes}`}
-                          </DetailPill>
+                          </DetailSegment>
                         )}
                         {relation.rating && (
-                          <DetailPill>
+                          <DetailSegment>
                             <FaStar aria-hidden='true' />
                             {`${relation.rating}`}
-                          </DetailPill>
+                          </DetailSegment>
                         )}
                       </Details>
                     </Info>
@@ -206,7 +201,7 @@ export const AnimeDataList: React.FC<{ animeData: Anime }> = ({
       {filteredRecommendations.length > 0 && (
         <SidebarContainer>
           <>
-            <p className='Section-Title'>RECOMMENDATIONS</p>
+            <p className='Section-Title'>Recommendations</p>
             {filteredRecommendations
               .slice(0, window.innerWidth > 500 ? 5 : 3)
               .map((recommendation, index) => (
@@ -222,32 +217,29 @@ export const AnimeDataList: React.FC<{ animeData: Anime }> = ({
                       src={recommendation.image}
                       alt={resolveDisplayTitle(recommendation.title)}
                       loading='lazy'
+                      decoding='async'
                     />
                     <Info>
-                      <TitleWithDot>
-                        <StatusIndicator status={recommendation.status} />
-                        <Title>
-                          {resolveDisplayTitle(recommendation.title)}
-                        </Title>
-                      </TitleWithDot>
+                      <Title>
+                        {resolveDisplayTitle(recommendation.title)}
+                      </Title>
                       <Details
                         aria-label={`Details about ${resolveDisplayTitle(recommendation.title)}`}
                       >
-                        {/* Similar conditional rendering for recommendation details */}
                         {recommendation.type && (
-                          <DetailPill>{recommendation.type}</DetailPill>
+                          <DetailSegment>{recommendation.type}</DetailSegment>
                         )}
                         {recommendation.episodes && (
-                          <DetailPill>
+                          <DetailSegment>
                             <TbCards aria-hidden='true' />
                             {`${recommendation.episodes}`}
-                          </DetailPill>
+                          </DetailSegment>
                         )}
                         {recommendation.rating && (
-                          <DetailPill>
+                          <DetailSegment>
                             <FaStar aria-hidden='true' />
                             {`${recommendation.rating}`}
-                          </DetailPill>
+                          </DetailSegment>
                         )}
                       </Details>
                     </Info>

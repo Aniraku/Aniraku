@@ -1,16 +1,33 @@
 /* ============================================================
-   Aniraku theme system — 1:1 with the live site (v1.14.x)
+   Aniraku design system — "Vermilion Ember" (v5.0 redesign)
+   Independent identity: moss-charcoal surfaces, torii-vermilion
+   accent, Outfit type. NOT derived from any other client.
+
    Five themes switched via [data-theme] on <html>:
      dark (default) | light | anilist | catppuccin
    "system" resolves to dark or light via prefers-color-scheme.
    A `dark-mode` class is kept on <html> for dark for compat.
+
+   Contrast notes (WCAG):
+   - text #F2F5F3 on #0B100D ≈ 17.3:1 (AAA)
+   - muted #9AA69E on #0B100D ≈ 7.3:1 (AAA)
+   - accent #FF5C3D on #0B100D ≈ 6.0:1 (AA)
+   - on-accent #1A0C08 on #FF5C3D ≈ 6.1:1 (AA)
+   - light accent #C6381A on #F4F6F4 ≈ 4.9:1 (AA)
    ============================================================ */
 
 :root {
-  --app-font-family: 'Rubik', ui-sans-serif, system-ui, sans-serif,
+  --app-font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif,
     Apple Color Emoji, Segoe UI Emoji, Segoe UI Symbol, Noto Color Emoji;
 
-  /* z-index scale (the live site parity) */
+  /* radius scale — buttons/chips stay crisp (cinema), cards round */
+  --radius-xs: 0.25rem; /* 4px  — micro chips */
+  --radius-sm: 0.375rem; /* 6px  — buttons, inputs */
+  --radius-md: 0.625rem; /* 10px — cards, posters */
+  --radius-lg: 1rem; /* 16px — panels, modals, floating chrome */
+  --radius-pill: 999px; /* pills only */
+
+  /* z-index scale */
   --z-index-below: -1;
   --z-index-base: 0;
   --z-index-above: 1;
@@ -28,11 +45,7 @@
   --z-index-popup: 1100;
   --z-index-max: 9999;
 
-  /* shared tokens (the live site parity) */
-  --global-border-radius: 0.5rem;
-  --primary-accent-bg: #595991;
-  --primary-accent-tr: rgba(128, 128, 207, 0.25);
-  --primary-accent-dk-tr: rgba(128, 128, 207, 0.1);
+  /* shared semantic colors (theme-independent) */
   --completed: #00aaff;
   --cancelled: #ff0000;
   --not-yet-aired: #ffa500;
@@ -41,94 +54,100 @@
   --global-shadow-light: rgba(0, 0, 0, 0.3);
 }
 
-/* touch devices get a larger radius (the live site parity) */
+/* touch devices get a slightly rounder card radius */
 @media (pointer: coarse) {
   :root {
-    --global-border-radius: 1rem;
+    --global-border-radius: 0.75rem;
   }
 }
 
-/* DARK (default) */
+/* DARK (default) — Vermilion Ember */
 :root,
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --global-primary-bg: #080808;
-  --global-primary-bg-tr: rgba(8, 8, 8, 0.9);
-  --global-secondary-bg: #141414;
-  --global-tertiary-bg: #222222;
-  --global-div: #141414;
-  --global-div-tr: #0e0e0e;
-  --global-div-tr-2: rgba(14, 14, 14, 0.3);
-  --global-border-color: rgba(245, 245, 245, 0.1);
-  --global-text: #e8e8e8;
-  /* #8a8a8a = 5.7:1 on #080808 (WCAG AA for body text); #696969 was 3.5:1 */
-  --global-text-muted: #8a8a8a;
-  --global-text-muted-strong: #a8a8a8;
-  --global-card-bg: #181818;
-  --global-card-title-bg: #151515;
-  --global-card-shadow: rgba(0, 0, 0, 0.6);
-  --global-primary-skeleton: rgba(85, 85, 85, 0.1);
-  --global-secondary-skeleton: rgba(85, 85, 85, 0.3);
-  --global-button-bg: #202020;
-  --global-button-bg-light: #222222;
-  --global-button-hover-bg: #292929;
-  --global-button-text: #ebebeb;
-  --global-button-shadow: rgba(0, 0, 0, 0.6);
-  --global-shadow: rgba(0, 0, 0, 0.6);
-  --global-border-radius: 0.5rem;
-  --primary-accent: #b5a8ff;
-  --primary-accent-bg: #595991;
-  --ongoing: #aaff00;
-  --ongoing-dot-color: #aaff00;
+  --global-primary-bg: #0b100d;
+  --global-primary-bg-tr: rgba(11, 16, 13, 0.9);
+  --global-secondary-bg: #111813;
+  --global-tertiary-bg: #1a221c;
+  --global-div: #141b16;
+  --global-div-tr: #0f150f;
+  --global-div-tr-2: rgba(15, 21, 15, 0.3);
+  --global-border-color: rgba(245, 250, 247, 0.09);
+  --global-text: #f2f5f3;
+  --global-text-muted: #9aa69e;
+  --global-text-muted-strong: #b5c0b8;
+  --global-card-bg: #141b17;
+  --global-card-title-bg: #101612;
+  --global-card-shadow: rgba(0, 0, 0, 0.55);
+  --global-primary-skeleton: rgba(154, 166, 158, 0.08);
+  --global-secondary-skeleton: rgba(154, 166, 158, 0.18);
+  --global-button-bg: #1a221c;
+  --global-button-bg-light: #232c25;
+  --global-button-hover-bg: #232c25;
+  --global-button-text: #f2f5f3;
+  --global-button-shadow: rgba(0, 0, 0, 0.55);
+  --global-shadow: rgba(0, 0, 0, 0.55);
+  --global-border-radius: 0.625rem;
+  /* accent — torii vermilion */
+  --primary-accent: #ff5c3d;
+  --primary-accent-contrast: #1a0c08;
+  --primary-accent-bg: #8a2e1d;
+  --primary-accent-tr: rgba(255, 92, 61, 0.16);
+  --primary-accent-dk-tr: rgba(255, 92, 61, 0.08);
+  --ongoing: #9be87a;
+  --ongoing-dot-color: #9be87a;
   --completed-indicator-color: #00aaff;
   --cancelled-indicator-color: #ff0000;
   --not-yet-aired-indicator-color: #ffa500;
   --default-indicator-color: #808080;
   --opposite: #ffffff;
-  --meta-theme-color: #080808;
+  --meta-theme-color: #0b100d;
 }
 
-/* LIGHT */
+/* LIGHT — washed daylight */
 :root[data-theme='light'] {
   color-scheme: light;
-  --global-primary-bg: #f5f5f5;
-  --global-primary-bg-tr: rgba(245, 245, 245, 0.8);
-  --global-secondary-bg: #e0e0e0;
-  --global-tertiary-bg: #dcdcdc;
-  --global-div: #e0e0e0;
-  --global-div-tr: #eaeaea;
-  --global-div-tr-2: rgba(234, 234, 234, 0.3);
-  --global-border-color: rgba(8, 8, 8, 0.1);
-  --global-text: #333;
-  /* #707070 = 4.5:1 on #f5f5f5 (WCAG AA for body text); #888 was 3.3:1 */
-  --global-text-muted: #707070;
-  --global-text-muted-strong: #5d5d5d;
-  --global-card-bg: #eee;
-  --global-card-title-bg: #e8e8e8;
+  --global-primary-bg: #f4f6f4;
+  --global-primary-bg-tr: rgba(244, 246, 244, 0.85);
+  --global-secondary-bg: #e5eae6;
+  --global-tertiary-bg: #dbe1dc;
+  --global-div: #e7ece8;
+  --global-div-tr: #edf1ee;
+  --global-div-tr-2: rgba(237, 241, 238, 0.3);
+  --global-border-color: rgba(10, 14, 11, 0.12);
+  --global-text: #1a221c;
+  --global-text-muted: #5a665e;
+  --global-text-muted-strong: #46524a;
+  --global-card-bg: #ecefec;
+  --global-card-title-bg: #e3e8e4;
   --global-card-shadow: rgba(0, 0, 0, 0.3);
-  --global-primary-skeleton: rgba(165, 165, 165, 0.1);
-  --global-secondary-skeleton: rgba(165, 165, 165, 0.3);
-  --global-button-bg: #1a1919;
-  --global-button-bg-light: #d4d4d4;
-  --global-button-hover-bg: #cfcfcf;
-  --global-button-text: #333;
+  --global-primary-skeleton: rgba(90, 102, 94, 0.1);
+  --global-secondary-skeleton: rgba(90, 102, 94, 0.24);
+  --global-button-bg: #1a221c;
+  --global-button-bg-light: #d4dad5;
+  --global-button-hover-bg: #cfd6d1;
+  --global-button-text: #f2f5f3;
   --global-button-shadow: rgba(255, 255, 255, 0.5);
   --global-shadow: rgba(0, 0, 0, 0.3);
   --global-shadow-light: rgba(0, 0, 0, 0.15);
-  --global-border-radius: 0.5rem;
-  --primary-accent: #b5a8ff;
-  --primary-accent-bg: #595991;
-  --ongoing: #4d8a00;
-  --ongoing-dot-color: #4d8a00;
-  --completed-indicator-color: #00aaff;
-  --cancelled-indicator-color: #ff0000;
-  --not-yet-aired-indicator-color: #ffa500;
+  --global-border-radius: 0.625rem;
+  /* accent — kiln-fired vermilion (darker for contrast on light) */
+  --primary-accent: #c6381a;
+  --primary-accent-contrast: #fff6f2;
+  --primary-accent-bg: #f6d5cb;
+  --primary-accent-tr: rgba(198, 56, 26, 0.14);
+  --primary-accent-dk-tr: rgba(198, 56, 26, 0.07);
+  --ongoing: #3e7d1f;
+  --ongoing-dot-color: #3e7d1f;
+  --completed-indicator-color: #0077b3;
+  --cancelled-indicator-color: #cc0000;
+  --not-yet-aired-indicator-color: #b36b00;
   --default-indicator-color: #808080;
   --opposite: #000000;
-  --meta-theme-color: #f5f5f5;
+  --meta-theme-color: #f4f6f4;
 }
 
-/* ANILIST */
+/* ANILIST — deep-sea blue identity, ember accent */
 :root[data-theme='anilist'] {
   color-scheme: dark;
   --global-primary-bg: rgb(11, 22, 34);
@@ -153,11 +172,14 @@
   --global-button-text: rgb(159, 173, 189);
   --global-button-shadow: rgba(0, 5, 15, 0.6);
   --global-shadow: rgba(0, 5, 15, 0.6);
-  --global-border-radius: 0.5rem;
-  --primary-accent: #b5a8ff;
-  --primary-accent-bg: #595991;
-  --ongoing: #aaff00;
-  --ongoing-dot-color: #aaff00;
+  --global-border-radius: 0.625rem;
+  --primary-accent: #ff6b4d;
+  --primary-accent-contrast: #1a0c08;
+  --primary-accent-bg: #7e3324;
+  --primary-accent-tr: rgba(255, 107, 77, 0.16);
+  --primary-accent-dk-tr: rgba(255, 107, 77, 0.08);
+  --ongoing: #9be87a;
+  --ongoing-dot-color: #9be87a;
   --completed-indicator-color: #00aaff;
   --cancelled-indicator-color: #ff0000;
   --not-yet-aired-indicator-color: #ffa500;
@@ -166,7 +188,7 @@
   --meta-theme-color: #0b1622;
 }
 
-/* CATPPUCCIN */
+/* CATPPUCCIN — mocha base, ember accent */
 :root[data-theme='catppuccin'] {
   color-scheme: dark;
   --global-primary-bg: #1e1e2e;
@@ -178,7 +200,7 @@
   --global-div-tr-2: rgba(24, 24, 37, 0.3);
   --global-border-color: rgba(205, 214, 244, 0.1);
   --global-text: #cdd6f4;
-  --global-text-muted: #bac2de;
+  --global-text-muted: #a6adc8;
   --global-text-muted-strong: rgb(196, 204, 233);
   --global-card-bg: #313244;
   --global-card-title-bg: #181825;
@@ -191,15 +213,18 @@
   --global-button-text: #cdd6f4;
   --global-button-shadow: rgba(0, 0, 0, 0.6);
   --global-shadow: rgba(17, 17, 27, 0.6);
-  --global-border-radius: 0.5rem;
-  --primary-accent: #b5a8ff;
-  --primary-accent-bg: #595991;
-  --ongoing: #aaff00;
-  --ongoing-dot-color: #aaff00;
-  --completed-indicator-color: #00aaff;
-  --cancelled-indicator-color: #ff0000;
-  --not-yet-aired-indicator-color: #ffa500;
-  --default-indicator-color: #808080;
-  --opposite: #ffffff;
+  --global-border-radius: 0.625rem;
+  --primary-accent: #ff7059;
+  --primary-accent-contrast: #1a0c08;
+  --primary-accent-bg: #7e3324;
+  --primary-accent-tr: rgba(255, 112, 89, 0.16);
+  --primary-accent-dk-tr: rgba(255, 112, 89, 0.08);
+  --ongoing: #a6e3a1;
+  --ongoing-dot-color: #a6e3a1;
+  --completed-indicator-color: #89dceb;
+  --cancelled-indicator-color: #f38ba8;
+  --not-yet-aired-indicator-color: #fab387;
+  --default-indicator-color: #6c7086;
+  --opposite: #11111b;
   --meta-theme-color: #1e1e2e;
 }

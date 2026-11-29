@@ -13,9 +13,21 @@
 //   /watch/:animeId/:animeTitle/:episodeNumber/*
 // Canonical mirrors the client (Watch.tsx useSeo canonicalPath = pathname):
 // the incoming path minus any trailing slash — /watch has no slug-301 scheme.
+//
+// Shared plumbing lives in shared/pages-head.js.
 
-const ANILIST_API = 'https://graphql.anilist.co';
-const SITE_URL = 'https://www.aniraku.tech';
+import {
+  ANILIST_API,
+  MAX_INT,
+  SITE_URL,
+  dateFmt,
+  esc,
+  getTemplate,
+  htmlPage,
+  ld,
+  notFoundPage,
+  upsert,
+} from '../../shared/pages-head.js';
 
 const QUERY = `
 query ($id: Int) {
@@ -30,80 +42,6 @@ query ($id: Int) {
     startDate { year month day }
   }
 }`;
-
-// GraphQL Int upper bound — larger ids can never exist.
-const MAX_INT = 2147483647;
-
-const esc = (s) =>
-  String(s)
-    .replace(/&/g, '&amp;')
-    .replace(/"/g, '&quot;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;');
-
-// JSON inside <script> — escape "<" so "</script>" can never terminate it.
-const ld = (value) => JSON.stringify(value).replace(/</g, '\\u003c');
-
-// Port of Info.tsx seoDate.
-const dateFmt = (d) =>
-  d?.year && d.month && d.day
-    ? `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`
-    : '';
-
-// Replace the first match, or append the tag before </head> when the
-// deployed template lacks it. The () => tag form avoids $-pattern
-// interpretation in user titles.
-const upsert = (html, pattern, tag) =>
-  pattern.test(html) ? html.replace(pattern, () => tag) : html.replace('</head>', () => `  ${tag}\n  </head>`);
-
-const SECURITY_HEADERS = [
-  'content-security-policy',
-  'x-frame-options',
-  'x-content-type-options',
-  'referrer-policy',
-];
-
-// Pages does not apply `_headers` to a Pages Function response, so copy the
-// template's security headers onto the constructed HTML response.
-function htmlHeaders(source) {
-  const h = new Headers();
-  for (const name of SECURITY_HEADERS) {
-    const value = source?.get(name);
-    if (value) h.set(name, value);
-  }
-  if (!h.has('content-security-policy'))
-    h.set('content-security-policy', "default-src 'none'; frame-ancestors 'none'");
-  if (!h.has('x-content-type-options')) h.set('x-content-type-options', 'nosniff');
-  if (!h.has('x-frame-options')) h.set('x-frame-options', 'DENY');
-  if (!h.has('referrer-policy')) h.set('referrer-policy', 'strict-origin-when-cross-origin');
-  h.set('content-type', 'text/html;charset=UTF-8');
-  h.set('cache-control', 'public, max-age=3600');
-  return h;
-}
-
-function notFoundPage() {
-  return new Response(
-    `<!doctype html><html lang="en"><head><meta charset="utf-8">` +
-      `<title>Not Found — Aniraku</title>` +
-      `<meta name="robots" content="noindex, nofollow">` +
-      `</head><body><p>Page not found. <a href="https://www.aniraku.tech/">Go to Aniraku</a></p></body></html>`,
-    { status: 404, headers: htmlHeaders() },
-  );
-}
-
-function htmlPage(html, status = 200, source = null) {
-  return new Response(html, { status, headers: htmlHeaders(source) });
-}
-
-async function getTemplate(env, url) {
-  try {
-    const res = await env.ASSETS.fetch(new URL('/index.html', url.origin));
-    if (res.ok) return { html: await res.text(), headers: res.headers };
-  } catch {
-    // fall through to the minimal page below
-  }
-  return null;
-}
 
 export async function onRequest(context) {
   const { request, env } = context;
@@ -246,7 +184,7 @@ export async function onRequest(context) {
       .map((j) => `  <script type="application/ld+json">\n  ${ld(j)}\n  </script>`)
       .join('\n') +
     `\n  </head>`;
-  html = html.replace('</head>', () => inject);
+  html = html.replace('</head>', inject);
 
   return htmlPage(html, 200, template.headers);
 }

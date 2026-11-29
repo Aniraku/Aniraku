@@ -9,7 +9,7 @@ interface ThemeContextType {
 }
 
 const THEME_META_COLORS: Record<string, string> = {
-  dark: '#080808',
+  dark: '#0b100d',
   light: '#f5f5f5',
   anilist: '#0b1622',
   catppuccin: '#1e1e2e',
@@ -136,7 +136,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
         const key = t === 'system' ? (isDark ? 'dark' : 'light') : t;
-        meta.setAttribute('content', THEME_META_COLORS[key] || '#080808');
+        meta.setAttribute('content', THEME_META_COLORS[key] || '#0b100d');
       }
     };
 

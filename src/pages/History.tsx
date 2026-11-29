@@ -17,6 +17,7 @@ import {
   publishHistoryNow,
 } from '../lib/sync';
 import ThemedSelect from '../components/ThemedSelect';
+import PageHero from '../components/shared/PageHero';
 import { useSeo } from '../utils/seo';
 
 /* Constants and helpers. */
@@ -190,6 +191,7 @@ const VisuallyHiddenHeading = styled.h1`
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 `;
@@ -603,8 +605,10 @@ const VerticalCardShell = styled.div<{ $selected?: boolean }>`
   height: 100%;
   border: 1px solid
     ${({ $selected }) =>
-      $selected ? 'var(--primary-accent)' : 'var(--global-border-color)'};
-  border-radius: var(--global-border-radius);
+      $selected ? 'var(--primary-accent)' : 'transparent'};
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--global-card-bg);
   transition: border-color 0.15s ease-in-out;
 `;
 
@@ -640,10 +644,12 @@ const PlayButton = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.5rem;
-  color: #fff;
-  border: 2px solid var(--global-border-color);
-  border-radius: 50%;
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.1rem;
+  color: var(--primary-accent-contrast);
+  background: var(--primary-accent);
+  border-radius: var(--radius-pill);
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.9);
   transition:
@@ -658,7 +664,7 @@ const CardProgressBar = styled.div`
   display: flex;
   align-items: center;
   width: 100%;
-  height: 0.25rem;
+  height: 0.2rem;
 `;
 
 const FullProgressBar = styled.div`
@@ -671,7 +677,7 @@ const PlaybackProgressBar = styled.div`
   position: absolute;
   left: 0;
   height: 100%;
-  background-color: red;
+  background-color: var(--primary-accent);
 `;
 
 const CardInfoTop = styled.div`
@@ -696,13 +702,12 @@ const CardInfoBottom = styled.div`
 `;
 
 const CardLabel = styled.span`
-  padding: 0.25rem;
+  padding: 0.2rem 0.45rem;
   font-size: 0.7rem;
   font-weight: 700;
   color: #fff;
-  background-color: #000000bf;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: rgb(0 0 0 / 62%);
+  border-radius: var(--radius-xs);
 `;
 
 const CardRemoveIcon = styled(IoClose)`
@@ -1514,6 +1519,10 @@ const History = () => {
   return (
     <PageContainer>
       <VisuallyHiddenHeading>Watch History</VisuallyHiddenHeading>
+      <PageHero
+        title='Watch History'
+        sub='Pick up where you left off — progress is saved on this device the moment an episode plays.'
+      />
       <TwoColumnLayout>
         <MainColumn>
           <ContentContainer>

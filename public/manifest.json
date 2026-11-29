@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#080808",
-  "theme_color": "#080808",
+  "background_color": "#0b100d",
+  "theme_color": "#0b100d",
   "categories": [
     "entertainment",
     "video",

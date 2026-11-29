@@ -3332,7 +3332,7 @@ export function Player({
         theme:
           getComputedStyle(document.documentElement)
             .getPropertyValue('--primary-accent')
-            .trim() || '#b5a8ff',
+            .trim() || '#ff5c3d',
         volume: playerPreferencesRef.current.volume,
         isLive: false,
         lang:
@@ -4992,7 +4992,7 @@ export function Player({
         onClick={retryStreamFetch}
         style={{
           ...navBtnStyle,
-          background: 'var(--accent, var(--primary-accent, #b5a8ff))',
+          background: 'var(--accent, var(--primary-accent, #ff5c3d))',
           color: '#0f172a',
         }}
       >
@@ -5178,7 +5178,7 @@ export function Player({
                   onClick={() => commitResume(resumeTokenRef.current)}
                   style={{
                     background:
-                      'var(--accent, var(--primary-accent, #b5a8ff))',
+                      'var(--accent, var(--primary-accent, #ff5c3d))',
                     color: '#0f172a',
                     border: 'none',
                     borderRadius: 8,
@@ -5267,7 +5267,7 @@ export function Player({
                     style={{
                       ...navBtnStyle,
                       background:
-                        'var(--accent, var(--primary-accent, #b5a8ff))',
+                        'var(--accent, var(--primary-accent, #ff5c3d))',
                       color: '#0f172a',
                     }}
                   >

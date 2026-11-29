@@ -99,7 +99,7 @@
 .cc-panel input[type='range'] {
   width: 100%;
   margin: 0;
-  accent-color: #7c6cf0;
+  accent-color: #ff5c3d;
   cursor: pointer;
 }
 .cc-tabs {
@@ -243,7 +243,7 @@
    theme accent — Aniraku violet, deliberately NOT the reference embed's
    blue — and the secondary amber highlights skip chapters on the bar. */
 .watch-art-mount {
-  --player-primary-color: var(--primary-accent, #b5a8ff);
+  --player-primary-color: var(--primary-accent, #ff5c3d);
   --player-secondary-color: #facc15;
 }
 .watch-art-mount .art-video-player {
@@ -734,8 +734,8 @@
   max-height: var(--art-settings-max-height) !important;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);
   padding: 8px 0 !important;
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   overflow-y: auto !important;
   overflow-x: hidden !important;
   box-sizing: border-box;
@@ -743,8 +743,8 @@
 /* With backdrop:true ArtPlayer adds .art-backdrop — match its glass. */
 .watch-art-mount .art-video-player.art-backdrop .art-settings,
 .watch-art-mount .art-video-player.art-backdrop .art-selector-list {
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(140%) blur(12px);
+  backdrop-filter: saturate(140%) blur(12px);
   background-color: rgba(0, 0, 0, 0.75) !important;
 }
 .watch-art-mount .art-video-player .art-settings,
@@ -951,8 +951,8 @@
   padding: 6px 0;
   min-width: 200px !important;
   max-height: var(--art-selector-max-height) !important;
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   overflow: hidden auto !important;
 }
 .watch-art-mount .art-control-selector .art-selector-list .art-selector-item {
@@ -1226,7 +1226,7 @@
     transform: scale(1.02);
     /* Aniraku signature: violet edge on hover instead of the reference's
        pure white. */
-    border-color: var(--player-primary-color, #b5a8ff);
+    border-color: var(--player-primary-color, #ff5c3d);
   }
 }
 .watch-skip-btn:active {

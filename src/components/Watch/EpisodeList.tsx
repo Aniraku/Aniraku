@@ -84,11 +84,13 @@ interface Props {
   dubEpisodeCount?: number;
 }
 
-// Styled components for the episode list
+// Styled components for the episode list — the card language: landscape
+// stills with EP chips, watched marks and a quiet meta line (cards mode),
+// plus restyled list/number-tile fallbacks.
 const ListContainer = styled.div<{ $maxHeight: string }>`
   background-color: var(--global-secondary-bg);
   color: var(--global-text);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-md);
   overflow: hidden;
   flex-grow: 1;
   display: flex;
@@ -102,43 +104,109 @@ const ListContainer = styled.div<{ $maxHeight: string }>`
   }
 `;
 
-const EpisodeGrid = styled.div<{ $isRowLayout: boolean }>`
+const EpisodeGrid = styled.div<{ $isRowLayout: boolean; $isCards: boolean }>`
   display: grid;
-  grid-template-columns: ${({ $isRowLayout }) =>
-    $isRowLayout ? '1fr' : 'repeat(auto-fill, minmax(4rem, 1fr))'};
-  gap: 0.29rem;
-  padding: 0.4rem;
+  grid-template-columns: ${({ $isRowLayout, $isCards }) =>
+    $isRowLayout
+      ? '1fr'
+      : $isCards
+        ? 'repeat(auto-fill, minmax(13rem, 1fr))'
+        : 'repeat(auto-fill, minmax(4rem, 1fr))'};
+  gap: ${({ $isCards }) => ($isCards ? '0.75rem' : '0.29rem')};
+  padding: 0.5rem;
   overflow-y: auto;
   flex-grow: 1;
+  overscroll-behavior: contain;
 `;
 
-// Image wrapper with the spoiler treatment: the image is blurred
-// (`spoilerHidden`: blur(8px) brightness(1.5)) while the overlay
-// (`spoilerOverlay` + `isVisible`: opacity 1, mix-blend difference) shows
-// `HIDDEN SPOILER`.
-const EpisodeImageWrap = styled.div`
+/* Cards mode: the 16:9 still + overlay chips. */
+const Still = styled.div`
   position: relative;
-  display: inline-block;
-  margin-top: 0.5rem;
-  max-width: 250px;
-  @media (max-width: 500px) {
-    max-width: 125px;
-  }
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background-color: var(--global-tertiary-bg);
+  border-radius: var(--radius-sm);
 `;
 
-const EpisodeImage = styled.img`
-  display: block;
-  max-width: 250px;
-  max-height: 150px;
-  height: auto;
-  border-radius: var(--global-border-radius);
+const StillImg = styled.img`
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   &.spoiler-hidden {
     filter: blur(8px) brightness(1.5);
   }
-  @media (max-width: 500px) {
-    max-width: 125px;
-    max-height: 80px;
-  }
+`;
+
+const StillPlay = styled.span`
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: var(--z-index-above);
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 0.9rem;
+  color: var(--primary-accent-contrast);
+  background: var(--primary-accent);
+  border-radius: var(--radius-pill);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.9);
+  transition:
+    opacity 0.2s ease-in-out,
+    transform 0.2s ease-in-out;
+`;
+
+const EpisodeChip = styled.span<{ $selected: boolean }>`
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  z-index: var(--z-index-above);
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: ${({ $selected }) =>
+    $selected ? 'var(--primary-accent-contrast)' : '#fff'};
+  background: ${({ $selected }) =>
+    $selected ? 'var(--primary-accent)' : 'rgb(0 0 0 / 62%)'};
+  border-radius: var(--radius-xs);
+  text-shadow: none;
+`;
+
+const WatchedChip = styled.span`
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  z-index: var(--z-index-above);
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  font-size: 0.65rem;
+  color: var(--ongoing);
+  background: rgb(0 0 0 / 62%);
+  border-radius: var(--radius-pill);
+`;
+
+const CardMeta = styled.div`
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-width: 0;
+  padding: 0.45rem 0.15rem 0.15rem;
+`;
+
+const CardTitle = styled.span`
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const SpoilerOverlay = styled.div`
@@ -165,9 +233,21 @@ const ListItem = styled.button<{
   $isRowLayout: boolean;
   $isWatched: boolean;
 }>`
+  position: relative;
+  display: flex;
+  flex-direction: ${({ $isRowLayout }) => ($isRowLayout ? 'row' : 'column')};
+  gap: 0;
+  padding: ${({ $isRowLayout }) =>
+    $isRowLayout ? '0.6rem 0.5rem' : '0.4rem 0'};
+  text-align: ${({ $isRowLayout }) => ($isRowLayout ? 'left' : 'center')};
+  cursor: pointer;
+  justify-content: ${({ $isRowLayout }) =>
+    $isRowLayout ? 'space-between' : 'flex-start'};
+  align-items: center;
+  font-family: var(--app-font-family);
   transition:
     padding 0.3s ease-in-out,
-    transform 0.3s ease-in-out;
+    background-color 0.2s ease-in-out;
   animation: popIn 0.3s ease-in-out;
   background-color: ${({ $isSelected, $isWatched }) =>
     $isSelected
@@ -175,39 +255,56 @@ const ListItem = styled.button<{
         ? 'var(--primary-accent)' // Selected and watched
         : 'var(--primary-accent-bg)' // Selected but not watched
       : $isWatched
-        ? 'var(--primary-accent-bg); filter: brightness(0.8);' // Not selected but watched
+        ? 'var(--global-div)' // Not selected but watched
         : 'var(--global-tertiary-bg)'};
-
   border: none;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
   color: ${({ $isSelected, $isWatched }) =>
     $isSelected
-      ? $isWatched
-        ? 'var(--global-text)' // Selected and watched
-        : 'var(--global-text)' // Selected but not watched
+      ? 'var(--global-text)'
       : $isWatched
-        ? 'var(--primary-accent); filter: brightness(0.8);' // Not selected but watched
-        : 'grey'}; // Not selected and not watched
+        ? 'var(--global-text-muted-strong)'
+        : 'var(--global-text-muted)'};
 
-  padding: ${({ $isRowLayout }) =>
-    $isRowLayout ? '0.6rem 0.5rem' : '0.4rem 0'};
-  text-align: ${({ $isRowLayout }) => ($isRowLayout ? 'left' : 'center')};
-  cursor: pointer;
-  justify-content: ${({ $isRowLayout }) =>
-    $isRowLayout ? 'space-between' : 'center'};
-  align-items: center;
+  /* Cards mode: the ring is the selection language. */
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 2px;
+  }
+
+  &[data-variant='card'] {
+    padding: 0;
+    background: transparent;
+    color: var(--global-text);
+    outline: 2px solid
+      ${({ $isSelected }) => ($isSelected ? 'var(--primary-accent)' : 'transparent')};
+    outline-offset: -2px;
+    border-radius: var(--radius-sm);
+
+    ${StillPlay} {
+      opacity: ${({ $isSelected }) => ($isSelected ? 1 : 0)};
+      transform: translate(-50%, -50%) scale(${({ $isSelected }) => ($isSelected ? 1 : 0.9)});
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        ${StillPlay} {
+          opacity: 1;
+          transform: translate(-50%, -50%) scale(1);
+        }
+        ${CardTitle} {
+          color: var(--global-text);
+        }
+      }
+    }
+  }
 
   &:hover,
-  &:active,
-  &:focus {
-    ${({ $isSelected, $isWatched }) =>
+  &:active {
+    ${({ $isSelected }) =>
       $isSelected
-        ? $isWatched
-          ? 'filter: brightness(1.1)' // Selected and watched
-          : 'filter: brightness(1.1)' // Selected but not watched
-        : $isWatched
-          ? 'filter: brightness(1.1)' // Not selected but watched
-          : 'background-color: var(--global-button-hover-bg); filter: brightness(1.05); color: #FFFFFF'};
+        ? 'filter: brightness(1.1)'
+        : 'background-color: var(--global-button-hover-bg); color: var(--global-text)'};
     padding-left: ${({ $isRowLayout }) => ($isRowLayout ? '1rem' : '')};
   }
 `;
@@ -230,19 +327,19 @@ const LayoutToggle = styled.button`
   display: grid;
   place-items: center;
   padding: 0;
-  background-color: var(--global-secondary-bg);
+  background-color: transparent;
   border: 1px solid var(--global-border-color);
   cursor: pointer;
   color: var(--global-text);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
   transition:
     background-color 0.15s,
     color 0.15s;
 
-  &:hover,
-  &:active,
-  &:focus {
-    background-color: var(--global-button-hover-bg);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--global-button-hover-bg);
+    }
   }
   &:active {
     transform: scale(0.9);
@@ -255,11 +352,11 @@ const SearchContainer = styled.div`
   display: flex;
   flex: 1;
   align-items: center;
-  background-color: var(--global-secondary-bg);
+  background-color: var(--global-primary-bg-tr);
   border: 1px solid var(--global-border-color);
   padding: 0.5rem;
   gap: 0.25rem;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
 `;
 
 const SearchInput = styled.input`
@@ -334,9 +431,13 @@ export const EpisodeList: React.FC<Props> = ({
   });
   const [searchTerm, setSearchTerm] = useState('');
   const [watchedEpisodes, setWatchedEpisodes] = useState<Episode[]>([]);
-  const defaultLayoutMode = episodes.every((episode) => episode.title)
-    ? 'list'
-    : 'grid';
+  // Cards (imageList) lead when stills exist — the Cinejoy-style episode
+  // grid; list rows for titled-but-imageless lists; number tiles otherwise.
+  const defaultLayoutMode = episodes.some((episode) => episode.image)
+    ? 'imageList'
+    : episodes.every((episode) => episode.title)
+      ? 'list'
+      : 'grid';
   const [displayMode, setDisplayMode] = useState<'list' | 'grid' | 'imageList'>(
     () => {
       const savedMode = animeId
@@ -571,14 +672,15 @@ export const EpisodeList: React.FC<Props> = ({
       <EpisodeGrid
         key={`episode-grid-${displayMode}`}
         $isRowLayout={isRowLayout}
+        $isCards={displayMode === 'imageList'}
         ref={episodeGridRef}
       >
         {displayedEpisodes.map((episode) => {
           const $isSelected = episode.id === selectedEpisodeId;
           const $isWatched = watchedEpisodes.some((e) => e.id === episode.id);
-          // List/image modes paint the episode thumbnail behind the title
+          // List mode paints the episode thumbnail behind the title
           const thumbBg =
-            isRowLayout && episode.image && !hideSpoiler
+            displayMode === 'list' && episode.image && !hideSpoiler
               ? {
                   backgroundImage: `linear-gradient(rgba(8, 8, 8, 0.72), rgba(8, 8, 8, 0.72)), url("${episode.image}")`,
                   backgroundSize: 'cover',
@@ -601,6 +703,7 @@ export const EpisodeList: React.FC<Props> = ({
           return (
             <ListItem
               key={episode.id}
+              data-variant={displayMode === 'imageList' ? 'card' : undefined}
               $isSelected={$isSelected}
               $isRowLayout={isRowLayout}
               $isWatched={$isWatched}
@@ -613,15 +716,12 @@ export const EpisodeList: React.FC<Props> = ({
             >
               {displayMode === 'imageList' ? (
                 <>
-                  <div>
-                    <EpisodeNumber>{episode.number}. </EpisodeNumber>
-                    <EpisodeTitle>{episode.title}</EpisodeTitle>
-                  </div>
-                  {audioBadges}
-                  <EpisodeImageWrap>
-                    <EpisodeImage
+                  <Still>
+                    <StillImg
                       className={hideSpoiler ? 'spoiler-hidden' : undefined}
                       src={episode.image}
+                      loading='lazy'
+                      decoding='async'
                       // Gate: hidden alt drops the title entirely.
                       alt={
                         hideSpoiler
@@ -629,12 +729,34 @@ export const EpisodeList: React.FC<Props> = ({
                           : `EP ${episode.number} titled '${episode.title}'`
                       }
                     />
+                    <EpisodeChip $selected={$isSelected}>
+                      EP {episode.number}
+                    </EpisodeChip>
+                    {$isWatched && (
+                      <WatchedChip>
+                        <FontAwesomeIcon icon={faEye} />
+                      </WatchedChip>
+                    )}
+                    <StillPlay>
+                      <FontAwesomeIcon icon={faPlay} />
+                    </StillPlay>
                     <SpoilerOverlay
                       className={hideSpoiler ? 'visible' : undefined}
                     >
                       HIDDEN SPOILER
                     </SpoilerOverlay>
-                  </EpisodeImageWrap>
+                  </Still>
+                  <CardMeta>
+                    <CardTitle>
+                      {episode.title || `Episode ${episode.number}`}
+                    </CardTitle>
+                    <AudioBadges aria-hidden='true'>
+                      <FaClosedCaptioning />
+                      {dubEpisodeCount >= Number(episode.number) && (
+                        <FaMicrophone />
+                      )}
+                    </AudioBadges>
+                  </CardMeta>
                 </>
               ) : displayMode === 'grid' ? (
                 <>

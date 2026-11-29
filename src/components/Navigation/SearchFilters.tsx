@@ -348,78 +348,91 @@ const yearOptions: SelOption[] = [
 
 // Styles for the filter panel.
 
+/* Cinejoy-style filter toolbar: one wrapping row of compact chips — the
+   labeled block-grid is gone; each label stays for a11y but is visually
+   hidden, the select's own text carries the meaning. */
 const FilterContainer = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 
   @media (max-width: 500px) {
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.4rem;
   }
 `;
 
 const FilterGroup = styled.div`
   display: flex;
-  flex-direction: column;
+  align-items: center;
   gap: 0.5rem;
+  /* Flex basis so the react-select inside has a real width to fill —
+     a plain flex child collapses to min-content and the chip shreds. */
+  flex: 1 1 10rem;
+  min-width: 9rem;
+  max-width: 16rem;
 `;
 
 const FilterLabel = styled.label`
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--global-text);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 `;
 
 const ActionGroup = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-`;
-
-const ActionLabel = styled.label`
-  display: flex;
-  flex-shrink: 0;
-  gap: 0.5rem;
   align-items: center;
-  justify-content: space-around;
-  margin: auto 0 0 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 300;
-  white-space: nowrap;
-  color: var(--global-text);
+  gap: 0.5rem;
 `;
 
 const ActionButtonGroup = styled.div`
   display: flex;
   align-items: center;
-  overflow: hidden;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  gap: 0.375rem;
+  overflow: visible;
+  border: none;
+  border-radius: 0;
 `;
 
 const ActionButton = styled.button`
   display: flex;
   align-items: center;
-  align-self: flex-start;
   justify-content: center;
-  width: 100%;
-  padding: 0.5rem 1rem;
-  margin-top: auto;
-  font-size: 0.9rem;
+  gap: 0.4rem;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: var(--app-font-family);
   color: var(--global-text);
   cursor: pointer;
-  background-color: var(--global-div-tr);
-  border: 1px solid transparent;
-  outline: 1px solid var(--global-border-color);
+  background-color: var(--global-div);
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-pill);
+  outline: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
 
-  &:hover {
-    color: var(--primary-accent);
-    background-color: var(--primary-accent-tr, var(--global-tertiary-bg));
-    filter: brightness(1.1);
-    outline: none;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--global-text);
+      background-color: var(--global-button-hover-bg);
+      border-color: var(--global-text-muted);
+    }
   }
   &:active {
-    filter: brightness(1);
+    transform: scale(0.97);
+  }
+
+  &[data-variant='primary'] {
+    color: var(--primary-accent-contrast);
+    background-color: var(--global-text);
+    border-color: var(--global-text);
   }
 `;
 
@@ -427,9 +440,9 @@ const SliderWrapper = styled.div`
   display: flex;
   flex-direction: column;
   padding: 0.25rem 0.75rem;
-  background-color: var(--global-div-tr);
+  background-color: var(--global-div);
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
   transition: 0.1s ease-in-out;
 
   &:hover {
@@ -467,21 +480,24 @@ const selectStyles: any = {
   control: (provided: object) => ({
     ...provided,
     width: '100%',
-    minHeight: '2.5rem',
-    backgroundColor: 'var(--global-secondary-bg)',
-    borderColor: 'transparent',
+    minHeight: '2.25rem',
+    backgroundColor: 'var(--global-div)',
+    borderColor: 'var(--global-border-color)',
+    borderRadius: '999px',
     color: 'var(--global-text)',
     boxShadow: 'none',
+    cursor: 'pointer',
     '&:hover': {
-      borderColor: 'var(--primary-accent)',
+      borderColor: 'var(--global-text-muted)',
     },
   }),
   menu: (provided: object) => ({
     ...provided,
     zIndex: 5,
     padding: '0.25rem',
-    backgroundColor: 'var(--global-secondary-bg)',
+    backgroundColor: 'var(--global-card-bg)',
     borderColor: 'var(--global-border-color)',
+    borderRadius: '0.75rem',
     color: 'var(--global-text)',
   }),
   option: (
@@ -843,27 +859,24 @@ export const SearchFilters: React.FC<{
         </>
       )}
 
-      {/* Action group — Apply / Reset / Expand-Collapse, like live */}
+      {/* Action group — Apply / Reset / Expand-Collapse, now part of the
+          chip toolbar: Apply is the white primary, the rest quiet pills. */}
       <ActionGroup>
-        <ActionLabel>
-          <span>Apply</span>
-          <span>Reset</span>
-          <span>{showExtraFilters ? 'Collapse' : 'Expand'}</span>
-        </ActionLabel>
         <ActionButtonGroup>
           <ActionButton
+            data-variant='primary'
             onClick={handleApplyFilters}
             aria-label='Apply Filters'
             title='Apply Filters'
           >
-            <FiCheck size={20} />
+            <FiCheck size={16} />
           </ActionButton>
           <ActionButton
             onClick={resetFilters}
             aria-label='Reset Filters'
             title='Reset Filters'
           >
-            <FaUndo size={18} />
+            <FaUndo size={15} />
           </ActionButton>
           <ActionButton
             onClick={toggleExtraFilters}
@@ -871,9 +884,9 @@ export const SearchFilters: React.FC<{
             title={showExtraFilters ? 'Collapse Filters' : 'Expand Filters'}
           >
             {showExtraFilters ? (
-              <FiChevronUp size={20} />
+              <FiChevronUp size={16} />
             ) : (
-              <FiChevronDown size={20} />
+              <FiChevronDown size={16} />
             )}
           </ActionButton>
         </ActionButtonGroup>
