@@ -44,6 +44,14 @@ import {
 
 const SHIELDED_JSON_RE = /^\/api\/v1\/(stream|servers)$/;
 
+function isCacheableMetadata(request, url) {
+  if (request.method !== 'GET') return false;
+  if (url.pathname === '/api/v1/servers') return true;
+  return /^\/api\/v1\/anime\/[^/]+\/(episodes|track|logo)$/.test(
+    url.pathname,
+  );
+}
+
 function jsonResponse(status, code) {
   return new Response(JSON.stringify({ error: code }), {
     status,
@@ -293,6 +301,25 @@ export async function onRequest(context) {
   const origin = url.origin;
   const shielding = shieldEnabled(env);
 
+  // Edge cache for low-volume metadata endpoints. These are the only
+  // function-served reads that still happen per user, so caching them at
+  // the edge (short TTL) keeps Cloudflare Pages function invocations down
+  // without changing the client. Streaming bytes are NOT cached here.
+  const cacheable = isCacheableMetadata(request, url);
+  const cacheTtl = cacheable
+    ? url.pathname === '/api/v1/servers'
+      ? 300
+      : 3600
+    : 0;
+  if (cacheable) {
+    try {
+      const cached = await caches.default.match(request);
+      if (cached) return cached;
+    } catch {
+      // Cache API unavailable — fall through to upstream.
+    }
+  }
+
   // --- opaque media route -----------------------------------------------
   // Two spellings are served identically: the path form
   // /api/v1/proxy/k/<token>[/<rel-path>] and the query form ?k=<token>
@@ -328,10 +355,22 @@ export async function onRequest(context) {
     } catch {
       body = text; // never let the shield break playback
     }
-    return new Response(body, {
+    const out = new Response(body, {
       status: response.status,
       headers: rewrittenHeaders(response),
     });
+    if (cacheable) {
+      out.headers.set(
+        'cache-control',
+        `public, max-age=${cacheTtl}, s-maxage=${cacheTtl}`,
+      );
+      try {
+        await caches.default.put(request, out.clone());
+      } catch {
+        // ignore cache write failures
+      }
+    }
+    return out;
   }
 
   // --- legacy media proxy passthrough (backend does the fetching) --------
@@ -382,6 +421,17 @@ export async function onRequest(context) {
   );
   const out = new Response(response.body, response);
   scrubUpstreamHeaders(out.headers);
+  if (cacheable) {
+    out.headers.set(
+      'cache-control',
+      `public, max-age=${cacheTtl}, s-maxage=${cacheTtl}`,
+    );
+    try {
+      await caches.default.put(request, out.clone());
+    } catch {
+      // ignore cache write failures
+    }
+  }
   return out;
 }
 
