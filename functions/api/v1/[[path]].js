@@ -46,7 +46,8 @@ const SHIELDED_JSON_RE = /^\/api\/v1\/(stream|servers)$/;
 
 function isCacheableMetadata(request, url) {
   if (request.method !== 'GET') return false;
-  if (url.pathname === '/api/v1/servers') return true;
+  // /servers is deliberately NOT cached: stale server pools / k-links push
+  // playback into the fallback path.
   return /^\/api\/v1\/anime\/[^/]+\/(episodes|track|logo)$/.test(
     url.pathname,
   );
@@ -306,11 +307,7 @@ export async function onRequest(context) {
   // the edge (short TTL) keeps Cloudflare Pages function invocations down
   // without changing the client. Streaming bytes are NOT cached here.
   const cacheable = isCacheableMetadata(request, url);
-  const cacheTtl = cacheable
-    ? url.pathname === '/api/v1/servers'
-      ? 300
-      : 3600
-    : 0;
+  const cacheTtl = cacheable ? 3600 : 0;
   if (cacheable) {
     try {
       const cached = await caches.default.match(request);
