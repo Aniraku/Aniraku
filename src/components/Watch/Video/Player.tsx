@@ -1340,6 +1340,7 @@ export function Player({
     }[]
   >([]);
   const candidateIndexRef = useRef(-1);
+  const errorCountRef = useRef(0);
   const overrideFailedRef = useRef(false);
   const fetchFnRef = useRef<() => void>(() => {});
   // No-source UI.
@@ -1919,6 +1920,12 @@ export function Player({
   // Playback error → advance candidates → fall back to /stream once.
   // Shared by ArtPlayer's video:error handler and the hls.js fatal path.
   function advanceOnError() {
+    // Require several consecutive errors before abandoning the current
+    // source — a single 404 (often a transient token hiccup) shouldn't
+    // immediately flip to another server.
+    errorCountRef.current += 1;
+    if (errorCountRef.current < 10) return;
+    errorCountRef.current = 0;
     const candidates = candidatesRef.current;
     const nextIndex = candidateIndexRef.current + 1;
     if (nextIndex < candidates.length) {
@@ -2011,6 +2018,8 @@ export function Player({
     },
     auto = false,
   ) {
+    // A new candidate is being tried — reset the consecutive-error counter.
+    errorCountRef.current = 0;
     // Playback URLs resolve against the PLAYBACK base (same-origin by
     // default; the backend directly on function-bypassing deployments).
     setSrc(playbackUrl(c.url));
