@@ -823,15 +823,9 @@ export async function fetchAnirakuServers(
   lang: string = 'sub',
   genres?: string,
 ) {
-  const cacheKey = generateCacheKey(
-    'anirakuServers',
-    String(animeId),
-    String(episode),
-    lang,
-    genres ?? '',
-  );
-  const cached = anirakuServersCache.get(cacheKey);
-  if (cached) return cached;
+  // /servers is NOT cached: server pools and their k-links expire quickly,
+  // and a stale cached pool pushes playback into the fallback path (picking
+  // another server). Always fetch fresh.
   const params = new URLSearchParams({
     animeId: String(animeId),
     episode: String(episode),
@@ -841,7 +835,6 @@ export async function fetchAnirakuServers(
   const { data } = await anirakuLongAxios.get(
     `${ANIRAKU_BASE}/api/v1/servers?${params.toString()}`,
   );
-  anirakuServersCache.set(cacheKey, data);
   return data;
 }
 
