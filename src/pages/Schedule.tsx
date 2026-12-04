@@ -3,7 +3,6 @@ import {
   useEffect,
   useMemo,
   useRef,
-  Fragment,
   type CSSProperties,
   type TouchEvent,
 } from 'react';
@@ -279,9 +278,12 @@ const DayThumb = styled.img`
 const QuickNav = styled.nav`
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: center;
-  margin-top: 0.5rem;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 0;
+  margin: 0;
+  border-bottom: 1px solid var(--line-soft);
 `;
 
 const QuickNavGroup = styled.div`
@@ -296,14 +298,16 @@ const QuickNavButton = styled.button`
   gap: 0.4rem;
   align-items: center;
   justify-content: center;
-  padding: 0.35rem 0.7rem;
-  font-size: 0.8rem;
-  font-weight: 600;
+  min-height: 2.15rem;
+  padding: 0 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 620;
   color: var(--global-text);
   cursor: pointer;
-  background: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
@@ -323,7 +327,7 @@ const DayStripScroll = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  align-items: flex-start;
+  align-items: stretch;
   justify-content: center;
   width: 100%;
   overflow: auto hidden;
@@ -339,55 +343,69 @@ const DayStripScroll = styled.div`
 
 const DayStripWrapper = styled.div`
   display: flex;
-  gap: 1rem;
+  gap: 0.45rem;
   align-items: center;
   justify-content: center;
   width: max-content;
   min-width: 100%;
   margin: 0 auto;
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--global-text);
   text-align: center;
   user-select: none;
+
+  @media (max-width: 720px) {
+    justify-content: flex-start;
+  }
 `;
 
-const DayItem = styled.div`
+const DayName = styled.button<{ $selected: boolean }>`
   display: flex;
+  flex: 0 0 auto;
   flex-direction: column;
+  gap: 0.1rem;
   align-items: center;
-  width: max-content;
-`;
-
-const DayName = styled.p<{ $selected: boolean }>`
-  margin: 0;
-  font-size: 2.5rem;
+  justify-content: center;
+  min-width: 3.9rem;
+  min-height: 3.2rem;
+  padding: 0.4rem 0.65rem;
+  font-family: var(--app-font-family);
   color: ${({ $selected }) =>
-    $selected ? 'var(--global-text)' : 'var(--global-text-muted)'};
+    $selected ? 'var(--primary-accent-contrast)' : 'var(--global-text-muted)'};
   cursor: pointer;
+  background: ${({ $selected }) =>
+    $selected ? 'var(--global-text)' : 'var(--surface-1)'};
+  border: 1px solid
+    ${({ $selected }) => ($selected ? 'var(--global-text)' : 'var(--line-soft)')};
+  border-radius: 0.8rem;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
 
-  @media (max-width: 700px) {
-    font-size: 2rem;
+  span {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
   }
-`;
 
-const DaySeparator = styled.span`
-  margin: 0;
-  font-size: 2.5rem;
-  color: var(--global-text-muted);
-  cursor: default;
-
-  @media (max-width: 700px) {
-    font-size: 2rem;
+  b {
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1;
   }
-`;
 
-const DaySub = styled.span`
-  margin-top: -0.25rem;
-  font-size: 1rem;
-  font-weight: 400;
-  line-height: 1;
-  color: var(--global-text-muted);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: ${({ $selected }) =>
+        $selected ? 'var(--primary-accent-contrast)' : 'var(--global-text)'};
+      border-color: var(--line-strong);
+    }
+  }
+
+  &:active {
+    transform: scale(0.96);
+  }
 `;
 
 /* ------------------------------------------------------ airing slots --- */
@@ -395,15 +413,16 @@ const DaySub = styled.span`
 const AiringContainer = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 1.5rem;
   width: 100%;
   border-radius: var(--radius-md);
 `;
 
 const SelectedDayHeading = styled.h3`
   margin: 0;
-  font-size: 1.15rem;
+  font-size: clamp(1.15rem, 2vw, 1.5rem);
   font-weight: 700;
+  letter-spacing: -0.035em;
   color: var(--global-text);
 `;
 
@@ -415,11 +434,13 @@ const TimeSlot = styled.div`
 
 const AiringTime = styled.div`
   display: flex;
-  gap: 0.5rem;
+  gap: 0.45rem;
   align-items: center;
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--global-text);
+  font-size: 0.78rem;
+  font-weight: 720;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--global-text-muted);
 
   svg {
     color: var(--schedule-airing-color);
@@ -455,86 +476,37 @@ const EmptyState = styled.div`
 /* --------------------------------------------------------- slot card --- */
 /* Schedule card. Slug/watch URL construction lives in the shared helpers. */
 
-const SlotBanner = styled.div`
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: var(--z-index-base);
-  width: 80%;
-  height: 100%;
-  overflow: hidden;
-`;
-
-const SlotBannerImg = styled.img`
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: grayscale(100%);
-  transition: filter 0.3s ease-in-out;
-`;
-
-const SlotTag = styled.div`
-  position: absolute;
-  z-index: var(--z-index-sticky);
-  display: inline-flex;
-  gap: 0.25rem;
-  align-items: center;
-  padding: 0.25rem 0.5rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--global-text);
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--radius-xs);
-  transition: color 0.1s ease-in-out;
-`;
-
-const SlotEpisodeTag = styled(SlotTag)`
-  bottom: 0.25rem;
-  left: 4rem;
-`;
-
-const SlotTimeTag = styled(SlotTag)`
-  right: 0.25rem;
-  bottom: 0.25rem;
-`;
-
 const SlotCardContainer = styled.div`
   position: relative;
   display: grid;
   flex-grow: 1;
-  grid-template-columns: 3.5rem minmax(0, 1fr);
-  gap: 0.5rem;
+  grid-template-columns: 3.8rem minmax(0, 1fr);
+  gap: 0.65rem;
   align-items: stretch;
   overflow: hidden;
+  min-height: 5rem;
+  padding: 0.45rem;
   color: var(--global-text);
-  background-color: var(--global-div);
-  border-radius: var(--radius-md);
-  outline: 1px solid
-    var(--schedule-card-base-outline-color, var(--global-border-color));
+  background-color: var(--surface-1);
+  border-radius: 0.85rem;
+  outline: 1px solid var(--line-soft);
   transition:
-    color 0.1s ease-in-out,
-    margin-left 0.2s ease-in-out;
+    color 0.15s ease-in-out,
+    border-color 0.15s ease-in-out,
+    transform 0.15s ease-in-out;
   --animation-duration: 0.6s;
   --animation-timing: ease-in-out;
   --animation-easing: ease-in-out;
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      margin-left: 0.25rem;
       color: var(--schedule-card-hover-color, var(--primary-accent));
       outline: 1px solid
         var(
           --schedule-card-hover-outline-color,
-          var(--schedule-card-hover-color, var(--global-text))
+          var(--schedule-card-hover-color, var(--line-strong))
         );
-
-      ${SlotTag} {
-        color: var(--schedule-card-hover-color, var(--primary-accent));
-      }
-      ${SlotBannerImg} {
-        filter: grayscale(0);
-      }
+      transform: translateY(-2px);
     }
   }
 `;
@@ -543,13 +515,13 @@ const SlotThumb = styled.div`
   position: relative;
   z-index: var(--z-index-above);
   align-self: stretch;
-  width: 3.5rem;
-  min-width: 3.5rem;
-  height: 4.5rem;
-  min-height: 4.5rem;
+  width: 3.8rem;
+  min-width: 3.8rem;
+  height: 4.1rem;
+  min-height: 4.1rem;
   overflow: hidden;
-  border-radius: var(--radius-sm);
-  box-shadow: 0 0 10px var(--global-shadow, rgba(0, 0, 0, 0.35));
+  border-radius: 0.55rem;
+  background: var(--surface-3);
 `;
 
 const SlotThumbImg = styled.img`
@@ -564,22 +536,24 @@ const SlotDetails = styled.div`
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.2rem;
   align-content: flex-start;
   align-items: flex-start;
-  justify-content: space-between;
+  justify-content: center;
   width: 100%;
   min-width: 0;
   min-height: 100%;
-  padding: 0.5rem 0.25rem 0.25rem 0;
+  padding: 0.15rem 0.3rem 0.15rem 0;
 `;
 
 const SlotTitle = styled.strong`
   display: -webkit-box;
   width: 100%;
   overflow: hidden;
-  font-size: 0.95rem;
-  -webkit-line-clamp: 1;
+  font-size: 0.84rem;
+  font-weight: 620;
+  line-height: 1.35;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 `;
 
@@ -592,9 +566,9 @@ const SlotWatchLink = styled(Link)`
 `;
 
 const SlotWrapper = styled.div`
-  flex: 1;
-  min-width: 20rem;
-  max-width: 50%;
+  flex: 0 1 22rem;
+  min-width: 18rem;
+  max-width: 22rem;
   transition: width 0.4s ease-in-out;
 
   @media (max-width: 1000px) {
@@ -639,25 +613,13 @@ const ScheduleSlotCard = ({ entry, index = 0 }: { entry: AiringEntry; index?: nu
             } as CSSProperties
           }
         >
-          {anime?.cover && (
-            <SlotBanner>
-              <SlotBannerImg src={anime.cover} alt='' />
-              <SkeletonOverlay />
-            </SlotBanner>
-          )}
-          <SlotEpisodeTag>{`EP ${entry.episode}`}</SlotEpisodeTag>
-          <SlotTimeTag>
-            {new Date(entry.airingAt * 1000).toLocaleTimeString([], {
-              hour: '2-digit',
-              minute: '2-digit',
-            })}
-          </SlotTimeTag>
-          {anime?.image && (
-            <SlotThumb>
+          <SlotThumb>
+            {anime?.image ? (
               <SlotThumbImg src={anime.image} alt={resolveDisplayTitle(title)} />
-            </SlotThumb>
-          )}
+            ) : null}
+          </SlotThumb>
           <SlotDetails>
+            <span className='scheduleEpisodeLabel'>Episode {entry.episode}</span>
             <SlotTitle title={tooltip}>{displayTitle}</SlotTitle>
           </SlotDetails>
         </SlotCardContainer>
@@ -950,14 +912,7 @@ const Schedule = () => {
   const [selectedDay, setSelectedDay] = useState<Date>(() =>
     dayFromState(initialState),
   );
-  const [view, setView] = useState<ScheduleView>(() => {
-    try {
-      const saved = localStorage.getItem(VIEW_STATE_KEY);
-      return saved === 'list' ? 'list' : 'calendar';
-    } catch {
-      return 'calendar';
-    }
-  });
+  const [view, setView] = useState<ScheduleView>('list');
 
   /* --- calendar (month) data --- */
   const [viewMonth, setViewMonth] = useState<Date>(() =>
@@ -982,7 +937,7 @@ const Schedule = () => {
   const [fakeTimes, setFakeTimes] = useState<string[]>([]);
 
   const fetchSeq = useRef(0);
-  const dayRefs = useRef<Array<HTMLParagraphElement | null>>([]);
+  const dayRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const touchActiveRef = useRef(false);
   const dayStripRef = useRef<HTMLDivElement | null>(null);
@@ -1076,6 +1031,7 @@ const Schedule = () => {
   /* --- month fetch (calendar view) --- */
   const monthKey = monthStartOf(viewMonth).toDateString();
   useEffect(() => {
+    if (view !== 'calendar') return;
     if (monthData && monthData.key === monthKey) return; // cached month
     const seq = ++fetchSeq.current;
     const monthStartSec = Math.floor(viewMonth.getTime() / 1000);
@@ -1426,11 +1382,11 @@ const Schedule = () => {
       <VisuallyHiddenH1>Anime Airing Schedule</VisuallyHiddenH1>
 
       <PageHero
-        title='Airing Calendar'
-        sub='Every episode landing this month — pick a day to see the exact air times.'
+        title='Airing Schedule'
+        sub='This week’s episodes, sorted by the hour they land. Pick a day, then a time.'
       />
 
-      <PageHeader>
+      <PageHeader style={{ display: 'none' }}>
         <HeaderControls>
           {view === 'calendar' && (
             <MonthNav aria-label='Month navigation'>
@@ -1645,34 +1601,44 @@ const Schedule = () => {
                 const selected =
                   day.toDateString() === selectedDay.toDateString();
                 return (
-                  <Fragment key={day.toISOString()}>
-                    <DayItem>
-                      <DayName
-                        ref={(element) => {
-                          dayRefs.current[index] = element;
-                        }}
-                        $selected={selected}
-                        onClick={() => selectDay(day)}
-                      >
-                        {day.toLocaleDateString('en-US', { weekday: 'long' })}
-                      </DayName>
-                      {selected && (
-                        <DaySub>
-                          {day.toLocaleDateString('en-US', {
-                            month: 'long',
-                            day: 'numeric',
-                          })}
-                        </DaySub>
-                      )}
-                    </DayItem>
-                    {index < weekDays.length - 1 && (
-                      <DaySeparator aria-hidden>/</DaySeparator>
-                    )}
-                  </Fragment>
+                  <DayName
+                    key={day.toISOString()}
+                    type='button'
+                    ref={(element) => {
+                      dayRefs.current[index] = element;
+                    }}
+                    $selected={selected}
+                    onClick={() => selectDay(day)}
+                    aria-pressed={selected}
+                    aria-label={day.toLocaleDateString('en-US', {
+                      weekday: 'long',
+                      month: 'long',
+                      day: 'numeric',
+                    })}
+                  >
+                    <span>
+                      {day.toLocaleDateString('en-US', { weekday: 'short' })}
+                    </span>
+                    <b>{day.getDate()}</b>
+                  </DayName>
                 );
               })}
             </DayStripWrapper>
           </DayStripScroll>
+
+          <div className='railHeader' style={{ marginTop: '0.4rem' }}>
+            <SelectedDayHeading aria-live='polite'>
+              {selectedDay.toLocaleDateString('en-US', {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+              })}
+            </SelectedDayHeading>
+            <span className='scheduleCount'>
+              {Object.values(grouped).flat().length} episode
+              {Object.values(grouped).flat().length === 1 ? '' : 's'}
+            </span>
+          </div>
 
           <AiringContainer
             onTouchStart={handleTouchStart}

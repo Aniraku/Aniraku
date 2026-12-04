@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import HomemadeAppleUrl from './fonts/Homemade-Apple.woff2';
 import ButterflyKidsUrl from './fonts/Butterfly-Kids.woff2';
 import './PlayerStyles.css';
-import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../../client/useAuth';
 import { showToast } from '../../Toaster';
 import { createTimelineHoverPreview } from '../lib/watchTimelineHover';
@@ -11,7 +10,7 @@ import {
   isKiwiEmbedUrl,
   isSandboxBlockedEmbed,
 } from '../lib/watchEmbedFallback';
-import { infoPathFor, type LinkableTitle } from '../../../utils/animePaths';
+import { type LinkableTitle } from '../../../utils/animePaths';
 import {
   getHlsBufferPolicy,
   getHlsLoadPolicies,
@@ -179,6 +178,8 @@ type PlayerProps = {
   episode: number;
   lang?: 'sub' | 'dub';
   banner?: string;
+  // Episode still used as the player's first frame / poster.
+  poster?: string;
   // MAL id — used ONLY for AniSkip (episode skip times). Never for streaming.
   malId?: string | number;
   // Optional server-picker override: direct HLS URL (+ subs + headers) from
@@ -199,6 +200,10 @@ type PlayerProps = {
   // never runs handleEpisodeSelect, so without this a first-ever session
   // uploaded nothing until a click/auto-next.
   onPlaybackStart?: () => void;
+  // Fires when the first decodable frame is available. Watch keeps its
+  // loading shell over the player until this so the poster/control chrome
+  // never disappears into a blank stage while ArtPlayer boots.
+  onReady?: () => void;
   animeTitle?: string;
   // Real title object behind the poster's /info link — feeds infoPathFor so
   // the slug matches Info.tsx's own infoPathFor(animeInfo) byte for byte.
@@ -1274,7 +1279,29 @@ export function buildSubtitleStyleSettings(
 ) {
   return [
     makeSubtitleRangeSetting('subtitleSize', 'Font Size', 'size', SUBTITLE_SIZE_RANGE, (v) => `${v}%`, getPrefs, setPref),
-    makeSubtitleRangeSetting('subtitlePosition', 'Position', 'position', SUBTITLE_POSITION_RANGE, (v) => `${v}px`, getPrefs, setPref),
+    makeSubtitleRangeSetting(
+      'subtitlePosition',
+      'Position',
+      'position',
+      SUBTITLE_POSITION_RANGE,
+      (v) => {
+        // 0 = bottom of the player, 400 = top. A raw pixel value tells the
+        // viewer nothing; pair it with the zone they are actually choosing.
+        const zone =
+          v <= 75
+            ? 'Bottom'
+            : v <= 175
+              ? 'Lower third'
+              : v <= 275
+                ? 'Middle'
+                : v <= 350
+                  ? 'Upper third'
+                  : 'Top';
+        return `${zone} · ${v}px`;
+      },
+      getPrefs,
+      setPref,
+    ),
     makeSubtitleSelectorSetting('subtitleFont', 'Font Family', 'font', SUBTITLE_FONT_OPTIONS, getPrefs, setPref),
     makeSubtitleSelectorSetting('subtitleColor', 'Text Color', 'color', SUBTITLE_COLOR_OPTIONS, getPrefs, setPref),
     makeSubtitleSelectorSetting('subtitleBackground', 'Background', 'background', SUBTITLE_BACKGROUND_OPTIONS, getPrefs, setPref),
@@ -1306,18 +1333,19 @@ const IS_TV =
   /Smart-TV|Apple-TV|GoogleTV|AndroidTV|HbbTV|NetCast|VIERA|SMART-TV/i.test(UA);
 
 const SEEK_SECONDS = 15;
-const UNLIMITED_CACHE_SECONDS = 21600;
-const UNLIMITED_CACHE_MAX_BYTES = 8 * 1024 * 1024 * 1024;
-// hls.js engines: unlimited forward/backward cache — the forward buffer may
-// grow for the whole title and nothing behind the playhead is evicted, so
-// every seek plays from cache instead of re-downloading. Playback smoothness
-// outranks data usage here (user decision — the buffer-cap experiment was
-// reverted).
-const UNLIMITED_HLS_CACHE = {
-  maxBufferLength: UNLIMITED_CACHE_SECONDS,
-  maxMaxBufferLength: UNLIMITED_CACHE_SECONDS,
-  maxBufferSize: UNLIMITED_CACHE_MAX_BYTES,
-  backBufferLength: Infinity,
+// MSE reserves a fixed SourceBuffer quota (~150 MB in Chromium). Buffering
+// the whole episode (the old 6-hour / 8 GiB profile) fills that quota and
+// stalls playback with bufferFullError, so keep a generous but bounded
+// forward buffer and a 90 s back buffer.
+const HLS_CACHE_SECONDS = 60;
+const HLS_CACHE_MAX_SECONDS = 120;
+const HLS_CACHE_MAX_BYTES = 128 * 1024 * 1024;
+const HLS_BACK_BUFFER_SECONDS = 90;
+const HLS_PLAYBACK_CACHE = {
+  maxBufferLength: HLS_CACHE_SECONDS,
+  maxMaxBufferLength: HLS_CACHE_MAX_SECONDS,
+  maxBufferSize: HLS_CACHE_MAX_BYTES,
+  backBufferLength: HLS_BACK_BUFFER_SECONDS,
 };
 
 function seekVideoBy(art: ArtInstance | null, seconds: number): number | null {
@@ -1526,6 +1554,7 @@ export function Player({
   episode,
   lang = 'sub',
   banner,
+  poster,
   malId,
   srcOverride,
   srcOverrideType,
@@ -1535,8 +1564,8 @@ export function Player({
   onPrevEpisode,
   onNextEpisode,
   onPlaybackStart,
+  onReady,
   animeTitle,
-  animeTitleInfo,
   hasPrev = true,
   hasNext = true,
   lightsOn = false,
@@ -1675,7 +1704,6 @@ export function Player({
   const autoNext = settingsToggleMissing('autoNext')
     ? true
     : settings.autoNext;
-  const navigate = useNavigate();
 
   // Stale-closure guards: callbacks/refs always see fresh
   // values even when registered once (bridge effect, media events).
@@ -1871,8 +1899,10 @@ export function Player({
   // once per episode load; Watch dedupes per `${animeId}:${episode.id}` on
   // top, covering ref resets when isLoggedIn flips mid-episode.
   const onPlaybackStartRef = useRef(onPlaybackStart);
+  const onReadyRef = useRef(onReady);
   const playbackStartRecordedRef = useRef(false);
   onPlaybackStartRef.current = onPlaybackStart;
+  onReadyRef.current = onReady;
   const handlePlaybackEndedRef = useRef<() => Promise<void>>(
     () => Promise.resolve(),
   );
@@ -3309,6 +3339,12 @@ export function Player({
         // loading spinner. Play/pause/seek keep ArtPlayer's stock glyphs,
         // as in the reference.
         icons: {
+          // Professional filled transport glyphs (rounded play triangle /
+          // twin pause bars). These also feed the big center-disc state.
+          play:
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width:100%;height:100%" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.52.85l11-6.86a1 1 0 0 0 0-1.7l-11-6.86A1 1 0 0 0 8 5.14Z"/></svg>',
+          pause:
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" style="width:100%;height:100%" fill="currentColor"><rect x="6" y="4" width="4.2" height="16" rx="1.35"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.35"/></svg>',
           setting:
             '<svg xmlns="http://www.w3.org/2000/svg" height="24px" viewBox="0 -960 960 960" width="24px" style="width:100%;height:100%" fill="currentColor"><path d="m370-80-16-128q-13-5-24.5-12T307-235l-119 50L78-375l103-78q-1-7-1-13.5v-27q0-6.5 1-13.5L78-585l110-190 119 50q11-8 23-15t24-12l16-128h220l16 128q13 5 24.5 12t22.5 15l119-50 110 190-103 78q1 7 1 13.5v27q0 6.5-2 13.5l103 78-110 190-118-50q-11 8-23 15t-24 12L590-80H370Zm70-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z"/></svg>',
           volume:
@@ -3706,7 +3742,7 @@ export function Player({
                 // the whole title and nothing behind the playhead is evicted,
                 // so every seek replays from cache instead of re-downloading.
                 ...bufferPolicy,
-                ...UNLIMITED_HLS_CACHE,
+                ...HLS_PLAYBACK_CACHE,
                 startFragPrefetch: true,
                 lowLatencyMode: false,
                 appendInSequenceGaps: true,
@@ -4262,6 +4298,20 @@ export function Player({
       Artplayer.FAST_FORWARD_VALUE = 2;
       const art = new Artplayer(playerConfig);
 
+      // First decodable frame → release Watch's loading shell. `loadeddata`
+      // fires when the poster/first frame is paintable; `canplay` covers
+      // streams that skip it. The readyState check handles a cached source
+      // that is already buffered before these listeners attach.
+      let playerReadyNotified = false;
+      const notifyPlayerReady = () => {
+        if (playerReadyNotified) return;
+        playerReadyNotified = true;
+        onReadyRef.current?.();
+      };
+      art.on('video:loadeddata', notifyPlayerReady);
+      art.on('video:canplay', notifyPlayerReady);
+      if (art.video && art.video.readyState >= 2) notifyPlayerReady();
+
       // Horizontal volume adapter: stock ArtPlayer drives its volume slider
       // in vertical terms (inline height on the fill, inline top on the
       // thumb), while the replica design lays the track horizontally inside
@@ -4313,7 +4363,10 @@ export function Player({
         const tryPlay = (muted: boolean) => {
           const video = art.video;
           if (!video) return;
-          if (muted) video.muted = true;
+          if (muted) {
+            video.muted = true;
+            art.muted = true;
+          }
           const played = video.play() as unknown;
           if (played && typeof (played as Promise<void>).catch === 'function') {
             (played as Promise<void>).catch(() => {
@@ -4396,6 +4449,37 @@ export function Player({
       // fallback for non-HLS media.
       art.off('video:error');
       art.on('video:error', () => {
+        const video = art.video;
+        const message = String(video?.error?.message || '');
+        // Some devices / headless environments expose no audio renderer:
+        // the element dies with AUDIO_RENDERER_ERROR even though the stream
+        // is healthy. Recover the same source muted instead of burning
+        // through servers that are actually fine.
+        if (
+          video &&
+          !video.muted &&
+          /AUDIO_RENDERER|audio render/i.test(message)
+        ) {
+          art.muted = true;
+          try {
+            hlsRef.current?.recoverMediaError();
+          } catch {
+            // No HLS engine (native path) — the muted play call below is
+            // still the correct recovery.
+          }
+          const played = video.play() as unknown;
+          if (
+            played &&
+            typeof (played as Promise<void>).catch === 'function'
+          ) {
+            (played as Promise<void>).catch(() => {});
+          }
+          showToast('This device has no audio output — playing muted.', {
+            type: 'warning',
+            duration: 6000,
+          });
+          return;
+        }
         if (hlsRef.current) return;
         advanceOnError();
       });
@@ -5106,24 +5190,24 @@ export function Player({
         </EmbeddedPlayerWrapper>
       ) : (
         <>
-          {/* ArtPlayer mount — black 16:9 chrome frame. The poster overlay
-              keeps the original click-through-to-info behavior until the
-              first play. */}
+          {/* ArtPlayer mount — black 16:9 chrome frame. The poster is the
+              episode still (first frame); clicking it starts playback rather
+              than navigating away. It hides on the first video:play event. */}
           <PlayerViewport $aspect={aspectRatio}>
             <div
               className='watch-art-mount'
               ref={artMountRef}
               style={{ width: '100%', height: '100%' }}
             />
-            {banner && !posterHidden && (
+            {(poster || banner) && !posterHidden && (
               <div
                 className='watch-art-poster'
-                onClick={() =>
-                  navigate(infoPathFor({ id: animeId, title: animeTitleInfo }))
-                }
+                onClick={() => {
+                  artInstanceRef.current?.play();
+                }}
                 style={{
                   cursor: 'pointer',
-                  background: `url(${banner}) center / cover no-repeat`,
+                  background: `url(${poster || banner}) center / cover no-repeat`,
                 }}
                 aria-hidden='true'
               />

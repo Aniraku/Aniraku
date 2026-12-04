@@ -74,20 +74,25 @@ const AnnouncementModal = () => {
 };
 
 const Backdrop = styled.div`
-  position: fixed; z-index: 1450; inset: 0; display: grid; align-items: end; justify-items: center; padding: 16px;
-  background: rgba(0, 0, 0, 0.8); animation: announcementFadeIn 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  position: fixed; z-index: 1450; inset: 0; display: grid; align-items: center; justify-items: center; padding: 24px;
+  background: rgba(0, 0, 0, 0.78);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: announcementFadeIn 180ms cubic-bezier(0.23, 1, 0.32, 1);
   @keyframes announcementFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (max-width: 520px) { align-items: end; padding: 12px; }
 `;
 
 const Sheet = styled.section`
-  position: relative; width: min(100%, 440px); padding: 18px; overflow: hidden; color: var(--global-text);
-  border: 1px solid var(--global-border-color); border-radius: var(--radius-lg);
-  background: var(--global-card-bg); box-shadow: 0 24px 70px rgba(0,0,0,.62);
+  position: relative; width: min(100%, 520px); max-height: min(82vh, 720px); padding: clamp(18px, 4vw, 26px); overflow-y: auto; color: var(--global-text);
+  border: 1px solid var(--line-strong); border-radius: 1.15rem;
+  background: var(--surface-1); box-shadow: 0 24px 70px rgba(0,0,0,.62);
   animation: announcementSheetIn 240ms cubic-bezier(.23,1,.32,1);
+  scrollbar-width: thin;
   @media (prefers-reduced-motion: reduce) { animation: none; }
-  h2 { margin: 16px 0 8px; max-width: 350px; font-size: clamp(1.6rem, 7vw, 2.2rem); font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
-  > p { margin: 0; color: var(--global-text-muted); font-size: .85rem; line-height: 1.55; }
-  @keyframes announcementSheetIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  h2 { margin: 14px 0 8px; max-width: 20ch; font-size: clamp(1.55rem, 5vw, 2rem); font-weight: 760; letter-spacing: -.045em; line-height: 1.08; }
+  > p { margin: 0; color: var(--global-text-muted-strong); font-size: .86rem; line-height: 1.65; }
+  @keyframes announcementSheetIn { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 `;
 
 const Top = styled.div`
@@ -111,7 +116,8 @@ const Mark = styled.div`
 
 /* The primary action — the white house button. */
 const ActionLink = styled(Link)`
-  display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: center; margin-top: 16px; padding: 0 14px; box-sizing: border-box; color: var(--primary-accent-contrast); background: var(--global-text); border-radius: var(--radius-sm); font-family: var(--app-font-family); font-size: .92rem; font-weight: 700; letter-spacing: .01em; text-decoration: none; transition: transform 150ms ease;
+  display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: center; margin-top: 16px; padding: 0 14px; box-sizing: border-box; color: #0b0d0b; background: var(--global-text); border-radius: 999px; font-family: var(--app-font-family); font-size: .9rem; font-weight: 700; letter-spacing: .01em; text-decoration: none; transition: transform 150ms ease;
+  &:hover { background: #fffdf8; }
   &:active { transform: scale(.98); }
 `;
 

@@ -1,9 +1,9 @@
 /* Font tokens — Google Fonts loaded ASYNC via a tiny inline loader script
-   in index.html (non-blocking). Outfit (variable 300–800) is the single
-   family: geometric display voice for headings at 700–800, quiet for body
-   at 400–500. Body text renders through var(--app-font-family)
-   (themes.css). Subtitle picker options are system fonts + bundled display
-   faces (Homemade Apple / Butterfly Kids, same as Aniraku's player). */
+   in index.html (non-blocking). Inter (variable 100–900) is the single
+   family: neutral streaming UI voice for headings and body alike. Body
+   text renders through var(--app-font-family) (nocturne.css). Subtitle
+   picker options are system fonts + bundled display faces (Homemade Apple
+   / Butterfly Kids, same as Aniraku's player). */
 :root {
-  --font-body: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }

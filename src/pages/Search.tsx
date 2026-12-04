@@ -1,8 +1,10 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import styled from 'styled-components';
 import { useSearchParams } from 'react-router-dom';
+import { FiSearch, FiX } from 'react-icons/fi';
 import {
   SearchFilters,
+  defaultFilterValues,
   parseFilterValues,
   serializeFilterValues,
   type SearchFilterValues,
@@ -10,7 +12,7 @@ import {
 import {
   fetchAdvancedSearch,
 } from '../index';
-import CardGrid, { StyledCardGrid } from '../components/Cards/CardGrid';
+import CardItem from '../components/Cards/CardItem';
 import { SkeletonCard } from '../components/Skeletons/Skeletons';
 import { Paging } from '../index';
 import { Anime } from '../index';
@@ -19,48 +21,160 @@ import { Anime } from '../index';
 import { filterAdult, useNsfw } from '../hooks/useNsfw';
 import { useSeo, breadcrumbLd } from '../utils/seo';
 
-const Container = styled.div`
+const Page = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
+  gap: clamp(1.25rem, 2.4vw, 1.9rem);
   width: 100%;
-  font-size: 0.9rem;
+
+  @media (max-width: 380px) {
+    gap: 0.9rem;
+  }
 `;
 
-/* Cinejoy-style search header: the question IS the page title, centered,
-   with the keyword box under it. */
-const SearchHeader = styled.header`
+/* Search intro: the house pageIntro rhythm, tuned into a search landing.
+   Empty state gets the big editorial question; a query becomes the title. */
+const Intro = styled.header`
+  &.pageIntro {
+    gap: 0.85rem;
+    padding-top: clamp(1.75rem, 4.5vw, 3.75rem);
+    padding-bottom: clamp(0.75rem, 2vw, 1.35rem);
+  }
+
+  .pageTitle {
+    max-width: 26ch;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 560px) {
+    .pageTitle {
+      font-size: clamp(1.9rem, 10vw, 2.85rem);
+    }
+  }
+
+  @media (max-width: 380px) {
+    &.pageIntro {
+      gap: 0.6rem;
+      padding-top: 1rem;
+      padding-bottom: 0.45rem;
+    }
+  }
+`;
+
+const SearchField = styled.div`
+  position: relative;
   display: flex;
-  flex-direction: column;
-  gap: 1.25rem;
   align-items: center;
-  padding: 1.5rem 0 0.5rem;
-  text-align: center;
-`;
+  width: min(42rem, 100%);
+  margin-top: 0.35rem;
 
-const SearchHeadline = styled.h1`
-  margin: 0;
-  font-size: clamp(1.6rem, 4vw, 2.5rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-  color: var(--global-text);
-  max-width: 30ch;
+  .searchGlyph {
+    position: absolute;
+    left: 1.1rem;
+    z-index: 1;
+    color: var(--global-text-muted);
+    font-size: 1.1rem;
+    pointer-events: none;
+  }
+
+  input {
+    width: 100%;
+    height: 3.5rem;
+    padding: 0 3.5rem 0 3rem;
+    color: var(--global-text);
+    background: var(--global-div);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius-pill);
+    outline: none;
+    font-family: var(--app-font-family);
+    font-size: 1rem;
+    transition:
+      border-color 160ms ease,
+      background-color 160ms ease,
+      box-shadow 160ms ease;
+  }
+
+  input::placeholder {
+    color: var(--global-text-muted);
+  }
+
+  input:hover {
+    border-color: var(--line-strong);
+  }
+
+  input:focus {
+    background: var(--surface-1);
+    border-color: var(--primary-accent);
+    box-shadow: 0 0 0 4px var(--primary-accent-dk-tr);
+  }
+
+  input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
 
   @media (max-width: 500px) {
-    font-size: 1.4rem;
+    input {
+      height: 3.25rem;
+      font-size: 0.95rem;
+    }
+  }
+`;
+
+const ClearSearchButton = styled.button`
+  position: absolute;
+  right: 0.42rem;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--global-text-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+
+  &:hover {
+    color: var(--global-text);
+    background: var(--surface-3);
+  }
+  &:active {
+    transform: scale(0.94);
+  }
+`;
+
+const ResultsBar = styled.div`
+  &.collectionBar {
+    gap: 0.75rem;
+    padding-top: 0.65rem;
+    padding-bottom: 0.85rem;
   }
 `;
 
 const ResultCount = styled.p`
-  margin: -0.5rem 0 0;
-  font-size: 0.85rem;
+  margin: 0;
   color: var(--global-text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 `;
 
-const ResultsContainer = styled.div`
+const ResultsGrid = styled.div`
   display: flex;
   flex-direction: column;
+  gap: 1rem;
+`;
+
+const LoadingMore = styled.p`
+  margin: 0;
+  padding: 1rem 0 0.25rem;
+  color: var(--global-text-muted);
+  font-size: 0.8rem;
+  text-align: center;
 `;
 
 const LoadMoreSentinel = styled.div`
@@ -85,27 +199,6 @@ const ErrorToast = styled.div`
   border-radius: 0.75rem;
   box-shadow: var(--global-card-shadow);
   animation: fadeIn 0.3s ease-in-out;
-`;
-
-// Simple keyword box (mobile-first; mirrors the navbar input's look).
-const SearchBox = styled.input`
-  width: min(34rem, 100%);
-  padding: 0.8rem 1.25rem;
-  font-size: 1rem;
-  color: var(--global-text);
-  background-color: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--radius-pill);
-  outline: none;
-  text-align: center;
-
-  &::placeholder {
-    color: var(--global-text-muted);
-  }
-
-  &:focus {
-    border-color: var(--primary-accent);
-  }
 `;
 
 const TOAST_DISMISS_MS = 4000;
@@ -198,16 +291,21 @@ const Search = () => {
     try {
       const fetchedData = await fetchAdvancedSearch(query, page, 15, {
         genres: filters.genres,
+        tags: filters.tags,
         year: filters.startDate_like
           ? String(filters.startDate_like).replace(/[^0-9]/g, '')
           : '',
         season: filters.season,
         format: filters.format,
         status: filters.status,
+        source: filters.source,
+        countryOfOrigin: filters.countryOfOrigin,
+        isAdult: filters.isAdult,
+        averageScoreMin: filters.averageScore.min,
+        averageScoreMax: filters.averageScore.max,
         sort: filters.sort.length ? filters.sort : ['POPULARITY_DESC'],
-        // NOTE: tags, source, countryOfOrigin, isAdult, dubLanguage and
-        // averageScore are URL-synced but not supported by the local API
-        // layer (useApi.ts fetchAdvancedSearch).
+        // dubLanguage remains URL-only: AniList has no Page.media filter
+        // for it (the field exists on Media, not as an argument).
       });
       if (seq !== fetchSeq.current) return; // stale response
       setAnimeData((prev) =>
@@ -285,52 +383,113 @@ const Search = () => {
     [query, setSearchParams],
   );
 
+  const handleClearSearch = useCallback(() => {
+    setInputValue('');
+    setSearchParams(serializeFilterValues('', defaultFilterValues()), {
+      replace: true,
+    });
+  }, [setSearchParams]);
+
   const hasNextPage = !!pageInfo?.hasNextPage;
-  const showLoading =
-    (isLoading && page === 1) || (!!error && animeData.length === 0);
+  const isInitialLoading = isLoading && page === 1;
+  const showErrorState = !!error && animeData.length === 0;
+  const showEmptyState =
+    !isInitialLoading && !showErrorState && visibleResults.length === 0;
+
+  const totalResults = pageInfo?.totalResults;
+  const resultLabel = isInitialLoading
+    ? 'Searching the catalog…'
+    : totalResults != null
+      ? `${totalResults.toLocaleString()} ${
+          totalResults === 1 ? 'title' : 'titles'
+        } found`
+      : '';
 
   return (
-    <Container className='animFadeIn'>
-      <SearchHeader>
-        <SearchHeadline>
+    <Page className='pageShell animFadeIn'>
+      <Intro className='pageIntro'>
+        <p className='pageKicker'>
+          {query ? 'Search results' : 'Search Aniraku'}
+        </p>
+        <h1 className='pageTitle'>
+          {query ? `“${query}”` : 'Discover something new'}
+        </h1>
+        <p className='pageLede'>
           {query
-            ? `Results for “${query}”`
-            : 'What do you want to watch?'}
-        </SearchHeadline>
-        {!isLoading && pageInfo?.totalResults != null && (
-          <ResultCount>
-            {pageInfo.totalResults.toLocaleString()} anime found
-          </ResultCount>
-        )}
-        <SearchBox
-          type='search'
-          value={inputValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          placeholder='Search anime…'
-          aria-label='Search anime'
-        />
-      </SearchHeader>
+            ? 'Refine the list below, or start a new search.'
+            : 'Search the full catalog by title, then narrow it by genre, year, or format.'}
+        </p>
+        <SearchField>
+          <FiSearch className='searchGlyph' aria-hidden='true' />
+          <input
+            type='search'
+            value={inputValue}
+            onChange={(e) => setInputValue(e.target.value)}
+            placeholder='Search anime…'
+            aria-label='Search anime'
+          />
+          {inputValue && (
+            <ClearSearchButton
+              type='button'
+              onClick={() => setInputValue('')}
+              aria-label='Clear search text'
+            >
+              <FiX size={18} aria-hidden='true' />
+            </ClearSearchButton>
+          )}
+        </SearchField>
+      </Intro>
+
+      <ResultsBar className='collectionBar'>
+        <h2>{query ? 'Refine results' : 'Browse the catalog'}</h2>
+        <ResultCount aria-live='polite'>{resultLabel}</ResultCount>
+      </ResultsBar>
+
       <SearchFilters
         currentFilters={filters}
         onFiltersChange={handleFiltersChange}
       />
 
-      <ResultsContainer>
-        {showLoading ? (
-          <StyledCardGrid>
+      <ResultsGrid>
+        {isInitialLoading ? (
+          <div className='cinemaGrid' aria-label='Loading search results'>
             {Array.from({ length: 15 }).map((_, index) => (
               <SkeletonCard key={index} />
             ))}
-          </StyledCardGrid>
+          </div>
+        ) : showErrorState ? (
+          <div className='emptyState'>
+            <h2>Search is taking a break</h2>
+            <p>Please refresh, or try again in a moment.</p>
+          </div>
+        ) : showEmptyState ? (
+          <div className='emptyState'>
+            <h2>No titles found</h2>
+            <p>
+              {query
+                ? `Nothing matched “${query}” with these filters. Try another spelling or a broader search.`
+                : 'No titles match these filters. Try loosening them to widen the catalog.'}
+            </p>
+            <button
+              type='button'
+              className='ghostButton'
+              onClick={handleClearSearch}
+            >
+              Reset search and filters
+            </button>
+          </div>
         ) : (
-          <CardGrid
-            animeData={visibleResults}
-            hasNextPage={hasNextPage}
-            onLoadMore={handleLoadMore}
-          />
+          <div className='cinemaGrid'>
+            {visibleResults.map((anime) => (
+              <CardItem key={anime.id} anime={anime} posterOnly showSummary />
+            ))}
+          </div>
         )}
         {hasNextPage && <LoadMoreSentinel id='load-more' />}
-      </ResultsContainer>
+        {isFetchingNextPage && (
+          <LoadingMore aria-live='polite'>Loading more titles…</LoadingMore>
+        )}
+      </ResultsGrid>
 
       {error && (
         <ErrorToast role='alert'>
@@ -338,7 +497,7 @@ const Search = () => {
           <span>Please try again later.</span>
         </ErrorToast>
       )}
-    </Container>
+    </Page>
   );
 };
 

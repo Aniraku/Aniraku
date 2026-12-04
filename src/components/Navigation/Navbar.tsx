@@ -1,587 +1,359 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
-  FiSearch,
   FiBell,
-  FiX,
-  FiLogIn,
-  FiUserPlus,
-  FiHome,
   FiCalendar,
   FiClock,
-  FiTrendingUp,
+  FiHeart,
+  FiList,
+  FiLogIn,
+  FiSearch,
+  FiSettings,
+  FiShuffle,
+  FiUser,
+  FiUserPlus,
+  FiVideo,
 } from 'react-icons/fi';
-import { FaHeart } from 'react-icons/fa';
-import { GiPerspectiveDiceSixFacesRandom } from 'react-icons/gi';
-import { MdOutlineKeyboard } from 'react-icons/md';
-import DropSearch from './DropSearch';
-import SideMenu from './SideMenu';
 import Notifications, { useNotifications } from '../Notifications';
-import type { Anime } from '../../hooks/animeInterface';
-import { fetchAdvancedSearch } from '../../hooks/useApi';
 import { useAuth } from '../../client/useAuth';
-// `useAuth` above is the AniList client hook)
 import { useAuth as useSupabaseAuth } from '../../hooks/useAuth';
 import { avatarUrl, defaultAvatar } from '../../lib/avatars';
 import { BRAND_LOGO } from '../../lib/brand';
-// Mobile wave: dice logic extracted to a shared helper so the bottom-nav
-// Random tab runs byte-identical behavior (no logic drift).
-import { useRandomAnime } from '../../utils/randomAnime';
+import { pickRandomAnime, warmRandomPool } from '../../lib/randomAnime';
+import { infoPathFor } from '../../utils/animePaths';
+import { showToast } from '../Toaster';
 
-// Bell badge: unread count comes from `useNotifications()` — the shared 30s
-// session poll in lib/sync feeds the store, the server `read` column is the
-// authority, and the store clears on sign-out.
+// Public-facing chrome: a brand lockup on the left and one floating nav
+// island on the right. The island mirrors the page architecture users
+// expect from a modern film/TV service while keeping Aniraku's routes,
+// account state and notification drawer intact.
+
+const PRIMARY_LINKS = [
+  { to: '/', label: 'Home', end: true },
+  { to: '/movies', label: 'Movies' },
+  { to: '/series', label: 'Shows' },
+];
+
+const LIST_LINK = { to: '/lists', label: 'My List' };
 
 const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<Anime[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [showResults, setShowResults] = useState(false);
-  const [showMobileSearch, setShowMobileSearch] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
-  const [searchError, setSearchError] = useState(false);
-  const searchRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [showProfileDropdown, setShowProfileDropdown] = useState(false);
-  const [showNotificationsDropdown, setShowNotificationsDropdown] =
-    useState(false);
-  const [showSideMenu, setShowSideMenu] = useState(false);
-  const profileDropdownRef = useRef<HTMLDivElement>(null);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [pickingRandom, setPickingRandom] = useState(false);
+  const settingsRef = useRef<HTMLDivElement>(null);
+
   const { isLoggedIn, userData } = useAuth();
-  // Supabase account state (null outside provider = guest)
   const supabaseAuth = useSupabaseAuth();
   const supabaseUser = supabaseAuth?.user ?? null;
   const supabaseProfile = supabaseAuth?.profile ?? null;
-  const supabaseAvatar: string | null =
-    supabaseUser &&
-    (avatarUrl(supabaseProfile?.avatar_url) ||
-      defaultAvatar(supabaseUser.id).url);
-  // The badge derives from the store's rows minus the server `read` column;
-  // `refresh` re-polls the endpoint (drawer toggle — close re-reads marks made
-  // inside the drawer). No AniList auth here (Supabase session only).
   const { unreadCount, refresh: refreshUnread } = useNotifications();
 
+  const displayName =
+    supabaseProfile?.display_name ||
+    supabaseProfile?.username ||
+    userData?.name ||
+    'Aniraku member';
+  const displayEmail = supabaseUser?.email || '';
+  const avatar =
+    (supabaseUser &&
+      (avatarUrl(supabaseProfile?.avatar_url) ||
+        defaultAvatar(supabaseUser.id).url)) ||
+    userData?.avatar?.large ||
+    null;
+  const signedIn = Boolean(supabaseUser || isLoggedIn);
+
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 10);
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Mobile wave — shared Random action (utils/randomAnime.ts). The helper
-  // Holds the former inline body: trending fetch → filterAdult
-  // NSFW pool (explicit <Anime> type arg) → navigate(infoPathFor(pick)).
-  const { rollRandom, rolling } = useRandomAnime();
-
-  // Debounced live search: an AniList POST per keystroke is slow and hammers
-  // the API — wait for a 300ms typing pause, and only apply the response of
-  // the latest request (a stale in-flight reply must not clobber newer text).
-  const searchTimerRef = useRef<number | null>(null);
-  const searchIdRef = useRef(0);
-
-  const runSearch = useCallback(async (searchQuery: string) => {
-    const requestId = ++searchIdRef.current;
-    setIsSearching(true);
-    setShowResults(true);
+  const handleRandom = async () => {
+    if (pickingRandom) return;
+    setPickingRandom(true);
     try {
-      const searchResults = await fetchAdvancedSearch(searchQuery, 1, 15);
-      if (requestId !== searchIdRef.current) return; // stale response
-      setResults(searchResults.results ?? []);
-      setSearchError(false);
-    } catch (error) {
-      if (requestId !== searchIdRef.current) return;
-      console.error('Error searching anime:', error);
-      setResults([]);
-      setSearchError(true);
+      const anime = await pickRandomAnime();
+      if (!anime) {
+        showToast('Could not pick a random title. Try again.', {
+          type: 'error',
+        });
+        return;
+      }
+      setShowSettings(false);
+      navigate(infoPathFor(anime));
+    } catch {
+      showToast('Could not pick a random title. Try again.', {
+        type: 'error',
+      });
     } finally {
-      if (requestId === searchIdRef.current) setIsSearching(false);
-    }
-  }, []);
-
-  const cancelPendingSearch = useCallback(() => {
-    if (searchTimerRef.current !== null) {
-      window.clearTimeout(searchTimerRef.current);
-      searchTimerRef.current = null;
-    }
-    searchIdRef.current++; // invalidate any in-flight request
-  }, []);
-
-  useEffect(() => cancelPendingSearch, [cancelPendingSearch]);
-
-  const handleSearch = (searchQuery: string) => {
-    setQuery(searchQuery);
-    if (searchTimerRef.current !== null) {
-      window.clearTimeout(searchTimerRef.current);
-      searchTimerRef.current = null;
-    }
-    if (!searchQuery.trim()) {
-      cancelPendingSearch();
-      setResults([]);
-      setShowResults(false);
-      setSearchError(false);
-      setIsSearching(false);
-      return;
-    }
-    searchTimerRef.current = window.setTimeout(() => {
-      searchTimerRef.current = null;
-      void runSearch(searchQuery);
-    }, 300);
-  };
-
-  const handleClear = () => {
-    cancelPendingSearch();
-    setQuery('');
-    setResults([]);
-    setShowResults(false);
-    if (inputRef.current) {
-      inputRef.current.focus();
+      setPickingRandom(false);
     }
   };
-
-  const handleCloseResults = () => {
-    setShowResults(false);
-  };
-
-  const toggleMobileSearch = () => {
-    setShowMobileSearch(!showMobileSearch);
-    if (!showMobileSearch) {
-      setTimeout(() => {
-        inputRef.current?.focus();
-      }, 100);
-    }
-  };
-
-  const toggleProfileDropdown = () => {
-    setShowProfileDropdown(!showProfileDropdown);
-    setShowNotificationsDropdown(false);
-  };
-
-  const toggleNotificationsDropdown = () => {
-    // refresh the unread badge on open AND close (close re-reads marks-made
-    // inside the drawer)
-    refreshUnread();
-    setShowNotificationsDropdown(!showNotificationsDropdown);
-    setShowProfileDropdown(false);
-  };
-
-  const toggleSideMenu = () => {
-    setShowSideMenu(!showSideMenu);
-  };
-
-  // stable close handler for the portaled Notifications drawer
-  const onCloseNotifications = useCallback(
-    () => setShowNotificationsDropdown(false),
-    [],
-  );
 
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
+    setShowSettings(false);
+    setShowNotifications(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    const onPointerDown = (event: MouseEvent) => {
       if (
-        profileDropdownRef.current &&
-        !profileDropdownRef.current.contains(event.target as Node)
+        settingsRef.current &&
+        !settingsRef.current.contains(event.target as Node)
       ) {
-        setShowProfileDropdown(false);
-      }
-      if (
-        searchRef.current &&
-        !searchRef.current.contains(event.target as Node)
-      ) {
-        setShowResults(false);
+        setShowSettings(false);
       }
     };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  useEffect(() => {
-    const handleGlobalSearch = () => {
-      inputRef.current?.focus();
-    };
-
-    // Focus search when the global shortcut fires (/ and ⌃/⌘S).
-    window.addEventListener(
-      'global-shortcuts:focus-search',
-      handleGlobalSearch,
-    );
-    return () =>
-      window.removeEventListener(
-        'global-shortcuts:focus-search',
-        handleGlobalSearch,
-      );
-  }, []);
-
-  useEffect(() => {
-    setShowProfileDropdown(false);
-    setShowNotificationsDropdown(false);
-    setShowResults(false);
-    setShowMobileSearch(false);
-  }, [location]);
-
-  // Escape blurs the search box, clears the query and closes the
-  // results dropdown (DropSearch additionally handles its own visible-state
-  // Escape through onClear/onClose — idempotent with this)
-  useEffect(() => {
-    const handleEscape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && inputRef.current) {
-        inputRef.current.blur();
-        setIsSearchFocused(false);
-        setQuery('');
-        setShowResults(false);
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setShowSettings(false);
+        setShowNotifications(false);
       }
     };
-    document.addEventListener('keydown', handleEscape);
-    return () => document.removeEventListener('keydown', handleEscape);
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
 
-  // Open-* toggles the surface, close-* force-closes it.
-  // useGlobalShortcuts dispatches these for Shift+M / Shift+T|V with mutual
-  // exclusion (open one → close the other).
   useEffect(() => {
     const openNotifications = () => {
-      // The bottom-nav Notifications tab rides this same bus event, so
-      // refresh the unread badge on every toggle — same semantics as
-      // toggleNotificationsDropdown (the bell), open and close.
-      // `refreshUnread` is a stable useCallback([]).
       refreshUnread();
-      setShowNotificationsDropdown((v) => !v);
+      setShowNotifications(true);
     };
-    const closeNotifications = () => setShowNotificationsDropdown(false);
-    const openSideMenu = () => setShowSideMenu((v) => !v);
-    const closeSideMenu = () => setShowSideMenu(false);
-    window.addEventListener(
-      'global-shortcuts:open-notifications',
-      openNotifications,
-    );
-    window.addEventListener(
-      'global-shortcuts:close-notifications',
-      closeNotifications,
-    );
-    window.addEventListener('global-shortcuts:open-sidemenu', openSideMenu);
-    window.addEventListener('global-shortcuts:close-sidemenu', closeSideMenu);
-    return () => {
+    window.addEventListener('global-shortcuts:open-notifications', openNotifications);
+    return () =>
       window.removeEventListener(
         'global-shortcuts:open-notifications',
         openNotifications,
       );
-      window.removeEventListener(
-        'global-shortcuts:close-notifications',
-        closeNotifications,
-      );
-      window.removeEventListener(
-        'global-shortcuts:open-sidemenu',
-        openSideMenu,
-      );
-      window.removeEventListener(
-        'global-shortcuts:close-sidemenu',
-        closeSideMenu,
-      );
-    };
-  }, []);
+  }, [refreshUnread]);
 
-  const hasQuery = query.trim().length > 0;
-
-  // Segmented route nav — the Cinejoy-pattern primary chrome: icon + label
-  // segments with the solid active block. BottomNav owns ≤768px, so the
-  // segments retire there.
-  const segments = [
-    { to: '/', label: 'Home', icon: <FiHome aria-hidden='true' />, end: true },
-    {
-      to: '/trending',
-      label: 'Trending',
-      icon: <FiTrendingUp aria-hidden='true' />,
-    },
-    {
-      to: '/schedule',
-      label: 'Schedule',
-      icon: <FiCalendar aria-hidden='true' />,
-    },
-    {
-      to: '/history',
-      label: 'History',
-      icon: <FiClock aria-hidden='true' />,
-    },
-  ];
+  useEffect(() => {
+    const focusSearch = () => navigate('/search');
+    window.addEventListener('global-shortcuts:focus-search', focusSearch);
+    return () =>
+      window.removeEventListener('global-shortcuts:focus-search', focusSearch);
+  }, [navigate]);
 
   return (
     <>
-      <header className={`navbar ${scrolled ? 'scrolled' : ''}`}>
-        <div className='navContainer'>
-          <div className='topContainer'>
-            <div className='leftGroup'>
-              <button
-                className='hamburger'
-                onClick={toggleSideMenu}
-                aria-label='Toggle menu'
-                aria-expanded={showSideMenu}
-              >
-                <svg
-                  width='20'
-                  height='20'
-                  viewBox='0 0 24 24'
-                  fill='none'
-                  stroke='currentColor'
-                  strokeWidth='2'
-                  strokeLinecap='round'
-                  strokeLinejoin='round'
-                >
-                  <line x1='3' y1='12' x2='21' y2='12'></line>
-                  <line x1='3' y1='6' x2='21' y2='6'></line>
-                  <line x1='3' y1='18' x2='21' y2='18'></line>
-                </svg>
-              </button>
-              <Link to='/' className='navLogo' title='Aniraku'>
-                <img
-                  src={BRAND_LOGO}
-                  alt='Aniraku'
-                  aria-label='Aniraku'
-                  width='32'
-                  height='32'
-                />
-              </Link>
-            </div>
+      <header className={`topBar${scrolled ? ' scrolled' : ''}`}>
+        <Link to='/' className='brandLockup' aria-label='Aniraku home'>
+          <img src={BRAND_LOGO} alt='' width='35' height='35' />
+          <span>Aniraku</span>
+        </Link>
 
-            {/* Segmented route chrome (the Cinejoy-pattern): the active
-                segment is the solid white block with dark text. */}
-            <nav className='navSegments' aria-label='Primary'>
-              {segments.map((segment) => (
-                <NavLink
-                  key={segment.to}
-                  to={segment.to}
-                  end={segment.end}
-                  className={({ isActive }) =>
-                    `navSegment${isActive ? ' active' : ''}`
-                  }
-                >
-                  {segment.icon}
-                  <span>{segment.label}</span>
-                </NavLink>
-              ))}
-            </nav>
-
-            {/* live `Dv` search section: [input container box, action
-                buttons] as siblings; the slash hint is the last child INSIDE
-                the box (live `Tv`), driven by isSearchFocused */}
-            <div className='searchSection' ref={searchRef}>
-              <div
-                className={`navSearchBar ${showMobileSearch ? 'mobileShow' : ''}`}
-                data-has-query={hasQuery}
+        <div className='navIsland'>
+          <nav className='navPrimary' aria-label='Primary'>
+            {PRIMARY_LINKS.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                end={link.end}
+                className={({ isActive }) =>
+                  `navLink${isActive ? ' active' : ''}`
+                }
               >
-                <div className='searchInputContainer'>
-                  <FiSearch className='searchIcon' />
-                  <input
-                    ref={inputRef}
-                    type='text'
-                    placeholder='Search Anime'
-                    aria-label='Search Anime'
-                    value={query}
-                    onChange={(e) => handleSearch(e.target.value)}
-                    onKeyDown={(e) => {
-                      // Enter submits to the full search page (same as the
-                      // submit button); isComposing guard keeps IME
-                      // confirmations from submitting mid-composition.
-                      if (e.key !== 'Enter' || e.nativeEvent.isComposing)
-                        return;
-                      const q = query.trim();
-                      if (!q) return;
-                      handleCloseResults();
-                      inputRef.current?.blur();
-                      navigate(`/search?query=${encodeURIComponent(q)}`);
-                    }}
-                    onFocus={() => {
-                      setIsSearchFocused(true);
-                      if (query) setShowResults(true);
-                    }}
-                    onBlur={() => setIsSearchFocused(false)}
-                  />
-                  {hasQuery && (
-                    <button
-                      className='searchClearBtn'
-                      onClick={handleClear}
-                      aria-label='Clear search'
-                    >
-                      <FiX />
-                    </button>
-                  )}
-                </div>
-                <DropSearch
-                  results={results}
-                  isVisible={showResults}
-                  isLoading={isSearching}
-                  error={searchError}
-                  query={query}
-                  onClear={handleClear}
-                  onClose={handleCloseResults}
-                />
-                <button
-                  type='button'
-                  className='slashToggleBtn'
-                  data-focused={isSearchFocused ? 'true' : 'false'}
-                  onClick={() => inputRef.current?.focus()}
-                  aria-label='Keyboard shortcuts'
-                  title='Keyboard shortcuts'
-                >
-                  <MdOutlineKeyboard />
-                </button>
-              </div>
-              <div className='actionButtons'>
-                <button
-                  type='button'
-                  className='searchSubmitBtn'
-                  onClick={() =>
-                    query &&
-                    navigate(`/search?query=${encodeURIComponent(query)}`)
-                  }
-                  aria-label='Submit search'
-                >
-                  <FiSearch />
-                </button>
-                <button
-                  type='button'
-                  className={`randomBtn${rolling ? ' rolling' : ''}`}
-                  onClick={rollRandom}
-                  aria-label='Random Anime'
-                  title='Random Anime'
-                >
-                  <GiPerspectiveDiceSixFacesRandom />
-                </button>
-              </div>
-            </div>
+                {link.label}
+              </NavLink>
+            ))}
+            <button
+              type='button'
+              className='navLink navRandom'
+              onClick={() => void handleRandom()}
+              onPointerEnter={() => void warmRandomPool().catch(() => {})}
+              onFocus={() => void warmRandomPool().catch(() => {})}
+              disabled={pickingRandom}
+              title='Pick a random anime'
+            >
+              <FiShuffle
+                aria-hidden='true'
+                className={pickingRandom ? 'is-spinning' : undefined}
+              />
+              Random
+            </button>
+            <NavLink
+              to={LIST_LINK.to}
+              end
+              className={({ isActive }) =>
+                `navLink${isActive ? ' active' : ''}`
+              }
+            >
+              {LIST_LINK.label}
+            </NavLink>
+          </nav>
 
-            <div className='rightContent'>
-              <button
-                className='toggleSearchBtn'
-                onClick={toggleMobileSearch}
-                aria-label='Toggle search'
-              >
-                <FiSearch />
-              </button>
-              {/* Aniraku parity: Support heart (old NavBar `RightBtn`) — opens
-                  the SupportPrompt modal via the app-wide event. Reuses the
-                  shared icon-button class so no stylesheet edit is needed. */}
+          <div className='navActions'>
+            <button
+              type='button'
+              className='navIconButton navRandomMobile'
+              aria-label='Pick a random anime'
+              title='Pick a random anime'
+              onClick={() => void handleRandom()}
+              onPointerEnter={() => void warmRandomPool().catch(() => {})}
+              onFocus={() => void warmRandomPool().catch(() => {})}
+              disabled={pickingRandom}
+            >
+              <FiShuffle
+                aria-hidden='true'
+                className={pickingRandom ? 'is-spinning' : undefined}
+              />
+            </button>
+            <button
+              type='button'
+              className='navIconButton'
+              aria-label='Search'
+              onClick={() => navigate('/search')}
+            >
+              <FiSearch aria-hidden='true' />
+            </button>
+
+
+            <div className='settingsWrap' ref={settingsRef}>
               <button
                 type='button'
-                className='notificationBtn'
-                onClick={() =>
-                  window.dispatchEvent(new Event('aniraku:open-support'))
-                }
-                title='Support Aniraku'
-                aria-label='Support Aniraku'
+                className='navIconButton'
+                aria-label='Settings'
+                aria-expanded={showSettings}
+                aria-controls='global-settings-menu'
+                onClick={() => setShowSettings((open) => !open)}
               >
-                <FaHeart size={14} />
+                <FiSettings aria-hidden='true' />
               </button>
-              {/* live `sv`: bell always visible (default anilist provider);
-                  `show` + badge only when unread > 0; drawer replaces the old
-                  inline dropdown and portals to document.body */}
-              <div className='notificationContainer'>
-                <button
-                  className={`notificationBtn ${unreadCount > 0 ? 'show' : ''}`}
-                  onClick={toggleNotificationsDropdown}
-                  aria-label='Notifications'
-                  aria-expanded={showNotificationsDropdown}
-                >
-                  <FiBell />
-                  {unreadCount > 0 && (
-                    <span className='notificationBadge'>{unreadCount}</span>
-                  )}
-                </button>
-                <Notifications
-                  isOpen={showNotificationsDropdown}
-                  onClose={onCloseNotifications}
-                />
-              </div>
-              <div className='profileContainer' ref={profileDropdownRef}>
-                <button
-                  className='profileBtn'
-                  onClick={toggleProfileDropdown}
-                  aria-label='Profile menu'
-                  aria-expanded={showProfileDropdown}
-                  aria-controls='rightDropdownMenu'
-                >
-                  {supabaseAvatar ? (
+
+              <div
+                id='global-settings-menu'
+                className={`settingsMenu${showSettings ? ' show' : ''}`}
+                role='menu'
+                aria-label='Account and site menu'
+              >
+                <div className='menuAccount'>
+                  {avatar ? (
                     <img
-                      src={supabaseAvatar}
-                      alt={
-                        supabaseProfile?.display_name ||
-                        supabaseProfile?.username ||
-                        'Profile'
-                      }
-                      className='profileAvatar'
+                      src={avatar}
+                      alt=''
                       referrerPolicy='no-referrer'
-                    />
-                  ) : isLoggedIn && userData?.avatar ? (
-                    <img
-                      src={userData.avatar.large}
-                      alt={userData.name || 'Profile'}
-                      className='profileAvatar'
-                      referrerPolicy='no-referrer'
+                      className='menuAvatar'
                     />
                   ) : (
-                    <span className='profileIcon'>
-                      <svg
-                        width='20'
-                        height='20'
-                        viewBox='0 0 24 24'
-                        fill='none'
-                        stroke='currentColor'
-                        strokeWidth='2'
-                        strokeLinecap='round'
-                        strokeLinejoin='round'
-                      >
-                        <path d='M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2'></path>
-                        <circle cx='12' cy='7' r='4'></circle>
-                      </svg>
+                    <span className='menuAvatar' aria-hidden='true'>
+                      <FiUser size={16} />
+                    </span>
+                  )}
+                  <div className='menuAccountText'>
+                    <strong>{signedIn ? displayName : 'Welcome to Aniraku'}</strong>
+                    <span>
+                      {signedIn
+                        ? displayEmail || 'Signed in'
+                        : 'Sign in to sync your list'}
+                    </span>
+                  </div>
+                </div>
+
+                {signedIn ? (
+                  <Link to='/profile' className='menuItem' role='menuitem'>
+                    <FiUser aria-hidden='true' />
+                    Profile
+                  </Link>
+                ) : (
+                  <>
+                    <Link
+                      to='/login'
+                      className='menuItem'
+                      role='menuitem'
+                    >
+                      <FiLogIn aria-hidden='true' />
+                      Login
+                    </Link>
+                    <Link
+                      to='/signup'
+                      className='menuItem'
+                      role='menuitem'
+                    >
+                      <FiUserPlus aria-hidden='true' />
+                      Create account
+                    </Link>
+                  </>
+                )}
+
+                <Link to='/lists' className='menuItem' role='menuitem'>
+                  <FiList aria-hidden='true' />
+                  My List
+                </Link>
+                <button
+                  type='button'
+                  className='menuItem'
+                  role='menuitem'
+                  onClick={() => void handleRandom()}
+                >
+                  <FiShuffle aria-hidden='true' />
+                  Random anime
+                </button>
+                <button
+                  type='button'
+                  className='menuItem'
+                  role='menuitem'
+                  onClick={() => {
+                    setShowSettings(false);
+                    refreshUnread();
+                    setShowNotifications(true);
+                  }}
+                >
+                  <FiBell aria-hidden='true' />
+                  Notifications
+                  {unreadCount > 0 && (
+                    <span className='menuCount'>
+                      {unreadCount > 99 ? '99+' : unreadCount}
                     </span>
                   )}
                 </button>
-                <div
-                  className={`profileDropdown ${showProfileDropdown ? 'show' : ''}`}
-                  id='rightDropdownMenu'
-                  role='menu'
+                <div className='menuDivider' />
+                <Link to='/settings' className='menuItem' role='menuitem'>
+                  <FiSettings aria-hidden='true' />
+                  Settings
+                </Link>
+                <Link to='/history' className='menuItem' role='menuitem'>
+                  <FiClock aria-hidden='true' />
+                  Watch History
+                </Link>
+                <Link to='/schedule' className='menuItem' role='menuitem'>
+                  <FiCalendar aria-hidden='true' />
+                  Calendar
+                </Link>
+                <Link to='/shorts' className='menuItem' role='menuitem'>
+                  <FiVideo aria-hidden='true' />
+                  Shorts
+                </Link>
+                <div className='menuDivider' />
+                <button
+                  type='button'
+                  className='menuItem'
+                  role='menuitem'
+                  onClick={() => {
+                    setShowSettings(false);
+                    window.dispatchEvent(new Event('aniraku:open-support'));
+                  }}
                 >
-                  {supabaseUser ? (
-                    <Link
-                      to='/profile'
-                      className='profileMenuItem'
-                      role='menuitem'
-                    >
-                      <span className='menuLabel'>
-                        {supabaseProfile?.display_name ||
-                          supabaseProfile?.username ||
-                          'Profile'}
-                      </span>
-                    </Link>
-                  ) : (
-                    <>
-                      <Link
-                        to='/login'
-                        className='profileMenuItem login'
-                        role='menuitem'
-                      >
-                        <FiLogIn aria-hidden='true' />
-                        Login
-                      </Link>
-                      <Link
-                        to='/signup'
-                        className='profileMenuItem login'
-                        role='menuitem'
-                      >
-                        <FiUserPlus aria-hidden='true' />
-                        Sign-up
-                      </Link>
-                    </>
-                  )}
-                </div>
+                  <FiHeart aria-hidden='true' />
+                  Support Aniraku
+                </button>
               </div>
             </div>
           </div>
         </div>
       </header>
-      <SideMenu isOpen={showSideMenu} onClose={() => setShowSideMenu(false)} />
+
+      <Notifications
+        isOpen={showNotifications}
+        onClose={() => setShowNotifications(false)}
+      />
     </>
   );
 };

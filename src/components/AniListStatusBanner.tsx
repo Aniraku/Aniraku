@@ -35,22 +35,7 @@ export function AniListStatusBanner() {
     <div
       role='status'
       aria-live='polite'
-      style={{
-        position: 'relative',
-        // No elevated z-index on purpose: the fixed navbar (z 600) must
-        // keep painting over the banner as the page scrolls under it.
-        background: '#251717',
-        borderBottom: '1px solid rgba(248,113,113,0.48)',
-        color: '#fee2e2',
-        padding: '10px clamp(0.75rem, 2vw, 1.5rem)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 12,
-        flexWrap: 'wrap',
-        fontSize: 13,
-        lineHeight: 1.45,
-      }}
+      className='anilistOutageNotice'
     >
       <span>
         <strong>AniList is temporarily unavailable.</strong> Discovery, search,
@@ -61,17 +46,7 @@ export function AniListStatusBanner() {
         type='button'
         onClick={() => setDismissed(true)}
         aria-label='Dismiss AniList outage notice'
-        style={{
-          minHeight: 32,
-          padding: '0 11px',
-          border: '1px solid rgba(254,226,226,0.55)',
-          borderRadius: 6,
-          background: 'transparent',
-          color: '#fff',
-          fontWeight: 700,
-          fontSize: 12,
-          cursor: 'pointer',
-        }}
+        className='anilistOutageDismiss'
       >
         Dismiss
       </button>

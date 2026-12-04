@@ -7,7 +7,22 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default ({ mode }: ConfigEnv): UserConfigExport => {
   // Load environment variables and merge them with process.env
   // You can access Vite specific env variables here like VITE_NAME using process.env.VITE_NAME
-  process.env = { ...process.env, ...loadEnv(mode, process.cwd()) };
+  process.env = { ...process.env, ...loadEnv(mode, process.cwd(), '') };
+
+  const localPlaybackProxy = () => {
+    const target =
+      process.env.VITE_PLAYBACK_ORIGIN || 'http://127.0.0.1:8787';
+    return {
+      target,
+      changeOrigin: true,
+      configure(proxy: any) {
+        proxy.on('proxyReq', (proxyReq: any) => {
+          proxyReq.setHeader('origin', target);
+          proxyReq.setHeader('referer', `${target}/`);
+        });
+      },
+    };
+  };
 
   return defineConfig({
     plugins: [
@@ -88,30 +103,74 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
       outDir: 'dist', // Specify your desired output directory
       rollupOptions: {
         output: {
-          manualChunks: {
-            vendor: ['react', 'react-dom'], // Manually define chunk for React and ReactDOM
+          // Vite 8 / Rolldown: advancedChunks replaces the old
+          // manualChunks map. Keep React in its own long-lived chunk.
+          advancedChunks: {
+            groups: [
+              {
+                name: 'vendor',
+                test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              },
+            ],
           },
-        },
+        } as any,
       },
     },
 
     server: {
     // Same-origin API in dev: mirrors the production rewrite. The backend
-    // origin is a local secret (.env — gitignored), never a repo literal
-    // (see docs/backend-api-lockdown.md). Default targets a local
-    // `wrangler pages dev` backend on :8787. When the backend enforces the
-    // shared internal token, dev forwards it from the same .env so dev
-    // traffic keeps passing.
+    // origin is a local secret (.env — gitignored), never a repo literal.
+    // Prefer VITE_BACKEND_ORIGIN, then the backend-side BACKEND_ORIGIN, then
+    // a local `wrangler pages dev` on :8787. When the backend enforces the
+    // shared internal token, dev forwards it from the same .env.
     proxy: {
-      '/api/v1': {
-        target: process.env.VITE_BACKEND_ORIGIN || 'http://127.0.0.1:8787',
+      // Playback + server pools must stay on the SAME backend that minted
+      // the opaque k-links, or the media shield cannot decrypt them.
+      // The API guard compares Origin against the request Host, so the dev
+      // proxy must rewrite Host and Origin together (Vite 8 rewrites Host
+      // differently from Vite 5; a mismatch is a hard 403).
+      '/api/v1/proxy': localPlaybackProxy(),
+      '/api/v1/stream': localPlaybackProxy(),
+      '/api/v1/servers': localPlaybackProxy(),
+      // AniList metadata mirror: the host gates on the Aniraku Origin and a
+      // browser UA, neither of which a browser can set on a cross-origin
+      // request. Proxy same-origin and add them here.
+      '/api/v1/graphql': {
+        target: 'https://graphql.aniraku.tech',
         changeOrigin: true,
-        ...(process.env.BACKEND_INTERNAL_TOKEN
-          ? { headers: { 'x-aniraku-internal': process.env.BACKEND_INTERNAL_TOKEN } }
-          : {}),
+        configure(proxy) {
+          proxy.on('proxyReq', (proxyReq) => {
+            proxyReq.setHeader('origin', 'https://www.aniraku.tech');
+            proxyReq.setHeader('referer', 'https://www.aniraku.tech/');
+            proxyReq.setHeader('accept', 'application/json');
+            proxyReq.setHeader('accept-encoding', 'identity');
+            proxyReq.setHeader(
+              'user-agent',
+              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+            );
+          });
+        },
+      },
+      // Metadata JSON from the deployed API — its clean encoding is reliable.
+      '/api/v1': {
+        target: process.env.VITE_BACKEND_ORIGIN || 'https://www.aniraku.tech',
+        changeOrigin: true,
+        configure(proxy) {
+          proxy.on('proxyReq', (proxyReq) => {
+            proxyReq.setHeader('origin', 'https://www.aniraku.tech');
+            proxyReq.setHeader('referer', 'https://www.aniraku.tech/');
+            proxyReq.setHeader('accept-encoding', 'identity');
+            if (process.env.BACKEND_INTERNAL_TOKEN) {
+              proxyReq.setHeader(
+                'x-aniraku-internal',
+                process.env.BACKEND_INTERNAL_TOKEN,
+              );
+            }
+          });
+        },
       },
       '/health': {
-        target: process.env.VITE_BACKEND_ORIGIN || 'http://127.0.0.1:8787',
+        target: process.env.VITE_BACKEND_ORIGIN || 'https://www.aniraku.tech',
         changeOrigin: true,
       },
     },

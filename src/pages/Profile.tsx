@@ -7,13 +7,12 @@
 // Settings opens as a modal (?settings=1 plus <Settings />) from the gear;
 // the App /settings routes and GlobalShortcutsBridge depend on it.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import styled, { keyframes } from 'styled-components';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { IoClose, IoLogOutOutline } from 'react-icons/io5';
+import styled from 'styled-components';
+import { Link, useNavigate } from 'react-router-dom';
+import { IoLogOutOutline } from 'react-icons/io5';
 import { CgProfile } from 'react-icons/cg';
 import { FiSettings } from 'react-icons/fi';
 import { FaLock } from 'react-icons/fa';
-import { Settings } from './Settings';
 import { useSeo } from '../utils/seo';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
@@ -46,10 +45,9 @@ import {
   type ImportJobStatus,
   type SyncStatus,
 } from '../lib/sync';
-import { normalizeListStatus, LIST_STATUSES, LIST_STATUS_LABELS, type ListStatus } from '../lib/listStatus';
+import { normalizeListStatus, type ListStatus } from '../lib/listStatus';
 import ProviderIcon from '../components/ProviderIcon';
 import { showToast } from '../components/Toaster';
-import { infoPathFor } from '../utils/animePaths';
 
 // Same as the.vh helper (visually hidden heading)
 const VisuallyHidden = styled.h1`
@@ -70,194 +68,285 @@ const ProfileShell = styled.div`
   position: relative;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  gap: 1.5rem;
+  width: 100%;
+  text-align: left;
+`;
+
+// Editorial account header: kicker, large title, lede and floating actions.
+const ProfileHeader = styled.header`
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(2rem, 5vw, 4.5rem) 0 clamp(1.25rem, 3vw, 2rem);
+  border-bottom: 1px solid var(--line-soft);
+
+  @media (max-width: 560px) {
+    align-items: flex-start;
+  }
+`;
+
+const HeaderCopy = styled.div`
+  display: flex;
+  flex: 1 1 24rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.85rem;
+  min-width: 0;
+
+  .pageTitle {
+    max-width: 16ch;
+  }
+
+  .pageLede {
+    max-width: 52ch;
+  }
+`;
+
+const HeaderActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   align-items: center;
-  gap: 1rem;
-  width: 100%;
-  text-align: center;
-  border-radius: var(--global-border-radius);
 `;
 
-// Settings gear — kept from the banner's
-// (banner wrapper/image removed per delta 3; the gear still opens
-// /profile?settings=1 from both guest and authed states)
-const HeaderBar = styled.div`
-  display: flex;
-  justify-content: flex-end;
-  width: 100%;
-`;
-
-const BannerSettingsButton = styled.button`
-  display: flex;
+const SettingsPill = styled.button`
+  display: inline-flex;
+  gap: 0.45rem;
   align-items: center;
   justify-content: center;
-  padding: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.05rem;
   color: var(--global-text);
+  font-family: var(--app-font-family);
+  font-size: 0.82rem;
+  font-weight: 650;
   cursor: pointer;
-  background: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background: rgba(244, 241, 234, 0.06);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
 
   &:hover {
-    background-color: var(--global-button-hover-bg);
-    border: 1px solid var(--global-text);
+    background: rgba(244, 241, 234, 0.11);
+    border-color: rgba(244, 241, 234, 0.3);
   }
   &:active {
-    transform: scale(0.95);
+    transform: scale(0.97);
   }
 `;
 
 const TopContainer = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
   width: 100%;
   gap: 1rem;
 
-  @media (min-width: 1000px) {
-    flex-direction: row;
-    justify-content: space-between;
+  > * {
+    min-width: 0;
+  }
+
+  @media (max-width: 980px) {
+    grid-template-columns: 1fr;
   }
 `;
 
 const ProfileContainer = styled.div`
+  box-sizing: border-box;
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   width: 100%;
-  gap: 0.5rem;
-  padding: 1rem;
-  background-color: var(--global-div-tr);
-  border-radius: var(--global-border-radius);
-  text-align: center;
+  gap: 0.6rem;
+  padding: clamp(1.4rem, 2.5vw, 2rem);
+  background:
+    radial-gradient(
+      130% 130% at 100% 0%,
+      var(--primary-accent-dk-tr),
+      transparent 58%
+    ),
+    var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 1.1rem;
+  text-align: left;
   font-size: 0.9rem;
-  flex: 1;
 
-  img {
-    border-radius: 50%;
-    width: 7rem;
-    height: 7rem;
-    object-fit: cover;
-    border: 3px solid var(--primary-accent);
-    background-color: var(--global-div);
+`;
+
+const StatRow = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  width: 100%;
+  margin-top: 0.85rem;
+`;
+
+const StatCell = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem;
+  background: var(--global-div-tr);
+  border: 1px solid var(--line-soft);
+  border-radius: 0.75rem;
+
+  strong {
+    color: var(--global-text);
+    font-size: 1.15rem;
+    font-weight: 720;
+    letter-spacing: -0.035em;
+  }
+
+  span {
+    color: var(--global-text-muted);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
   }
 `;
 
 const Username = styled.h2`
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
+  color: var(--global-text);
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 760;
+  letter-spacing: -0.045em;
+  line-height: 1.05;
 `;
 
 const IdentityLine = styled.p`
   margin: 0;
-  font-size: 0.85rem;
-  color: var(--global-text-muted);
   overflow-wrap: anywhere;
+  color: var(--global-text-muted);
+  font-size: 0.85rem;
 `;
 
 const NameRow = styled.div`
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 8px;
   flex-wrap: wrap;
 `;
 
 const VerifiedBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  color: var(--primary-accent-contrast);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
   background: var(--primary-accent);
-  color: var(--global-primary-bg);
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-pill);
 `;
 
 const ActionsRow = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  align-items: stretch;
-  justify-content: center;
+  gap: 0.6rem;
+  align-items: center;
   width: 100%;
-  margin-top: 0.5rem;
+  margin-top: 0.75rem;
 `;
 
 const PreferencesContainer = styled.div`
-  max-width: 80rem;
-  margin: auto;
-  padding: 0.25rem;
+  width: 100%;
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding-bottom: 5rem;
 `;
 
 const Loginbutton = styled.div`
-  border-radius: var(--global-border-radius);
-  display: flex;
-  cursor: pointer;
-  padding: 0.6rem 0.9rem;
-  justify-content: center;
+  display: inline-flex;
+  gap: 0.4rem;
   align-items: center;
-  gap: 0.25rem;
-  background-color: var(--global-div);
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1.15rem;
   color: var(--global-text);
-  border: 1px solid var(--global-border-color);
-  transition: 0.1s ease-in-out;
-  width: 10rem; // Fixed width
-  margin: 0 auto; // Center horizontally
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+  background: rgba(244, 241, 234, 0.06);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+  width: auto;
+
   &:hover,
-  &:active,
-  &:focus {
-    color: var(--primary-accent);
-    background-color: var(--primary-accent-bg);
-    transform: scale(1.025);
+  &:focus-visible {
+    color: var(--global-text);
+    background-color: rgba(244, 241, 234, 0.11);
+    border-color: rgba(244, 241, 234, 0.3);
   }
   &:active {
-    transform: scale(0.975);
+    transform: scale(0.97);
   }
 
   .svg-wrapper {
-    margin-bottom: -0.2rem;
-    margin-left: 0.5rem;
-    font-size: 1.25rem;
+    display: inline-flex;
+    margin: 0;
+    font-size: 1.05rem;
   }
 `;
 
 // Aniraku Profile edit card / list sections
 const EditCard = styled.section`
+  box-sizing: border-box;
   width: 100%;
-  padding: 24px;
-  background: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  padding: clamp(1.35rem, 2.5vw, 2rem);
   text-align: left;
+  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 1.1rem;
 
   h3 {
-    font-size: 16px;
-    margin: 0 0 16px;
+    margin: 0 0 1.15rem;
     color: var(--global-text);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 
   @media (max-width: 768px) {
-    padding: 16px;
+    padding: 1.1rem;
   }
 `;
 
 const ListSection = styled.section`
+  box-sizing: border-box;
   width: 100%;
-  margin-top: 1.5rem;
-  padding: 24px;
-  background: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  margin-top: 0.25rem;
+  padding: clamp(1.35rem, 2.5vw, 2rem);
   text-align: left;
+  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 1.1rem;
 
   h3 {
-    font-size: 16px;
-    margin: 0 0 16px;
+    margin: 0 0 1rem;
     color: var(--global-text);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: -0.025em;
   }
 
   @media (max-width: 768px) {
-    padding: 16px;
+    padding: 1.1rem;
   }
 `;
 
@@ -266,11 +355,16 @@ const ListSection = styled.section`
 // / Library; History + Badges stay out of scope — history has its own page),
 // restyled onto our CSS vars.
 const TabBar = styled.nav`
+  box-sizing: border-box;
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.4rem;
   width: 100%;
+  padding: 0.35rem;
   overflow-x: auto;
+  background: var(--global-div-tr);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -280,29 +374,32 @@ const TabBar = styled.nav`
 
 const TabButton = styled.button`
   flex: 0 0 auto;
-  min-height: 2.4rem;
-  padding: 0.45rem 1.1rem;
-  background: var(--global-div);
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
+  min-height: 2.75rem;
+  padding: 0.45rem 1.15rem;
   color: var(--global-text-muted);
   font-family: var(--app-font-family);
-  font-size: 0.9rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 650;
   white-space: nowrap;
   cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
   transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
 
   &:hover,
   &:focus-visible {
     color: var(--global-text);
+    background: rgba(244, 241, 234, 0.06);
   }
 
   &[data-active='true'] {
-    color: var(--primary-accent-contrast);
+    color: #0b0d0b;
     background: var(--global-text);
+    border-color: var(--global-text);
   }
 `;
 
@@ -347,17 +444,22 @@ const AvatarTile = styled.button<{ $selected: boolean }>`
 const LibraryRow = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 16px;
-  margin-bottom: 12px;
+  gap: 0.25rem;
+  padding: 1rem 1.1rem;
+  margin-bottom: 0.65rem;
   background: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 0.9rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 `;
 
 const LibraryRowHead = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.8rem;
   flex-wrap: wrap;
 `;
 
@@ -366,11 +468,13 @@ const ProviderGlyphBox = styled.div<{ $connected: boolean }>`
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
+  width: 2.6rem;
+  height: 2.6rem;
   background: ${(p) =>
-    p.$connected ? 'var(--primary-accent)' : 'var(--global-border-color)'};
+    p.$connected ? 'var(--primary-accent)' : 'var(--global-secondary-bg)'};
+  border: 1px solid
+    ${(p) => (p.$connected ? 'transparent' : 'var(--line-soft)')};
+  border-radius: 0.7rem;
 `;
 
 const ProviderInfo = styled.div`
@@ -381,54 +485,76 @@ const ProviderInfo = styled.div`
 const ProviderHead = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   flex-wrap: wrap;
 `;
 
 const ProviderName = styled.span`
-  font-size: 15px;
-  font-weight: 600;
   color: var(--global-text);
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
 `;
 
 const ProviderBadge = styled.span<{ $connected: boolean }>`
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  background: ${(p) =>
-    p.$connected ? 'rgba(34,197,94,0.15)' : 'rgba(148,163,184,0.12)'};
-  color: ${(p) => (p.$connected ? '#34d399' : 'var(--global-text-muted)')};
+  padding: 0.15rem 0.55rem;
+  color: ${(p) =>
+    p.$connected ? 'var(--ongoing)' : 'var(--global-text-muted)'};
+  font-size: 0.64rem;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--global-secondary-bg);
+  border: 1px solid
+    ${(p) => (p.$connected ? 'var(--ongoing)' : 'var(--line-soft)')};
+  border-radius: var(--radius-pill);
 `;
 
 const ProviderMeta = styled.div`
-  margin-top: 3px;
-  font-size: 12px;
+  margin-top: 0.2rem;
   color: var(--global-text-muted);
+  font-size: 0.74rem;
 `;
 
 const BtnRow = styled.div`
   display: flex;
-  gap: 8px;
+  gap: 0.45rem;
   flex-wrap: wrap;
 `;
 
 const SmallBtn = styled.button<{ $primary: boolean }>`
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: 1px solid
-    ${(p) => (p.$primary ? 'transparent' : 'var(--global-border-color)')};
-  background: ${(p) =>
-    p.$primary ? 'var(--primary-accent)' : 'var(--global-div)'};
-  color: ${(p) =>
-    p.$primary ? 'var(--global-primary-bg)' : 'var(--global-text)'};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  color: ${(p) => (p.$primary ? '#0b0d0b' : 'var(--global-text)')};
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 0.78rem;
+  font-weight: 650;
   cursor: pointer;
+  background: ${(p) =>
+    p.$primary ? 'var(--global-text)' : 'rgba(244, 241, 234, 0.06)'};
+  border: 1px solid
+    ${(p) => (p.$primary ? 'transparent' : 'var(--line-strong)')};
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+
+  &:hover:not(:disabled) {
+    background: ${(p) =>
+      p.$primary ? '#fffdf8' : 'rgba(244, 241, 234, 0.11)'};
+    border-color: ${(p) =>
+      p.$primary ? 'transparent' : 'rgba(244, 241, 234, 0.3)'};
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
 
   &:disabled {
-    opacity: 0.7;
+    opacity: 0.6;
     cursor: wait;
   }
 `;
@@ -437,43 +563,56 @@ const GhostLink = styled(Link)`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 16px;
-  border-radius: 8px;
-  border: 1px solid var(--global-border-color);
-  background: var(--global-div);
-  color: var(--global-text-muted);
-  font-size: 13px;
-  font-weight: 600;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  color: var(--global-text-muted-strong);
+  font-size: 0.78rem;
+  font-weight: 650;
   text-decoration: none;
+  background: rgba(244, 241, 234, 0.06);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+
+  &:hover {
+    color: var(--global-text);
+    background: rgba(244, 241, 234, 0.11);
+  }
 `;
 
 // Result box — Aniraku.
 const ResultBox = styled.div<{ $tone: 'ok' | 'error' }>`
-  margin-top: 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
+  margin-top: 0.65rem;
+  padding: 0.55rem 0.8rem;
+  color: ${(p) =>
+    p.$tone === 'error'
+      ? 'var(--cancelled-indicator-color)'
+      : 'var(--ongoing)'};
+  font-size: 0.78rem;
+  line-height: 1.5;
+  background: var(--global-secondary-bg);
   border: 1px solid
     ${(p) =>
-      p.$tone === 'error' ? 'rgba(239,68,68,0.3)' : 'rgba(34,197,94,0.25)'};
-  background: ${(p) =>
-    p.$tone === 'error' ? 'rgba(239,68,68,0.1)' : 'rgba(34,197,94,0.08)'};
-  color: ${(p) => (p.$tone === 'error' ? '#fca5a5' : '#86efac')};
-  font-size: 13px;
-  line-height: 1.5;
+      p.$tone === 'error'
+        ? 'var(--cancelled-indicator-color)'
+        : 'var(--ongoing)'};
+  border-radius: 0.7rem;
 `;
 
 // Export confirm — Aniraku.
 const ConfirmBox = styled.div`
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 8px;
-  background: rgba(234, 179, 8, 0.08);
-  border: 1px solid rgba(234, 179, 8, 0.3);
-  font-size: 13px;
+  margin-top: 0.65rem;
+  padding: 0.8rem 0.9rem;
+  font-size: 0.78rem;
   line-height: 1.5;
+  background: var(--global-secondary-bg);
+  border: 1px solid var(--not-yet-aired-indicator-color);
+  border-radius: 0.7rem;
 
   p {
-    margin: 0 0 10px;
+    margin: 0 0 0.65rem;
     color: var(--global-text);
   }
 `;
@@ -482,193 +621,160 @@ const ConfirmBox = styled.div`
 const AccountNeededRow = styled.div`
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 0.75rem;
   flex-wrap: wrap;
   justify-content: space-between;
-  padding: 14px 16px;
-  margin-top: 8px;
+  padding: 0.9rem 1rem;
+  margin-top: 0.5rem;
   background: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 0.8rem;
 
   h4 {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin: 0 0 4px;
-    font-size: 14px;
+    gap: 0.5rem;
+    margin: 0 0 0.25rem;
     color: var(--global-text);
+    font-size: 0.85rem;
   }
 
   p {
     margin: 0;
-    font-size: 13px;
     color: var(--global-text-muted);
+    font-size: 0.78rem;
   }
 `;
 
 const SaveMessage = styled.div<{ $tone: 'ok' | 'error' }>`
-  background: ${p => (p.$tone === 'ok' ? 'rgba(34,197,94,0.1)' : 'rgba(229,9,20,0.1)')};
-  border: 1px solid ${p => (p.$tone === 'ok' ? 'rgba(34,197,94,0.35)' : 'rgba(229,9,20,0.35)')};
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 16px;
-  color: ${p => (p.$tone === 'ok' ? '#4ade80' : '#f87171')};
-  font-size: 13px;
+  padding: 0.65rem 0.9rem;
+  color: ${(p) =>
+    p.$tone === 'ok' ? 'var(--ongoing)' : 'var(--cancelled-indicator-color)'};
+  font-size: 0.82rem;
   line-height: 1.55;
+  background: var(--global-div-tr);
+  border: 1px solid
+    ${(p) =>
+      p.$tone === 'ok'
+        ? 'var(--ongoing)'
+        : 'var(--cancelled-indicator-color)'};
+  border-radius: 0.7rem;
 `;
 
 const PrimaryBtn = styled.button`
-  padding: 10px 24px;
-  background: var(--primary-accent);
-  color: var(--global-primary-bg);
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.85rem;
+  padding: 0 1.4rem;
+  color: #0b0d0b;
+  font-family: var(--app-font-family);
+  font-size: 0.86rem;
+  font-weight: 700;
   cursor: pointer;
+  background: var(--global-text);
+  border: 0;
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
+
+  &:hover:not(:disabled) {
+    background: #fffdf8;
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.97);
+  }
 
   &:disabled {
-    opacity: 0.7;
+    opacity: 0.65;
     cursor: wait;
   }
 `;
 
 const EmptyState = styled.div`
-  text-align: center;
-  padding: 40px;
-  color: var(--global-text-muted);
-
-  a {
-    color: var(--primary-accent);
-    font-size: 14px;
-    margin-top: 8px;
-    display: inline-block;
-  }
-`;
-
-const BookmarkGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-  gap: 16px;
-
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 10px;
-  }
-`;
-
-const BookmarkCard = styled(Link)`
-  position: relative;
-  overflow: hidden;
-  background: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: 8px;
-  color: var(--global-text);
-  text-decoration: none;
-
-  &:hover {
-    border-color: var(--primary-accent);
-  }
-
-  img {
-    width: 100%;
-    height: 200px;
-    object-fit: cover;
-    display: block;
-  }
-
-  p {
-    padding: 10px;
-    margin: 0;
-    font-size: 13px;
-    font-weight: 600;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-`;
-
-// List-status filter chips + card badge (hidden bookmark mechanism,
-// surfaced read-only — status changes come from watch events/import).
-const StatusChipRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 4px 0 14px;
-`;
-
-const StatusChip = styled.button<{ $active?: boolean }>`
-  padding: 6px 14px;
-  font-size: 13px;
-  font-weight: 600;
-  font-family: var(--app-font-family);
-  color: ${({ $active }) =>
-    $active ? 'var(--primary-accent-contrast)' : 'var(--global-text-muted)'};
-  cursor: pointer;
-  background: ${({ $active }) =>
-    $active ? 'var(--global-text)' : 'var(--global-div)'};
-  border: 1px solid
-    ${({ $active }) =>
-      $active ? 'var(--global-text)' : 'var(--global-border-color)'};
-  border-radius: 999px;
-`;
-
-const BookmarkStatusBadge = styled.span`
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  padding: 3px 8px;
-  font-size: 10px;
-  font-weight: 700;
-  color: #fff;
-  background: rgb(0 0 0 / 62%);
-  border-radius: 999px;
-`;
-
-const GuestPrompt = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75rem;
-  width: min(34rem, 100%);
-  margin: 0 auto;
-  padding: 3rem 2rem;
+  gap: 0.9rem;
+  padding: clamp(2rem, 6vw, 3.5rem) 1rem;
+  color: var(--global-text-muted);
   text-align: center;
-  background: var(--global-card-bg);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--radius-lg);
-  color: var(--global-text);
-
-  h2 {
-    margin: 0.75rem 0 0;
-    font-size: 1.5rem;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-  }
+  background: var(--global-div-tr);
+  border: 1px solid var(--line-soft);
+  border-radius: 1rem;
 
   p {
     margin: 0;
-    max-width: 30ch;
-    font-size: 0.9rem;
-    line-height: 1.55;
+    line-height: 1.6;
+  }
+
+  .emptyActions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+`;
+
+const GuestPrompt = styled.div`
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  width: min(38rem, 100%);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 7vw, 5rem) 1.5rem;
+  color: var(--global-text);
+  text-align: center;
+  background:
+    radial-gradient(
+      120% 130% at 50% 0%,
+      var(--primary-accent-dk-tr),
+      transparent 60%
+    ),
+    var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 1.25rem;
+
+  > svg {
+    color: var(--primary-accent);
+  }
+
+  h2 {
+    margin: 0.5rem 0 0;
+    font-size: clamp(1.5rem, 4vw, 2.1rem);
+    font-weight: 760;
+    letter-spacing: -0.04em;
+  }
+
+  p {
+    max-width: 36ch;
+    margin: 0;
     color: var(--global-text-muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
   }
 
   a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 2.75rem;
+    min-height: 2.85rem;
     margin-top: 0.9rem;
     padding: 0 1.75rem;
-    color: var(--primary-accent-contrast);
-    background: var(--global-text);
-    border-radius: var(--radius-sm);
+    color: #0b0d0b;
+    font-size: 0.88rem;
     font-weight: 700;
-    font-size: 0.95rem;
     text-decoration: none;
-    transition: transform 0.15s ease;
+    background: var(--global-text);
+    border-radius: var(--radius-pill);
+    transition: transform 160ms ease, background-color 160ms ease;
+  }
+
+  a:hover {
+    background: #fffdf8;
   }
 
   a:active {
@@ -713,128 +819,6 @@ const LoadingDots = styled.div`
   }
 `;
 
-const popIn = keyframes`
-  from {
-    opacity: 0;
-    transform: translateY(0.75rem) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-`;
-
-const Overlay = styled.div`
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: var(--z-index-modal);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  background-color: rgba(0, 0, 0, 0.6);
-  animation: fadeIn 0.4s ease-in-out;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-`;
-
-const ModalPanel = styled.div`
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  /* border-box: the 1px border must sit INSIDE min(64rem, 100vw - 2rem),
-     not push the panel past the overlay's fit. */
-  box-sizing: border-box;
-  width: min(64rem, calc(100vw - 2rem));
-  height: min(44rem, calc(100vh - 2rem));
-  height: min(44rem, calc(100dvh - 2rem)); /* mobile pass: no URL-bar jump */
-  overflow: hidden;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  animation: ${popIn} 0.4s ease-out;
-
-  @media (max-width: 640px) {
-    width: calc(100% - 1rem);
-    height: calc(100% - 1rem);
-    margin: 0.5rem;
-  }
-`;
-
-const ModalCloseButton = styled.button`
-  position: absolute;
-  top: 0.75rem;
-  right: 0.75rem;
-  z-index: var(--z-index-above);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  color: var(--global-text);
-  cursor: pointer;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  outline: none;
-
-  &:hover {
-    color: var(--primary-accent);
-    background-color: var(--primary-accent-tr);
-    border-color: var(--primary-accent);
-  }
-  &:active {
-    transform: scale(0.95);
-  }
-`;
-
-const ModalBody = styled.div`
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  padding: 2.75rem 1.25rem 1.25rem;
-  overflow-y: auto;
-  background-color: var(--global-primary-bg);
-`;
-
-const labelStyle: React.CSSProperties = {
-  display: 'block',
-  color: 'var(--global-text-muted-strong)',
-  fontSize: 13,
-  marginBottom: 6,
-};
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  maxWidth: 420,
-  padding: '10px 14px',
-  background: 'var(--global-secondary-bg)',
-  border: '1px solid var(--global-border-color)',
-  borderRadius: 8,
-  color: 'var(--global-text)',
-  fontSize: 14,
-  outline: 'none',
-  marginBottom: 16,
-  boxSizing: 'border-box',
-  fontFamily: 'inherit',
-};
-
 // Library tab intro paragraph.
 const libraryDescStyle: React.CSSProperties = {
   color: 'var(--global-text-muted)',
@@ -868,7 +852,6 @@ type ProfileTab = 'profile' | 'avatars' | 'bookmarks' | 'library';
 const TABS: Array<{ id: ProfileTab; label: string; authedOnly?: boolean }> = [
   { id: 'profile', label: 'Profile' },
   { id: 'avatars', label: 'Avatars', authedOnly: true },
-  { id: 'bookmarks', label: 'Bookmarks', authedOnly: true },
   { id: 'library', label: 'Library' },
 ];
 
@@ -878,7 +861,6 @@ export const Profile: React.FC = () => {
   // stays free of per-account duplicates.
   useSeo({ title: 'Profile — Aniraku', noindex: true });
   const navigate = useNavigate();
-  const location = useLocation();
   const auth = useAuth();
   const user = auth?.user ?? null;
   const profile = auth?.profile ?? null;
@@ -893,9 +875,6 @@ export const Profile: React.FC = () => {
   const [message, setMessage] = useState('');
   const [messageTone, setMessageTone] = useState<'ok' | 'error'>('ok');
   const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>([]);
-  // Hidden-mechanism statuses, surfaced as filter chips (null = pre-status
-  // rows, shown under All and counted as Watching).
-  const [bookmarkFilter, setBookmarkFilter] = useState<ListStatus | 'ALL'>('ALL');
   const [avatars, setAvatars] = useState<Avatar[]>(AVATAR_LIST);
 
   // Section tabs + Library
@@ -1262,41 +1241,48 @@ export const Profile: React.FC = () => {
     navigate('/');
   };
 
-  // Settings-as-modal: /profile?settings=1 opens the overlay
-  const settingsOpen =
-    new URLSearchParams(location.search).get('settings') === '1';
-
-  const openSettings = () => navigate('/profile?settings=1');
-  const closeSettings = () => navigate('/profile', { replace: true });
-
-  useEffect(() => {
-    if (!settingsOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') closeSettings();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [settingsOpen, navigate]);
+  const openSettings = () => navigate('/settings');
 
   const avatarSrc =
     avatarUrl(profile?.avatar_url) ||
     defaultAvatar((resolvedUsername || 'u').charCodeAt(0)).url ||
     undefined;
 
+  const memberSince = user?.created_at
+    ? new Date(user.created_at).toLocaleDateString(undefined, {
+        month: 'short',
+        year: 'numeric',
+      })
+    : null;
+
   return (
     <PreferencesContainer>
       <VisuallyHidden>Profile</VisuallyHidden>
       <ProfileShell>
-        <HeaderBar>
-          <BannerSettingsButton
-            type='button'
-            onClick={openSettings}
-            aria-label='Settings'
-          >
-            <FiSettings size={18} />
-          </BannerSettingsButton>
-        </HeaderBar>
+        <ProfileHeader>
+          <HeaderCopy>
+            <p className='pageKicker'>Account</p>
+            <h2 className='pageTitle'>Your profile</h2>
+            <p className='pageLede'>
+              {guest
+                ? 'Sign in to keep your list, watch history and ratings in sync on every device. Your shelves stay yours.'
+                : 'Your identity, avatars and connected services. Saved titles live on their own shelf in My List.'}
+            </p>
+          </HeaderCopy>
+          <HeaderActions>
+            <Link to='/lists' className='ghostButton'>
+              My List
+            </Link>
+            <SettingsPill
+              type='button'
+              onClick={openSettings}
+              aria-label='Open settings'
+            >
+              <FiSettings size={16} aria-hidden='true' />
+              Settings
+            </SettingsPill>
+          </HeaderActions>
+        </ProfileHeader>
 
         {/* Section tabs (Aniraku Profile.jsx:353-371). Guests only get
             Profile + Library — Library renders the account-needed row. */}
@@ -1342,16 +1328,33 @@ export const Profile: React.FC = () => {
         ) : (
           <TopContainer>
             <ProfileContainer>
-              <img src={avatarSrc} alt={`${resolvedDisplayName}'s avatar`} />
-              <NameRow>
-                <Username>{resolvedDisplayName}</Username>
-                {user.email_confirmed_at && (
-                  <VerifiedBadge>VERIFIED</VerifiedBadge>
-                )}
-              </NameRow>
-              <IdentityLine>@{resolvedUsername}</IdentityLine>
-              <IdentityLine>{user.email}</IdentityLine>
+              <div className='profileIdentity'>
+                <img src={avatarSrc} alt={`${resolvedDisplayName}'s avatar`} />
+                <div className='profileIdentityCopy'>
+                  <NameRow>
+                    <Username>{resolvedDisplayName}</Username>
+                    {user.email_confirmed_at && (
+                      <VerifiedBadge>Verified</VerifiedBadge>
+                    )}
+                  </NameRow>
+                  <IdentityLine>@{resolvedUsername}</IdentityLine>
+                  <IdentityLine>{user.email}</IdentityLine>
+                </div>
+              </div>
+              <StatRow>
+                <StatCell>
+                  <strong>{bookmarks.length}</strong>
+                  <span>Saved titles</span>
+                </StatCell>
+                <StatCell>
+                  <strong>{memberSince ?? '—'}</strong>
+                  <span>Member since</span>
+                </StatCell>
+              </StatRow>
               <ActionsRow>
+                <Link to='/lists' className='primaryButton profileActionPrimary'>
+                  Open My List
+                </Link>
                 <Loginbutton onClick={handleSignOut} role='button'>
                   Sign Out
                   <span className='svg-wrapper'>
@@ -1362,95 +1365,58 @@ export const Profile: React.FC = () => {
             </ProfileContainer>
 
             <EditCard>
-              <h3>Edit Profile</h3>
-              <label style={labelStyle}>Avatar</label>
-              <p style={{ ...labelStyle, marginTop: 0 }}>
-                Choose an avatar — community presets from the Aniraku avatar
-                library.
+              <h3>Edit profile</h3>
+              <p className='profileFormHint'>
+                This is how your name and bio appear across Aniraku.
               </p>
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(auto-fill, minmax(72px, 1fr))',
-                  gap: 12,
-                  maxHeight: 200,
-                  overflowY: 'auto',
-                  marginBottom: 16,
-                  padding: 2,
-                }}
-              >
-                {avatars.map((av) => {
-                  const selected =
-                    profile?.avatar_url === av.url ||
-                    Boolean(profile?.avatar_url?.endsWith(av.name));
-                  return (
-                    <button
-                      key={av.name}
-                      type='button'
-                      onClick={() => selectAvatar(av)}
-                      aria-label={`Use avatar ${av.name}`}
-                      style={{
-                        padding: 0,
-                        overflow: 'hidden',
-                        aspectRatio: '1 / 1',
-                        cursor: 'pointer',
-                        background: 'var(--global-secondary-bg)',
-                        border: selected
-                          ? '2px solid var(--primary-accent)'
-                          : '1px solid var(--global-border-color)',
-                        borderRadius: 8,
-                      }}
-                    >
-                      <img
-                        src={av.url ?? undefined}
-                        alt=''
-                        onError={(e) => {
-                          const fallback = defaultAvatar(av.id).url;
-                          if (fallback) e.currentTarget.src = fallback;
-                        }}
-                        style={{
-                          width: '100%',
-                          height: '100%',
-                          objectFit: 'cover',
-                          display: 'block',
-                        }}
-                      />
-                    </button>
-                  );
-                })}
+              <div className='profileAvatarRow'>
+                <img src={avatarSrc} alt='' />
+                <div className='profileAvatarCopy'>
+                  <strong>Avatar</strong>
+                  <span>Choose a preset from the avatar library.</span>
+                </div>
+                <button
+                  type='button'
+                  className='ghostButton'
+                  onClick={() => setActiveTab('avatars')}
+                >
+                  Change avatar
+                </button>
               </div>
-              <label style={labelStyle} htmlFor='profile-username'>
-                Username
-              </label>
-              <input
-                id='profile-username'
-                type='text'
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                style={inputStyle}
-                maxLength={20}
-              />
-              <label style={labelStyle} htmlFor='profile-display-name'>
-                Display name
-              </label>
-              <input
-                id='profile-display-name'
-                type='text'
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                style={inputStyle}
-              />
-              <label style={labelStyle} htmlFor='profile-bio'>
-                Bio
-              </label>
-              <textarea
-                id='profile-bio'
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                rows={3}
-                style={{ ...inputStyle, resize: 'vertical' }}
-              />
-              <div style={{ display: 'flex', gap: 10, marginTop: 8 }}>
+              <div className='profileFormGrid'>
+                <label className='profileField' htmlFor='profile-username'>
+                  <span>Username</span>
+                  <input
+                    id='profile-username'
+                    type='text'
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    maxLength={20}
+                  />
+                </label>
+                <label className='profileField' htmlFor='profile-display-name'>
+                  <span>Display name</span>
+                  <input
+                    id='profile-display-name'
+                    type='text'
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                  />
+                </label>
+                <label
+                  className='profileField profileField--wide'
+                  htmlFor='profile-bio'
+                >
+                  <span>Bio</span>
+                  <textarea
+                    id='profile-bio'
+                    value={bio}
+                    onChange={(e) => setBio(e.target.value)}
+                    rows={3}
+                  />
+                </label>
+              </div>
+              <div className='profileFormActions'>
                 <PrimaryBtn onClick={handleSave} disabled={saving}>
                   {saving ? 'Saving…' : 'Save Changes'}
                 </PrimaryBtn>
@@ -1458,69 +1424,6 @@ export const Profile: React.FC = () => {
             </EditCard>
           </TopContainer>
         ))}
-
-        {activeTab === 'bookmarks' && !guest && (
-          <ListSection>
-            <h3>Bookmarks</h3>
-            {bookmarks.length === 0 ? (
-              <EmptyState>
-                <p>No bookmarks yet</p>
-                <Link to='/'>Browse Anime</Link>
-              </EmptyState>
-            ) : (
-              <>
-                <StatusChipRow role='group' aria-label='Filter bookmarks by list status'>
-                  {(['ALL', ...LIST_STATUSES] as const).map((status) => {
-                    const count =
-                      status === 'ALL'
-                        ? bookmarks.length
-                        : bookmarks.filter(
-                            (b) => (b.status ?? 'CURRENT') === status,
-                          ).length;
-                    if (status !== 'ALL' && count === 0) return null;
-                    return (
-                      <StatusChip
-                        key={status}
-                        type='button'
-                        $active={bookmarkFilter === status}
-                        onClick={() => setBookmarkFilter(status)}
-                        aria-pressed={bookmarkFilter === status}
-                      >
-                        {status === 'ALL' ? 'All' : LIST_STATUS_LABELS[status]} · {count}
-                      </StatusChip>
-                    );
-                  })}
-                </StatusChipRow>
-                <BookmarkGrid>
-                  {bookmarks
-                    .filter(
-                      (b) =>
-                        bookmarkFilter === 'ALL' ||
-                        (b.status ?? 'CURRENT') === bookmarkFilter,
-                    )
-                    .map((b) => {
-                      const bookmarkTitle = b.title || `Anime ${b.id ?? ''}`.trim();
-                      return (
-                        <BookmarkCard
-                          key={String(b.id)}
-                          to={infoPathFor({
-                            id: b.id,
-                            title: { romaji: b.title || undefined },
-                          })}
-                        >
-                          {b.image && <img src={b.image} alt={bookmarkTitle} />}
-                          <BookmarkStatusBadge>
-                            {LIST_STATUS_LABELS[(b.status ?? 'CURRENT') as ListStatus]}
-                          </BookmarkStatusBadge>
-                          <p>{bookmarkTitle}</p>
-                        </BookmarkCard>
-                      );
-                    })}
-                </BookmarkGrid>
-              </>
-            )}
-          </ListSection>
-        )}
 
         {/* Avatars tab (Aniraku Profile.jsx:396-429) — the bucket list is
             live (15s poll + storage realtime while the tab is open); select
@@ -1556,6 +1459,8 @@ export const Profile: React.FC = () => {
                       <img
                         src={av.url ?? undefined}
                         alt=''
+                        loading='lazy'
+                        decoding='async'
                         onError={(e) => {
                           const fallback = defaultAvatar(av.id).url;
                           if (fallback) e.currentTarget.src = fallback;
@@ -1744,27 +1649,6 @@ export const Profile: React.FC = () => {
             </ListSection>
           ))}
       </ProfileShell>
-      {settingsOpen && (
-        <Overlay
-          role='dialog'
-          aria-modal='true'
-          aria-label='Settings'
-          onClick={closeSettings}
-        >
-          <ModalPanel onClick={(event) => event.stopPropagation()}>
-            <ModalCloseButton
-              type='button'
-              aria-label='Close settings'
-              onClick={closeSettings}
-            >
-              <IoClose size={18} />
-            </ModalCloseButton>
-            <ModalBody>
-              <Settings />
-            </ModalBody>
-          </ModalPanel>
-        </Overlay>
-      )}
     </PreferencesContainer>
   );
 };

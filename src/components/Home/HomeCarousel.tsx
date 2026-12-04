@@ -1,10 +1,8 @@
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { Link } from 'react-router-dom';
-import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 import { MdInfoOutline } from 'react-icons/md';
-import { FaRegCirclePlay, FaRegClock, FaStar } from 'react-icons/fa6';
-import { TbCards } from 'react-icons/tb';
+import { FaRegCalendar, FaRegCirclePlay, FaStar } from 'react-icons/fa6';
 import { Swiper, SwiperSlide, useSwiperSlide } from 'swiper/react';
 import type { Swiper as SwiperClass } from 'swiper';
 import { Autoplay, EffectFade, Keyboard } from 'swiper/modules';
@@ -26,8 +24,9 @@ import { infoPathFor, watchPathFor } from '../../utils/animePaths';
 const Wrapper = styled.div`
   position: relative;
   width: 100vw;
+  margin-top: calc(-1 * var(--shell-top));
   margin-left: calc(50% - 50vw);
-  height: min(92svh, 62rem);
+  height: min(84svh, 56rem);
   min-height: 32rem;
   overflow: hidden;
   user-select: none;
@@ -114,7 +113,7 @@ const DarkOverlay = styled.div`
 /* Shared cinematic side inset for the hero content column and CTAs. */
 const ContentDetails = styled.div`
   position: absolute;
-  bottom: 7rem;
+  bottom: clamp(9.5rem, 16vh, 12.5rem);
   left: clamp(1.5rem, 4vw, 3.5rem);
   z-index: var(--z-index-sticky, 4);
   display: flex;
@@ -128,14 +127,12 @@ const ContentDetails = styled.div`
     opacity 0.4s ease-in-out;
 
   @media (max-width: 1000px) {
-    bottom: 5.5rem;
+    bottom: 9rem;
     max-width: min(34rem, 88%);
   }
   @media (max-width: 500px) {
     right: 1.25rem;
-    /* mobile pass: the hero CTAs grow to 44px (ActionButton ≤500 block), so
-       lift the details block to keep the 12px gap above them */
-    bottom: 6rem;
+    bottom: 8rem;
     max-width: 100%;
     max-height: 18rem;
     padding: 0;
@@ -166,10 +163,10 @@ const InfoItem = styled.span`
 `;
 
 const TitleText = styled.div`
-  font-size: clamp(2.1rem, 5vw, 4.2rem);
+  font-size: clamp(2.6rem, 6.4vw, 5.4rem);
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  letter-spacing: -0.055em;
+  line-height: 0.92;
   color: var(--home-carousel-title-color, var(--global-text));
   text-align: left;
   text-shadow: 0 4px 40px rgb(0 0 0 / 55%);
@@ -181,15 +178,15 @@ const TitleText = styled.div`
 const TitleImage = styled.img`
   display: block;
   align-self: flex-start;
-  max-height: clamp(3.5rem, 9vw, 7.5rem);
-  max-width: min(32rem, 100%);
+  max-height: clamp(4.5rem, 11vw, 9rem);
+  max-width: min(36rem, 100%);
   object-fit: contain;
   object-position: left center;
   filter: drop-shadow(0 2px 16px rgba(0, 0, 0, 0.6));
   animation: fadeIn 0.4s ease-in-out;
 
   @media (max-width: 500px) {
-    max-height: 3rem;
+    max-height: 3.5rem;
   }
 `;
 
@@ -197,9 +194,10 @@ const DescriptionText = styled.p`
   display: -webkit-box;
   margin: 0;
   overflow: hidden;
-  font-size: clamp(0.85rem, 1.4vw, 0.95rem);
-  line-height: 1.45;
-  color: var(--global-text-muted-strong);
+  max-width: 46ch;
+  font-size: clamp(0.9rem, 1.35vw, 0.98rem);
+  line-height: 1.55;
+  color: var(--ink-soft);
   text-align: left;
   text-overflow: ellipsis;
   white-space: normal;
@@ -207,7 +205,7 @@ const DescriptionText = styled.p`
   -webkit-box-orient: vertical;
   line-clamp: 3;
   -webkit-line-clamp: 3;
-  text-shadow: 0 1px 12px rgb(0 0 0 / 55%);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 65%);
 
   @media (max-width: 1000px) {
     line-clamp: 2;
@@ -220,16 +218,17 @@ const DescriptionText = styled.p`
 
 const ActionButtons = styled.div`
   position: absolute;
-  bottom: 1.25rem;
+  bottom: clamp(4.8rem, 9vh, 6.4rem);
   left: clamp(1.5rem, 4vw, 3.5rem);
   z-index: var(--z-index-sticky, 4);
   display: flex;
-  gap: 0.75rem;
+  gap: 0.65rem;
   align-items: center;
   pointer-events: none;
 
   @media (max-width: 500px) {
     right: 1.25rem;
+    bottom: 2.5rem;
     gap: 0.5rem;
   }
 `;
@@ -241,9 +240,9 @@ const ActionButton = styled(Link)`
   gap: 0.5rem;
   align-items: center;
   justify-content: center;
-  height: 3.25rem;
-  padding: 0 1.7rem;
-  font-size: 1rem;
+  height: 3rem;
+  padding: 0 1.45rem;
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--global-text);
   text-align: center;
@@ -251,9 +250,9 @@ const ActionButton = styled(Link)`
   letter-spacing: 0.01em;
   pointer-events: auto;
   cursor: pointer;
-  background: color-mix(in srgb, var(--global-div) 72%, transparent);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--radius-sm);
+  background: rgba(244, 241, 234, 0.1);
+  border: 1px solid rgba(244, 241, 234, 0.18);
+  border-radius: var(--radius-pill);
   transition: transform 0.2s ease-in-out;
 
   &:active {
@@ -294,40 +293,10 @@ const ActionButton = styled(Link)`
   }
 `;
 
-const BadgeWrapper = styled.div`
-  position: absolute;
-  top: 5.25rem;
-  left: clamp(1.5rem, 4vw, 3.5rem);
-  z-index: var(--z-index-sticky, 4);
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-  pointer-events: none;
-
-  @media (max-width: 500px) {
-    top: 4.5rem;
-    left: 1.25rem;
-  }
-`;
-
-/* Airing countdown — the one ember accent in the hero. */
-const Badge = styled.div`
-  display: flex;
-  gap: 0.4rem;
-  align-items: center;
-  padding: 0.45rem 0.7rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--primary-accent);
-  background: color-mix(in srgb, var(--global-primary-bg) 80%, transparent);
-  border: 1px solid var(--primary-accent);
-  border-radius: var(--radius-pill);
-`;
-
 const Pagination = styled.div`
   position: absolute;
   right: clamp(1.5rem, 4vw, 3.5rem);
-  bottom: 1.75rem;
+  bottom: clamp(5.5rem, 9vh, 7.5rem);
   z-index: var(--z-index-sticky, 4);
   display: flex;
   gap: 0.6rem;
@@ -335,50 +304,23 @@ const Pagination = styled.div`
 
   @media (max-width: 500px) {
     right: 1.25rem;
-    bottom: auto;
-    top: 5.25rem;
+    bottom: 1rem;
+    top: auto;
   }
 `;
 
 /* Dash indicator row — the cinema-carousel signature. */
 const Dashes = styled.div`
   display: flex;
-  gap: 0.4rem;
+  gap: 0.42rem;
   align-items: center;
 `;
-
-const NavButton = styled.div`
-  display: flex;
-  align-items: center;
-  padding: 0.5rem;
-  color: var(--global-text);
-  cursor: pointer;
-  background: color-mix(in srgb, var(--global-div) 72%, transparent);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--radius-sm);
-
-  @media (hover: hover) and (pointer: fine) {
-    &:hover {
-      border-color: var(--global-text-muted);
-      transform: scale(1.05);
-    }
-  }
-  &:active {
-    transform: scale(1);
-  }
-
-  @media (max-width: 500px) {
-    display: none;
-  }
-`;
-
-
 
 const Dash = styled.span<{ $active: boolean }>`
-  width: ${({ $active }) => ($active ? '1.5rem' : '0.55rem')};
-  height: 0.28rem;
+  width: ${({ $active }) => ($active ? '1.4rem' : '0.42rem')};
+  height: 0.42rem;
   background: ${({ $active }) =>
-    $active ? 'var(--global-text)' : 'rgb(255 255 255 / 34%)'};
+    $active ? 'var(--global-text)' : 'rgb(255 255 255 / 40%)'};
   border-radius: var(--radius-pill);
   transition:
     width 0.25s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
@@ -403,23 +345,9 @@ function shuffle<T>(input: T[]): T[] {
 }
 
 // Remaining-ms → "5D 3H" / "3H 5M" / "45s" / "Airing Now".
-function formatCountdown(ms: number): string {
-  if (ms <= 0) return 'Airing Now';
-  const totalSeconds = Math.floor(ms / 1000);
-  if (totalSeconds < 60) return `${totalSeconds}s`;
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const parts: string[] = [];
-  if (days) parts.push(`${days}D`);
-  if (hours) parts.push(`${hours}H`);
-  if (!days && minutes) parts.push(`${minutes}M`);
-  return parts.join(' ');
-}
-
 const SlideDetails: FC<{ anime: Anime }> = ({ anime }) => {
   const slide = useSwiperSlide();
-  // Title wordmark (backend /logo endpoint, AniZip fallback — lib/titleLogo)
+  // Title wordmark (backend /logo endpoint — lib/titleLogo)
   // falls back to the gradient text title when the artwork is missing.
   const clearlogo = useTitleLogo(anime.id);
   const [logoFailed, setLogoFailed] = useState(false);
@@ -459,35 +387,31 @@ const SlideDetails: FC<{ anime: Anime }> = ({ anime }) => {
         <TitleText style={colorVars}>{name}</TitleText>
       )}
       <DetailsRow>
-        {anime.type && <InfoItem>{anime.type}</InfoItem>}
-        {!!anime.totalEpisodes && (
-          <InfoItem>
-            <TbCards />
-            {anime.totalEpisodes}
-          </InfoItem>
-        )}
         {!!anime.rating && (
           <InfoItem>
             <FaStar />
             {Math.round(anime.rating * 10)}
           </InfoItem>
         )}
-        {!!anime.duration && (
+        {!!(anime.releaseDate || anime.startDate?.year) && (
           <InfoItem>
-            <FaRegClock />
-            {anime.duration} mins
+            <FaRegCalendar />
+            {anime.releaseDate || anime.startDate.year}
           </InfoItem>
         )}
+        {!!anime.genres?.length && (
+          <InfoItem>{anime.genres.slice(0, 3).join(' · ')}</InfoItem>
+        )}
+        {!!anime.type && <InfoItem>{anime.type}</InfoItem>}
       </DetailsRow>
       {anime.description && (
         <DescriptionText>{stripHtml(anime.description)}</DescriptionText>
       )}
-      <DetailsRow>
-        {!!anime.genres?.length && (
-          <InfoItem>{anime.genres.slice(0, 3).join(' · ')}</InfoItem>
-        )}
-        {!!anime.studios?.length && <InfoItem>{anime.studios[0]}</InfoItem>}
-      </DetailsRow>
+      {!!anime.studios?.length && (
+        <DetailsRow>
+          <InfoItem>{anime.studios[0]}</InfoItem>
+        </DetailsRow>
+      )}
     </ContentDetails>
   );
 };
@@ -502,14 +426,7 @@ export const HomeCarousel: FC<HomeCarouselProps> = ({ data = [] }) => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [isSmall, setIsSmall] = useState(false);
-  const [, setTick] = useState(0);
   const swiperRef = useRef<SwiperClass | null>(null);
-
-  // Badge ticks once a minute (countdown freshness).
-  useEffect(() => {
-    const t = setInterval(() => setTick((n) => n + 1), 60000);
-    return () => clearInterval(t);
-  }, []);
 
   // ≤500px uses the poster-first image selection.
   useEffect(() => {
@@ -544,15 +461,6 @@ export const HomeCarousel: FC<HomeCarouselProps> = ({ data = [] }) => {
   }, [slides.length]);
 
   const active = slides[activeIndex];
-  const nextAiring = active?.nextAiringEpisode;
-  let badgeDisplay: string | null = null;
-  if (nextAiring?.episode != null && nextAiring.airingAt) {
-    const diffMs = nextAiring.airingAt * 1000 - Date.now();
-    badgeDisplay =
-      diffMs <= 0
-        ? `EP ${nextAiring.episode} Airing Now`
-        : `EP ${nextAiring.episode} ${formatCountdown(diffMs)}`;
-  }
 
   return (
     <Wrapper>
@@ -608,32 +516,20 @@ export const HomeCarousel: FC<HomeCarouselProps> = ({ data = [] }) => {
             title={`Watch ${resolveDisplayTitle(active.title)}`}
           >
             <FaRegCirclePlay size={18} />
-            <span>WATCH NOW</span>
+            <span>Play</span>
           </ActionButton>
           <ActionButton
             to={infoPathFor(active)}
             title={`Details ${resolveDisplayTitle(active.title)}`}
           >
             <MdInfoOutline size={20} />
-            <span>DETAILS</span>
+            <span>More Info</span>
           </ActionButton>
         </ActionButtons>
       )}
 
-      {badgeDisplay && (
-        <BadgeWrapper>
-          <Badge title={badgeDisplay}>
-            <FaRegClock size={14} />
-            <span>{badgeDisplay}</span>
-          </Badge>
-        </BadgeWrapper>
-      )}
-
       <Pagination>
-        <NavButton onClick={() => swiperRef.current?.slidePrev()}>
-          <IoChevronBack size={20} />
-        </NavButton>
-        {/* Dash indicators — clickable, the active dash stretches. */}
+        {/* Dot indicators — clickable, the active dot stretches. */}
         <Dashes role='tablist' aria-label='Hero slides'>
           {slides.map((anime, idx) => (
             <Dash
@@ -648,9 +544,6 @@ export const HomeCarousel: FC<HomeCarouselProps> = ({ data = [] }) => {
             />
           ))}
         </Dashes>
-        <NavButton onClick={() => swiperRef.current?.slideNext()}>
-          <IoChevronForward size={20} />
-        </NavButton>
       </Pagination>
     </Wrapper>
   );

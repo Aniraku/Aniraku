@@ -22,10 +22,8 @@ import {
   SkeletonCard,
 } from '../components/Skeletons/Skeletons';
 import { EpisodeCard } from '../components/Home/EpisodeCard';
-import { GenreRail } from '../components/Home/GenreRail';
-import { HomeBanner } from '../components/Home/HomeBanner';
+import { BrowseStrip } from '../components/Home/BrowseStrip';
 import { HomeTabs } from '../components/Home/HomeTabs';
-import { MiniSchedule } from '../components/Home/MiniSchedule';
 import { SidePanel } from '../components/Home/SidePanels';
 
 import { useSeo } from '../utils/seo';
@@ -36,7 +34,7 @@ import { filterAdult, useNsfw } from '../hooks/useNsfw';
 //   sr-only h1 → simpleLayout [hero, genre rail, continue watching,
 //   contentSidebarLayout [mainContent: tabs block (banner + tabs + grid),
 //   sidelist row (JUST FINISHED / TOP MOVIES); side: TOP AIRING, ad slot,
-//   UPCOMING (megaphone), schedule slot (MiniSchedule)]]
+//   UPCOMING (megaphone)]]
 
 const SimpleLayout = styled.div`
   display: flex;
@@ -110,15 +108,6 @@ const Side = styled.aside`
   gap: 2.5rem;
   width: 100%;
   min-width: 0;
-`;
-
-const ScheduleSlot = styled.div`
-  width: 100%;
-  min-width: 0;
-
-  @media (min-width: 900px) {
-    grid-column: 1 / -1;
-  }
 `;
 
 const MegaPhone = styled(FaBullhorn)`
@@ -471,16 +460,34 @@ const Home = () => {
           <HomeCarousel data={heroList} loading={heroLoading} />
         )}
 
-        <GenreRail />
+        <BrowseStrip />
 
         {/* Live gates this on settings.watchOnHome === 'Show' (setting not
             available locally — always rendered, reported). */}
         <EpisodeCard />
 
         <ContentSidebarLayout>
+          <Side>
+            <SidePanel
+              title='Top Airing'
+              animeData={heroList}
+              loading={heroLoading}
+              listPath='/search?status=RELEASING&sort=POPULARITY_DESC'
+            />
+            <SidePanel
+              title='Upcoming'
+              animeData={upcomingList}
+              loading={upcomingPanelLoading}
+              icon={<MegaPhone />}
+              listPath={upcomingPath}
+            />
+          </Side>
+
           <MainContent>
             <TabsRoot>
-              <HomeBanner />
+              <div className='railHeader'>
+                <h2 className='railTitle'>Explore the catalog</h2>
+              </div>
               <HomeTabs
                 activeTab={activeTab}
                 onTabChange={handleTabChange}
@@ -500,6 +507,8 @@ const Home = () => {
                     animeData={tabList}
                     hasNextPage={hasNextPage}
                     onLoadMore={() => {}}
+                    posterOnly
+                    showSummary
                   />
                 ) : null}
               </GridSection>
@@ -520,27 +529,6 @@ const Home = () => {
               />
             </SideListRow>
           </MainContent>
-
-          <Side>
-            <SidePanel
-              title='Top Airing'
-              animeData={heroList}
-              loading={heroLoading}
-              listPath='/search?status=RELEASING&sort=POPULARITY_DESC'
-            />
-            {/* Live renders a "monkey" ad component here — no local ad
-                component (reported). */}
-            <SidePanel
-              title='Upcoming'
-              animeData={upcomingList}
-              loading={upcomingPanelLoading}
-              icon={<MegaPhone />}
-              listPath={upcomingPath}
-            />
-            <ScheduleSlot>
-              <MiniSchedule />
-            </ScheduleSlot>
-          </Side>
         </ContentSidebarLayout>
       </SimpleLayout>
     </>
