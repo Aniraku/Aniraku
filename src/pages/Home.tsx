@@ -416,14 +416,13 @@ const Home = () => {
     setPage(1);
   }, []);
 
-  const heroLoading =
-    topAiringLoading || (topAiringError && topAiring.length === 0);
-  const upcomingPanelLoading =
-    upcomingLoading || (upcomingError && upcoming.length === 0);
-  const moviesPanelLoading =
-    topMoviesLoading || (topMoviesError && topMovies.length === 0);
-  const finishedPanelLoading =
-    finishedLoading || (finishedError && justFinished.length === 0);
+  // A failed request must not masquerade as "still loading": there is no
+  // retry surface behind an endless skeleton. SidePanel hides empty rails;
+  // the hero keeps its skeleton only until the request settles.
+  const heroLoading = topAiringLoading;
+  const upcomingPanelLoading = upcomingLoading;
+  const moviesPanelLoading = topMoviesLoading;
+  const finishedPanelLoading = finishedLoading;
 
   // NSFW-derived views (filterAdult per row and for the carousel): Hentai
   // titles drop out while the preference is OFF (default).

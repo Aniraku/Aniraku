@@ -584,16 +584,15 @@ query ($page: Int, $perPage: Int, $search: String, $genre_in: [String], $tag_in:
   }
 }`;
 
-// Page query with `description` included — only used where descriptions
-// actually render (the hero carousel / Top Airing panel). The shared
-// MEDIA_PAGE_QUERY stays description-free to keep rail/search payloads lean.
+// Slimmer page query for the hero / Top Airing panel. MEDIA_LIST_FIELDS
+// already includes `description`, so it must not be requested a second time
+// with different arguments — GraphQL rejects that field conflict.
 const MEDIA_PAGE_QUERY_WITH_DESCRIPTION = `
 query ($page: Int, $perPage: Int, $search: String, $genre_in: [String], $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $status: MediaStatus, $sort: [MediaSort]) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { total lastPage hasNextPage currentPage perPage }
     media(type: ANIME, search: $search, genre_in: $genre_in, season: $season, seasonYear: $seasonYear, format: $format, status: $status, sort: $sort) {
       ${MEDIA_LIST_FIELDS}
-      description(asHtml: false)
     }
   }
 }`;
@@ -1301,7 +1300,7 @@ export async function fetchRecentEpisodes(
   page: number = 1,
   perPage: number = 18,
 ) {
-  const cache = createCache('RecentEpisodes v2');
+  const cache = createCache('RecentEpisodes v3');
   const cacheKey = generateCacheKey(
     'recentEpisodes',
     String(page),
@@ -1309,19 +1308,16 @@ export async function fetchRecentEpisodes(
   );
   const cached = cache.get(cacheKey);
   if (cached) return cached;
-  // "NEWEST" = shows with the freshest episodes. One 7-day window of 50
-  // schedules fills the rail in a single query (the old 48h window often
-  // came up short and fired three more queries, which queue badly against
-  // a single-slot metadata transport). A second window is only a fallback
-  // for an unusually sparse week. Page N continues where page N-1 stopped.
-  const WINDOW = 7 * 24 * 60 * 60;
+  // "NEWEST" = shows with the freshest episodes. Keep one fixed recent
+  // window and paginate the schedules themselves; time-window paging kept
+  // returning the same weekly shows because each window ended on the same
+  // broadcast day. A 30-day window gives ~167 pages of room.
+  const WINDOW = 30 * 24 * 60 * 60;
   const now = Math.floor(Date.now() / 1000);
   const seen = new Set<string>();
   const results: any[] = [];
-  const base = now - (page - 1) * 2 * WINDOW; // pages advance ~2 weeks
   // The Newest rail only needs card identity, not descriptions/trailers.
-  // A lean 30-row projection is several times cheaper than 50 full media
-  // records and still fills ~12 unique shows after adult/duplicate filters.
+  // 30 schedules dedupe to enough unique shows for a 12-card page.
   const BATCH = 30;
   const RECENT_MEDIA_FIELDS = `
     id idMal
@@ -1331,9 +1327,9 @@ export async function fetchRecentEpisodes(
     season seasonYear isAdult
   `;
   const query = `
-query ($perPage: Int, $greater: Int, $lesser: Int) {
-  Page(page: 1, perPage: $perPage) {
-    pageInfo { total }
+query ($page: Int, $perPage: Int, $greater: Int, $lesser: Int) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo { total currentPage lastPage hasNextPage }
     airingSchedules(airingAt_greater: $greater, airingAt_lesser: $lesser, sort: TIME_DESC) {
       airingAt episode
       media {
@@ -1342,45 +1338,30 @@ query ($perPage: Int, $greater: Int, $lesser: Int) {
     }
   }
 }`;
-  // All window bounds are known upfront. Fire window 1 first (it usually
-  // fills perPage); if it comes up short, sweep the remaining windows in
-  // PARALLEL and merge in window order — a sparse day used to cost 4
-  // sequential ~600ms+ round trips before the Home rail could render.
-  const windows = [0, 1].map((k) => ({
-    greater: base - (k + 1) * WINDOW,
-    lesser: base - k * WINDOW,
-  }));
-  const runWindow = (w: { greater: number; lesser: number }) =>
-    anilistQuery(query, {
-      perPage: BATCH,
-      greater: w.greater,
-      lesser: w.lesser,
-    }).then((data) => data?.Page?.airingSchedules ?? []);
-  const collect = (schedules: any[]) => {
-    for (const s of schedules) {
-      const media = s?.media;
-      const id = String(media?.id ?? '');
-      if (!id || seen.has(id)) continue;
-      if (media?.isAdult) continue;
-      if (!media?.title?.english && !media?.title?.romaji) continue;
-      seen.add(id);
-      results.push(mapAnilistMediaToAnime(media));
-      if (results.length >= perPage) break;
-    }
-  };
-  const firstSchedules = await runWindow(windows[0]);
-  collect(firstSchedules);
-  if (results.length < perPage) {
-    // One fallback window, fetched sequentially (never a parallel burst).
-    const rest = await runWindow(windows[1]);
-    collect(rest);
+  const data = await anilistQuery(query, {
+    page,
+    perPage: BATCH,
+    greater: now - WINDOW,
+    lesser: now,
+  });
+  const schedules = data?.Page?.airingSchedules ?? [];
+  for (const s of schedules) {
+    const media = s?.media;
+    const id = String(media?.id ?? '');
+    if (!id || seen.has(id)) continue;
+    if (media?.isAdult) continue;
+    if (!media?.title?.english && !media?.title?.romaji) continue;
+    seen.add(id);
+    results.push(mapAnilistMediaToAnime(media));
+    if (results.length >= perPage) break;
   }
+  const pageInfo = data?.Page?.pageInfo ?? {};
   const result = {
     results,
-    hasNextPage: results.length >= perPage && page < 30,
-    currentPage: page,
-    totalPages: 30,
-    totalResults: results.length,
+    hasNextPage: results.length >= perPage && !!pageInfo.hasNextPage,
+    currentPage: pageInfo.currentPage ?? page,
+    totalPages: pageInfo.lastPage ?? 1,
+    totalResults: pageInfo.total ?? schedules.length,
   };
   cache.set(cacheKey, result);
   return result;
