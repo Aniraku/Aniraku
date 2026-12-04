@@ -103,27 +103,23 @@ const FAQS: FaqItem[] = [
 ];
 
 const Page = styled.main`
-  width: min(100%, 60rem);
+  width: min(100%, 62rem);
   margin: 0 auto;
-  padding: 0 0 2rem;
+  padding: clamp(1rem, 3vw, 2.5rem) 0 4rem;
   color: var(--global-text);
 `;
 
 const HeaderCard = styled.header`
-  padding: clamp(20px, 4vw, 34px);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  background: linear-gradient(
-    130deg,
-    var(--global-div),
-    var(--global-secondary-bg)
-  );
+  padding: clamp(1.4rem, 3vw, 2.4rem);
+  border: 1px solid var(--line-soft);
+  border-radius: 1.1rem;
+  background: var(--surface-1);
 
   h1 {
-    margin: 0 0 10px;
-    font-size: clamp(26px, 4.5vw, 40px);
-    letter-spacing: -0.05em;
-    line-height: 1.1;
+    margin: 0 0 0.7rem;
+    font-size: clamp(2rem, 4.5vw, 3.4rem);
+    letter-spacing: -0.055em;
+    line-height: 1;
   }
   p {
     max-width: 68ch;
@@ -179,15 +175,15 @@ const FaqList = styled.div`
 `;
 
 const FaqItemCard = styled.section`
-  padding: clamp(16px, 3vw, 26px);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  background: var(--global-div);
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  border: 1px solid var(--line-soft);
+  border-radius: 0.9rem;
+  background: var(--surface-1);
 
   h2 {
-    margin: 0 0 8px;
+    margin: 0 0 0.45rem;
     color: var(--global-text);
-    font-size: clamp(16px, 2.4vw, 20px);
+    font-size: clamp(1rem, 2vw, 1.18rem);
     letter-spacing: -0.02em;
     line-height: 1.35;
     scroll-margin-top: 6rem;
@@ -209,10 +205,10 @@ const Support = styled.footer`
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 18px;
-  padding: clamp(16px, 3vw, 24px);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  background: var(--global-primary-bg);
+  padding: clamp(1rem, 2.5vw, 1.6rem);
+  border: 1px solid var(--line-soft);
+  border-radius: 0.9rem;
+  background: var(--surface-2);
 
   p {
     width: 100%;

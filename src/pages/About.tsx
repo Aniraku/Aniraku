@@ -1,4 +1,3 @@
-import styled from 'styled-components';
 import { useState } from 'react';
 import { FaCheckCircle, FaCopy } from 'react-icons/fa';
 import {
@@ -9,198 +8,90 @@ import {
   PATREON_URL,
 } from '../lib/support';
 import { useSeo, breadcrumbLd } from '../utils/seo';
-const SplashContainer = styled.div`
-  margin-top: -2rem;
-`;
 
-const Keyword = styled.span`
-  font-weight: bold;
-  color: var(--primary-accent);
-  margin-right: 0.2rem;
-`;
-
-const Paragraph = styled.p`
-  font-size: 1rem;
-  margin-bottom: 1rem;
-  line-height: 1.6;
-  color: var(--global-text);
-`;
-
-const MainContent = styled.div`
-  max-width: 50rem;
-  margin: 0 auto;
-  padding: 1rem;
-  color: var(--global-text);
-  font-size: 1rem;
-  line-height: 1.6;
-`;
-
-const DonateCard = styled.div`
-  display: grid; gap: 12px; justify-items: center; margin: 1rem 0; padding: 1.25rem;
-  text-align: center; background: var(--global-div); border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-`;
-
-const DonateQr = styled.div`
-  width: min(100%, 220px); overflow: hidden; border-radius: var(--global-border-radius); background: #fff;
-  img { display: block; width: 100%; height: auto; }
-`;
-
-const DonateUid = styled.div`
-  display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .8rem;
-  code { color: var(--global-text-muted); letter-spacing: .05em; }
-  button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; color: var(--global-text); background: var(--global-secondary-bg); border: 1px solid var(--global-border-color); border-radius: var(--global-border-radius); cursor: pointer; font-size: .72rem; }
-  button:hover { border-color: var(--primary-accent); color: var(--primary-accent); }
-`;
-
-const DonateLink = styled.a`
-  color: var(--primary-accent); font-weight: 700;
-`;
+const FEATURES = [
+  {
+    title: 'A deep catalog',
+    body: 'Old classics and current seasons sit on the same shelf, powered by AniList metadata.',
+  },
+  {
+    title: 'Sub and dub',
+    body: 'Choose the audio track and subtitle language that fit the way you watch.',
+  },
+  {
+    title: 'Built for the couch',
+    body: 'A cinematic desktop layout and a thumb-friendly phone layout, from the same source.',
+  },
+  {
+    title: 'Your list follows you',
+    body: 'Sign in only when you want to sync bookmarks, history and ratings across devices.',
+  },
+  {
+    title: 'No account required',
+    body: 'Browse, search and watch as a guest. An account is optional, not a toll gate.',
+  },
+  {
+    title: 'Open source',
+    body: 'The client is public on GitHub under AGPL-3.0. Read it, run it, improve it.',
+  },
+];
 
 function DonateBlock() {
   const [copied, setCopied] = useState(false);
   const [qrOk, setQrOk] = useState(true);
   const copy = async () => {
     try {
-      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(BINANCE_PAY_UID);
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(BINANCE_PAY_UID);
+      }
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
       setCopied(false);
     }
   };
+
   return (
-    <DonateCard>
-      {qrOk && (
-        <DonateQr>
+    <div className='supportPanel'>
+      <div className='supportQr'>
+        {qrOk ? (
           <img
             src={BINANCE_QR_SRC}
-            alt='Binance Pay QR — SHO_WAIB21'
+            alt='Binance Pay QR code'
             loading='lazy'
             decoding='async'
             onError={() => setQrOk(false)}
           />
-        </DonateQr>
-      )}
-      <Paragraph style={{ marginBottom: 0 }}>
-        <strong>{BINANCE_PAY_LABEL} · {BINANCE_PAY_USERNAME}</strong>
-      </Paragraph>
-      <DonateUid>
-        <code>UID {BINANCE_PAY_UID}</code>
-        <button type='button' onClick={() => void copy()}>
-          <FaCopy /> {copied ? 'UID COPIED' : 'COPY UID'}
-        </button>
-      </DonateUid>
-      <Paragraph style={{ marginBottom: 0 }}>
-        Open Binance &gt; Pay &gt; scan the QR or enter the UID. Prefer
-        Patreon? <DonateLink href={PATREON_URL} target='_blank' rel='noreferrer'>Support us there</DonateLink>.
-      </Paragraph>
-      <Paragraph style={{ marginBottom: 0 }}>
-        Want an anime added to the library? Mail us at{' '}
-        <DonateLink href='mailto:sho.islam0311@proton.me'>sho.islam0311@proton.me</DonateLink>{' '}
-        and we will add it.
-      </Paragraph>
-    </DonateCard>
+        ) : null}
+      </div>
+      <div className='supportCopy'>
+        <p className='supportMethod'>
+          {BINANCE_PAY_LABEL} · {BINANCE_PAY_USERNAME}
+        </p>
+        <div className='supportUid'>
+          <code>UID {BINANCE_PAY_UID}</code>
+          <button type='button' onClick={() => void copy()}>
+            <FaCopy aria-hidden='true' />
+            {copied ? 'Copied' : 'Copy UID'}
+          </button>
+        </div>
+        <p>
+          Scan the QR in Binance Pay, or support on{' '}
+          <a href={PATREON_URL} target='_blank' rel='noreferrer'>
+            Patreon
+          </a>
+          .
+        </p>
+        <p>
+          Want a title added?{' '}
+          <a href='mailto:sho.islam0311@proton.me'>Send a request</a>.
+        </p>
+      </div>
+    </div>
   );
 }
 
-const sections = [
-  {
-    title: 'About',
-    title2: "What's Aniraku?",
-    content: (
-      <Paragraph>
-        Aniraku is an anime streaming site where you can watch anime online in HD
-        quality with English subtitles or dubbing. You can also download any
-        anime you want without registration.
-      </Paragraph>
-    ),
-  },
-  {
-    title2: 'Is Aniraku safe?',
-    content: (
-      <Paragraph>
-        Yes. We started this site to improve UX and are committed to keeping our
-        users safe. We encourage all our users to notify us if anything looks
-        suspicious. Aniraku serves no pop-up / redirect ads — playback embeds
-        run sandboxed with popup blocking.
-      </Paragraph>
-    ),
-  },
-  {
-    title2: 'Why Aniraku?',
-    content: (
-      <>
-        <Paragraph>
-          <strong>
-            <FaCheckCircle /> Content Library:
-          </strong>{' '}
-          We have a vast collection of both old and new anime, making us one of
-          the largest anime libraries on the web.
-        </Paragraph>
-        <Paragraph>
-          <strong>
-            <FaCheckCircle /> Streaming Experience:
-          </strong>{' '}
-          Enjoy <Keyword>fast and reliable</Keyword> streaming with our{' '}
-          <Keyword>top-of-the-line servers</Keyword>.
-        </Paragraph>
-        <Paragraph>
-          <strong>
-            <FaCheckCircle /> Quality/Resolution:
-          </strong>{' '}
-          Our videos are available in <Keyword>high resolution</Keyword>, and we
-          offer quality settings to suit your internet speed.
-        </Paragraph>
-        <Paragraph>
-          <strong>
-            <FaCheckCircle /> Frequent Updates:
-          </strong>{' '}
-          Our content is updated hourly to provide you with the{' '}
-          <Keyword>latest releases</Keyword>.
-        </Paragraph>
-        <Paragraph>
-          <strong>
-            <FaCheckCircle /> User-Friendly Interface:
-          </strong>{' '}
-          We focus on <Keyword>simplicity and ease of use</Keyword>.
-        </Paragraph>
-        <Paragraph>
-          <strong>
-            <FaCheckCircle /> Device Compatibility:
-          </strong>{' '}
-          Aniraku works seamlessly on both{' '}
-          <Keyword>desktop and mobile devices</Keyword>.
-        </Paragraph>
-        <Paragraph>
-          <strong>
-            <FaCheckCircle /> Community:
-          </strong>{' '}
-          Join our active <Keyword>community of anime lovers</Keyword>.
-        </Paragraph>
-      </>
-    ),
-  },
-  {
-    title2: 'Support Us',
-    content: (
-      <>
-        <Paragraph>
-          Hosting, streaming servers and sync all run on paid infrastructure
-          with monthly limits — and we are running out soon. If you want
-          Aniraku to stay alive, please consider donating. Every
-          contribution keeps the episodes playing.
-        </Paragraph>
-        <DonateBlock />
-      </>
-    ),
-  },
-];
-
-function About() {
-  // Canonical + social tags via the shared SEO helper (replaces the old
-  // document.title-only effect).
+const About = () => {
   useSeo({
     title: 'About Aniraku — Open-Source Anime Streaming',
     description:
@@ -210,21 +101,70 @@ function About() {
   });
 
   return (
-    <SplashContainer>
-      <MainContent>
-        <br />
-        {sections.map((section, index) => (
-          <span key={index}>
-            {section.title && <h1 className='title-style'>{section.title}</h1>}
-            {section.title2 && (
-              <h3 className='title-style'>{section.title2}</h3>
-            )}
-            {section.content}
-          </span>
-        ))}
-      </MainContent>
-    </SplashContainer>
+    <div className='pageShell editorialPage'>
+      <header className='pageIntro editorialIntro'>
+        <p className='pageKicker'>About Aniraku</p>
+        <h1 className='pageTitle'>A quieter place to watch anime.</h1>
+        <p className='pageLede'>
+          Aniraku is a free, open-source client for finding and watching anime.
+          It is built around the catalog, not the clutter: one clear shelf, a
+          player that stays out of the way, and an account you only need when
+          you want one.
+        </p>
+      </header>
+
+      <div className='editorialSplit'>
+        <section className='editorialCard'>
+          <h2>What this is</h2>
+          <p>
+            Aniraku is an anime streaming site where you can watch in HD with
+            English subtitles or dubbing, and download titles without creating
+            an account. Titles, artwork, scores and airing data come from
+            AniList; playback comes from third-party sources.
+          </p>
+          <h2>Is it safe?</h2>
+          <p>
+            No payment details, no identity documents and no advertising. The
+            player runs embeds with popup blocking, and guest activity stays in
+            your browser. If something looks wrong, report it through the issue
+            tracker or the contact address on the DMCA page.
+          </p>
+          <h2>Why it exists</h2>
+          <p>
+            The project started as a cleaner way to browse and watch anime.
+            Everything you see is the public client — the interface, the
+            catalog, and the open-source code behind it.
+          </p>
+        </section>
+
+        <aside className='editorialCard supportCard'>
+          <p className='pageKicker'>Support the project</p>
+          <h2>Keep the lights on</h2>
+          <p>
+            Hosting, streaming and sync run on paid infrastructure. If you want
+            Aniraku to stay online, a small contribution goes directly to the
+            monthly bill.
+          </p>
+          <DonateBlock />
+        </aside>
+      </div>
+
+      <section className='editorialCard featureSection'>
+        <h2>What you get</h2>
+        <div className='featureGrid'>
+          {FEATURES.map((feature) => (
+            <div className='featureRow' key={feature.title}>
+              <FaCheckCircle aria-hidden='true' />
+              <div>
+                <strong>{feature.title}</strong>
+                <p>{feature.body}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    </div>
   );
-}
+};
 
 export default About;

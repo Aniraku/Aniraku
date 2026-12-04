@@ -25,6 +25,30 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* Native tap/click treatments must never draw a second overlay on top of
+   our own buttons. */
+button,
+[role='button'],
+a,
+[role='link'] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button::-moz-focus-inner {
+  padding: 0;
+  border: 0;
+}
+
+/* Mouse/touch focus must not leave a ring; keyboard focus always does. */
+:where(button, a, [role='button'], [role='link'], summary):focus:not(:focus-visible) {
+  outline: none;
+}
+
 /* Keyboard focus — visible ring in the accent, never removed. */
 :where(
     button,

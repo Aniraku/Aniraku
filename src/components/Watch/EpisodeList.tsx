@@ -54,6 +54,11 @@ function writeHideSpoilerPref(value: boolean): void {
         : {};
     record.settings = { ...settings, hideSpoiler: value };
     localStorage.setItem('aniraku:settings', JSON.stringify(record));
+    // Tell the rest of the watch page (episode title/description) so the
+    // spoiler toggle hides text too, not just the thumbnails.
+    window.dispatchEvent(
+      new CustomEvent('aniraku:hide-spoiler', { detail: { value } }),
+    );
   } catch {
     // Storage unavailable — the toggle still applies in-session.
   }
@@ -88,11 +93,13 @@ interface Props {
 // stills with EP chips, watched marks and a quiet meta line (cards mode),
 // plus restyled list/number-tile fallbacks.
 const ListContainer = styled.div<{ $maxHeight: string }>`
-  background-color: var(--global-secondary-bg);
+  background-color: transparent;
   color: var(--global-text);
-  border-radius: var(--radius-md);
+  border: 0;
+  border-radius: 0;
   overflow: hidden;
-  flex-grow: 1;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   max-height: ${({ $maxHeight }) => $maxHeight};
@@ -112,11 +119,14 @@ const EpisodeGrid = styled.div<{ $isRowLayout: boolean; $isCards: boolean }>`
       : $isCards
         ? 'repeat(auto-fill, minmax(13rem, 1fr))'
         : 'repeat(auto-fill, minmax(4rem, 1fr))'};
-  gap: ${({ $isCards }) => ($isCards ? '0.75rem' : '0.29rem')};
-  padding: 0.5rem;
+  gap: ${({ $isCards }) => ($isCards ? '0.8rem' : '0.3rem')};
+  padding: 0.75rem;
+  overflow-x: hidden;
   overflow-y: auto;
   flex-grow: 1;
+  min-width: 0;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
 `;
 
 /* Cards mode: the 16:9 still + overlay chips. */
@@ -124,8 +134,8 @@ const Still = styled.div`
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background-color: var(--global-tertiary-bg);
-  border-radius: var(--radius-sm);
+  background-color: var(--surface-3);
+  border-radius: 0.55rem;
 `;
 
 const StillImg = styled.img`
@@ -149,8 +159,8 @@ const StillPlay = styled.span`
   width: 2.5rem;
   height: 2.5rem;
   font-size: 0.9rem;
-  color: var(--primary-accent-contrast);
-  background: var(--primary-accent);
+  color: #0b0d0b;
+  background: var(--global-text);
   border-radius: var(--radius-pill);
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.9);
@@ -166,14 +176,14 @@ const EpisodeChip = styled.span<{ $selected: boolean }>`
   z-index: var(--z-index-above);
   display: inline-flex;
   align-items: center;
-  padding: 0.15rem 0.45rem;
-  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.66rem;
   font-weight: 700;
   color: ${({ $selected }) =>
     $selected ? 'var(--primary-accent-contrast)' : '#fff'};
   background: ${({ $selected }) =>
     $selected ? 'var(--primary-accent)' : 'rgb(0 0 0 / 62%)'};
-  border-radius: var(--radius-xs);
+  border-radius: 999px;
   text-shadow: none;
 `;
 
@@ -197,14 +207,15 @@ const CardMeta = styled.div`
   gap: 0.4rem;
   align-items: center;
   min-width: 0;
-  padding: 0.45rem 0.15rem 0.15rem;
+  padding: 0.55rem 0.15rem 0.15rem;
 `;
 
 const CardTitle = styled.span`
   min-width: 0;
   overflow: hidden;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   font-weight: 600;
+  letter-spacing: -0.01em;
   text-overflow: ellipsis;
   white-space: nowrap;
 `;
@@ -236,14 +247,16 @@ const ListItem = styled.button<{
   position: relative;
   display: flex;
   flex-direction: ${({ $isRowLayout }) => ($isRowLayout ? 'row' : 'column')};
-  gap: 0;
+  gap: ${({ $isRowLayout }) => ($isRowLayout ? '0.6rem' : '0')};
   padding: ${({ $isRowLayout }) =>
-    $isRowLayout ? '0.6rem 0.5rem' : '0.4rem 0'};
+    $isRowLayout ? '0.6rem 0.75rem' : '0.4rem 0'};
   text-align: ${({ $isRowLayout }) => ($isRowLayout ? 'left' : 'center')};
   cursor: pointer;
-  justify-content: ${({ $isRowLayout }) =>
-    $isRowLayout ? 'space-between' : 'flex-start'};
+  justify-content: flex-start;
   align-items: center;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   font-family: var(--app-font-family);
   transition:
     padding 0.3s ease-in-out,
@@ -279,7 +292,7 @@ const ListItem = styled.button<{
     outline: 2px solid
       ${({ $isSelected }) => ($isSelected ? 'var(--primary-accent)' : 'transparent')};
     outline-offset: -2px;
-    border-radius: var(--radius-sm);
+    border-radius: 0.55rem;
 
     ${StillPlay} {
       opacity: ${({ $isSelected }) => ($isSelected ? 1 : 0)};
@@ -314,15 +327,15 @@ const ListItem = styled.button<{
 const ControlsContainer = styled.div`
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  background-color: var(--global-div-tr);
-  border-bottom: 1px solid var(--global-border-color);
-  padding: 0.5rem;
+  gap: 0.55rem;
+  background-color: transparent;
+  border-bottom: 1px solid var(--line-soft);
+  padding: 0.7rem 0.8rem;
 `;
 
 const LayoutToggle = styled.button`
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.35rem;
+  height: 2.35rem;
   box-sizing: border-box;
   display: grid;
   place-items: center;
@@ -331,7 +344,7 @@ const LayoutToggle = styled.button`
   border: 1px solid var(--global-border-color);
   cursor: pointer;
   color: var(--global-text);
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   transition:
     background-color 0.15s,
     color 0.15s;
@@ -352,11 +365,11 @@ const SearchContainer = styled.div`
   display: flex;
   flex: 1;
   align-items: center;
-  background-color: var(--global-primary-bg-tr);
-  border: 1px solid var(--global-border-color);
-  padding: 0.5rem;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  padding: 0.55rem 0.8rem;
   gap: 0.25rem;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
 `;
 
 const SearchInput = styled.input`
@@ -382,9 +395,18 @@ const Icon = styled.div`
   }
 `;
 
-const EpisodeNumber = styled.span``;
+const EpisodeNumber = styled.span`
+  flex-shrink: 0;
+  min-width: 1.6rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+`;
 const EpisodeTitle = styled.span`
-  padding: 0.5rem;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 // Per-episode audio badges (right edge of list/image rows): CC = the sub
@@ -712,7 +734,10 @@ export const EpisodeList: React.FC<Props> = ({
               aria-label={`EP ${episode.number}: ${episode.title}`}
               title={`EP ${episode.number}: ${episode.title}`}
               style={thumbBg}
-              ref={(el) => (episodeRefs.current[episode.id] = el)} // Reference to each episode's button
+              ref={(el) => {
+                // React 19 ref callbacks must not return a value.
+                episodeRefs.current[episode.id] = el;
+              }}
             >
               {displayMode === 'imageList' ? (
                 <>

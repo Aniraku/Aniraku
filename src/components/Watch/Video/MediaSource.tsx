@@ -899,9 +899,30 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
     setTimeout(() => setCopyState('idle'), 2000);
   };
 
-  const cleanDescription = episodeDescription
-    ? episodeDescription.replace(/<[^>]+>/g, '')
-    : '';
+  // Spoiler guard: the episode-list toggle also hides the episode text here.
+  const [hideSpoiler, setHideSpoiler] = useState<boolean>(() => {
+    try {
+      const raw = localStorage.getItem('aniraku:settings');
+      return Boolean(
+        raw && JSON.parse(raw)?.settings?.hideSpoiler,
+      );
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    const onSpoiler = (event: Event) => {
+      const detail = (event as CustomEvent<{ value?: boolean }>).detail;
+      setHideSpoiler(Boolean(detail?.value));
+    };
+    window.addEventListener('aniraku:hide-spoiler', onSpoiler);
+    return () => window.removeEventListener('aniraku:hide-spoiler', onSpoiler);
+  }, []);
+
+  const cleanDescription =
+    !hideSpoiler && episodeDescription
+      ? episodeDescription.replace(/<[^>]+>/g, '')
+      : '';
 
   // Report modal provider lists (provider key = backend `provider`).
   const providerKeys = Array.from(
@@ -928,7 +949,9 @@ export const MediaSource: React.FC<MediaSourceProps> = ({
             <TitleRow>
               <TitleContainer>
                 <span className='ep-number'>{`${episodeId}.\xA0`}</span>
-                <span className='ep-title'>{episodeTitle}</span>
+                <span className='ep-title'>
+                  {hideSpoiler ? 'Hidden spoiler' : episodeTitle}
+                </span>
               </TitleContainer>
               <ServerColumn>
                 <DropdownLabels>

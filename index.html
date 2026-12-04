@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" style="background-color: #0b100d">
+<html lang="en" style="background-color: #070908">
   <head>
     <meta charset="UTF-8" />
     <!-- Mobile baseline: zoom stays enabled (a11y), viewport-fit=cover feeds
@@ -14,7 +14,7 @@
       content="Watch anime online for free on Aniraku. Stream the latest anime episodes in HD with subtitles and dubs. Browse top airing, most popular, and trending anime series and movies. Open-source anime streaming platform powered by AniList."
     />
     <!-- theme-color placeholder; the bootstrap script fills the active value -->
-    <meta name="theme-color" content="#0b100d" />
+    <meta name="theme-color" content="#070908" />
 
     <!-- Primary SEO — ported from Aniraku (https://www.aniraku.tech) -->
     <title>Aniraku — Free Anime Streaming | Watch Sub &amp; Dub Online</title>
@@ -37,8 +37,8 @@
     <meta property="og:title" content="Aniraku — Free Anime Streaming | Watch Sub &amp; Dub Online" />
     <meta property="og:description" content="Watch anime online for free on Aniraku. Stream the latest anime episodes in HD with subtitles and dubs. Browse top airing, most popular, and trending anime series and movies." />
     <meta property="og:image" content="https://www.aniraku.tech/og-image.png" />
-    <meta property="og:image:width" content="1366" />
-    <meta property="og:image:height" content="657" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:alt" content="Aniraku — Free Anime Streaming Platform" />
     <meta property="og:locale" content="en_US" />
@@ -78,9 +78,7 @@
     <link rel="preconnect" href="https://s4.anilist.co" crossorigin />
     <link rel="dns-prefetch" href="https://image.tmdb.org" />
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
-    <link rel="dns-prefetch" href="https://artworks.thetvdb.com" />
-    <link rel="preconnect" href="https://artworks.thetvdb.com" crossorigin />
-    <!-- Fonts: Outfit (variable 300–800) is the single family — one async
+    <!-- Fonts: Inter (variable 100–900) is the single family — one async
          request covers every weight via the variable axis. The stylesheet
          loads ASYNC via a tiny inline loader so the render is never blocked
          on fonts.googleapis.com; sync-csp.mjs hashes this script
@@ -92,7 +90,7 @@
         var l = document.createElement('link');
         l.rel = 'stylesheet';
         l.href =
-          'https://fonts.googleapis.com/css2?family=Outfit:wght@300..800&display=swap';
+          'https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap';
         document.head.appendChild(l);
       })();
     </script>
@@ -105,6 +103,8 @@
     <link rel="stylesheet" href="/src/styles/animations.css" />
     <!-- Dark/Light themes -->
     <link rel="stylesheet" href="/src/styles/themes.css" />
+    <!-- Public redesign layer — cinematic shell, nav island, rails -->
+    <link rel="stylesheet" href="/src/styles/nocturne.css" />
     <!-- Interaction layer (press/press-release/focus rings) -->
     <link rel="stylesheet" href="/src/styles/interactions.css" />
 
@@ -152,7 +152,7 @@
       h.classList.add(t + "-mode");
       h.style.backgroundColor =
         {
-          dark: "#0b100d",
+          dark: "#070908",
           light: "#f4f6f4",
           anilist: "#0b1622",
           catppuccin: "#1e1e2e",
@@ -176,7 +176,7 @@
       "@type": "Organization",
       "name": "Aniraku",
       "url": "https://www.aniraku.tech",
-      "logo": "https://www.aniraku.tech/og-image.png",
+      "logo": "https://www.aniraku.tech/icons/icon-512.png",
       "description": "Aniraku is an open-source anime streaming media client. Watch anime online for free with subtitles and dubs.",
       "sameAs": [
         "https://github.com/Aniraku/Aniraku",

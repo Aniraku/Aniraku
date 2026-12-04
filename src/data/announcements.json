@@ -1,11 +1,11 @@
 [
   {
-    "id": "NEW",
-    "title": "The mailbox is starving. I am not.",
-    "message": "sho.islam0311@proton.me — you know the address. I know you know the address.\n\nThousands of you, every day. Episodes playing. Bugs getting squashed. Downloads downloading. And what lands in the mailbox? Last month: three emails. One was me, checking the inbox still exists. One was a scam. The third was my domain bill going UP.\n\nYour silence is funding exactly none of this, and yet here we all are, together, pretending that's normal.\n\nI have started taking the quiet personally. Every empty day, one more unexplained flicker appears somewhere in the UI. I won't tell you where. That's the fun part.\n\nFix it. Send one bug report. One feature idea. One unhinged rant about the color of a button — I will frame it and hang it above my desk. sho.islam0311@proton.me. Feed the thing before it starts feeding.\n\n(Still looking for kind souls to help build Discord & Telegram. And the math hasn't changed: if 3/4 of you tossed $5/month, this site stops depending on my sleeping schedule.)\n\n— the thing that answers the mailbox, forever waiting",
+    "id": "backend-restored",
+    "title": "All Services Are Live Again",
+    "message": "Dear Aniraku users,\n\nAll services are now fully restored and live again. Playback, downloads, and every other feature are back online.\n\nThank you for your patience during the maintenance. If you still experience any issues, please contact us at sho.islam0311@proton.me with the anime title, episode number, and whether it was SUB or DUB.\n\nThank you for your continued support.\n\n— The Aniraku Team",
     "link": "/about",
-    "linkLabel": "Confess · About Aniraku",
-    "start": "2026-11-16T00:00:00Z",
-    "end": "UNKNOWN"
+    "linkLabel": "Learn more",
+    "start": "2026-12-01T00:00:00Z",
+    "end": "2026-12-08T00:00:00Z"
   }
 ]

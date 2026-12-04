@@ -194,6 +194,13 @@
   display: inline;
 }
 @media (max-width: 700px) {
+  .player-menu {
+    height: auto;
+    min-height: 2.1rem;
+    flex-wrap: wrap;
+    row-gap: 0.2rem;
+  }
+
   .player-menu .epShort {
     display: inline;
   }
@@ -1587,4 +1594,627 @@
    overlay conventions; only the narrow-viewport adjustment lives here. */
 @media (max-width: 768px) {
   .watch-resume { max-width: calc(100% - 16px) !important; }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   Settings / subtitle panel — final surface pass
+   A solid, readable sheet anchored above the right control cluster. The
+   subtitle submenu is a scrollable panel, never clipped by the video frame.
+   ═══════════════════════════════════════════════════════════════════════════ */
+.watch-art-mount .art-video-player .art-settings {
+  z-index: 70 !important;
+  width: min(330px, calc(100vw - 28px)) !important;
+  max-width: calc(100% - 28px) !important;
+  min-width: 0 !important;
+  max-height: min(64vh, 440px) !important;
+  padding: 7px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  background: #0b0e0c !important;
+  border: 1px solid rgba(244, 241, 234, 0.16) !important;
+  border-radius: 1rem !important;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+.watch-art-mount .art-video-player .art-settings .art-setting-panel {
+  max-height: calc(min(64vh, 440px) - 58px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.watch-art-mount .art-video-player .art-settings .art-setting-item {
+  min-height: 42px;
+  padding: 0 11px;
+  margin: 2px 1px;
+  border-radius: 0.55rem;
+}
+
+.watch-art-mount .art-video-player .art-settings .art-setting-item:hover {
+  background: rgba(244, 241, 234, 0.075);
+}
+
+.watch-art-mount .art-video-player .art-settings .art-setting-item.art-current {
+  background: rgba(255, 92, 61, 0.12);
+}
+
+.watch-art-mount .art-video-player .art-settings .art-setting-item-left-text {
+  font-size: 0.8rem;
+  font-weight: 550;
+}
+
+.watch-art-mount .art-video-player .art-settings .art-setting-item-left-icon {
+  width: 20px;
+  height: 20px;
+  opacity: 0.82;
+}
+
+.watch-art-mount .art-video-player .art-settings .art-setting-item-right {
+  font-size: 0.72rem;
+  color: rgba(244, 241, 234, 0.62);
+}
+
+.watch-art-mount .art-video-player .art-settings .art-setting-item-back {
+  position: sticky;
+  top: -7px;
+  z-index: 2;
+  min-height: 40px;
+  margin: -7px -7px 5px;
+  padding: 0 13px;
+  background: #0b0e0c;
+  border-bottom: 1px solid rgba(244, 241, 234, 0.1);
+  border-radius: 1rem 1rem 0 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+@media (max-width: 768px) {
+  .watch-art-mount .art-video-player .art-settings {
+    right: 8px !important;
+    left: 8px !important;
+    bottom: calc(58px + env(safe-area-inset-bottom, 0px)) !important;
+    width: auto !important;
+    max-width: none !important;
+    max-height: 58% !important;
+  }
+
+  .watch-art-mount .art-video-player .art-settings .art-setting-panel {
+    max-height: calc(58vh - 70px);
+  }
+}
+
+/* ── Transport: one professional circular play/pause button ───────────── */
+.watch-art-mount
+  .art-video-player
+  .art-controls
+  .art-control.art-control-playAndPause {
+  width: 2.5rem !important;
+  height: 2.5rem !important;
+  min-width: 2.5rem !important;
+  min-height: 2.5rem !important;
+  margin-right: 0.4rem !important;
+  color: #0b0d0b !important;
+  background: var(--global-text, #f4f1ea) !important;
+  border-radius: 50% !important;
+  box-shadow:
+    0 6px 18px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease,
+    box-shadow 150ms ease !important;
+}
+
+.watch-art-mount
+  .art-video-player
+  .art-controls
+  .art-control.art-control-playAndPause
+  .art-icon {
+  width: 1.05rem !important;
+  height: 1.05rem !important;
+}
+
+.watch-art-mount
+  .art-video-player
+  .art-controls
+  .art-control.art-control-playAndPause
+  .art-icon
+  svg {
+  width: 100% !important;
+  height: 100% !important;
+  filter: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .watch-art-mount
+    .art-video-player
+    .art-controls
+    .art-control.art-control-playAndPause:hover {
+    background: #fffdf8 !important;
+    transform: scale(1.04);
+    box-shadow:
+      0 8px 22px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  }
+}
+
+.watch-art-mount
+  .art-video-player
+  .art-controls
+  .art-control.art-control-playAndPause:active {
+  transform: scale(0.95);
+}
+
+/* Mobile scattered controls keep the same circle, one size down. */
+@media (max-width: 760px) {
+  .watch-art-mount
+    .art-video-player
+    .art-controls
+    .art-control.art-control-playAndPause {
+    width: 2rem !important;
+    height: 2rem !important;
+    min-width: 2rem !important;
+    min-height: 2rem !important;
+    margin-right: 0 !important;
+  }
+
+  .watch-art-mount
+    .art-video-player
+    .art-controls
+    .art-control.art-control-playAndPause
+    .art-icon,
+  .watch-art-mount
+    .art-video-player
+    .art-controls
+    .art-control.art-control-playAndPause
+    .art-icon
+    svg {
+    width: 0.9rem !important;
+    height: 0.9rem !important;
+  }
+}
+
+/* The global `.art-video-player svg { fill: var(--art-font-color) }` would
+   paint the transport glyph white on the light circle. CurrentColor keeps
+   it dark and lets :hover/:active states stay in sync. */
+.watch-art-mount
+  .art-video-player
+  .art-controls
+  .art-control.art-control-playAndPause
+  svg,
+.watch-art-mount
+  .art-video-player
+  .art-controls
+  .art-control.art-control-playAndPause
+  svg
+  * {
+  fill: currentColor !important;
+}
+
+/* Touch has no hover: ArtPlayer's hover tooltip/popup otherwise sticks to
+   the volume control after a tap. */
+@media (hover: none), (pointer: coarse) {
+  .watch-art-mount .art-video-player .art-tooltip,
+  .watch-art-mount .art-video-player .art-volume-panel {
+    display: none !important;
+  }
+}
+
+/* ── Player loading shell ─────────────────────────────────────────────────
+   Mirrors the live ArtPlayer frame (16:9 stage + the 2.1rem action row),
+   with the episode still as the first frame and the real control chrome at
+   0:00 / 0:00. The real player replaces it in place when the source lands. */
+.watchPlayerLoading {
+  width: 100%;
+  overflow: hidden;
+  background: #000;
+  border-radius: var(--global-border-radius);
+}
+
+.watchPlayerLoadingStage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+}
+
+.watchPlayerLoadingPoster {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.watchPlayerLoadingScrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.12) 0%,
+    rgba(0, 0, 0, 0.08) 52%,
+    rgba(0, 0, 0, 0.72) 100%
+  );
+}
+
+.watchPlayerLoadingSpinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: watchPlayerLoadingSpin 0.85s linear infinite;
+}
+
+@keyframes watchPlayerLoadingSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.watchPlayerLoadingBottom {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0 12px 10px;
+  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+}
+
+.watchPlayerLoadingProgress {
+  height: 4px;
+  margin-bottom: 10px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.32);
+  border-radius: 3px;
+}
+
+.watchPlayerLoadingProgressFill {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--primary-accent, #ff5c3d);
+  border-radius: 3px;
+}
+
+.watchPlayerLoadingControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 40px;
+}
+
+.watchPlayerLoadingPill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 12px;
+  color: #fff;
+  background: rgba(20, 20, 20, 0.78);
+  border-radius: 999px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.watchPlayerLoadingPill--left {
+  padding-left: 0;
+}
+
+.watchPlayerLoadingPlay {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: #0b0d0b;
+  font-size: 1.35rem;
+  background: var(--global-text, #f4f1ea);
+  border-radius: 50%;
+}
+
+.watchPlayerLoadingIcon {
+  flex: 0 0 auto;
+  font-size: 1.2rem;
+  opacity: 0.92;
+}
+
+.watchPlayerLoadingTime {
+  min-width: 6.6rem;
+  color: #fff;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.watchPlayerLoadingMenu {
+  height: auto;
+  min-height: 2.1rem;
+  margin-top: 0;
+}
+
+.watchPlayerLoadingMenuChip {
+  display: inline-flex;
+  gap: 0.22rem;
+  align-items: center;
+  padding: 0 0.5rem;
+  color: var(--global-text-muted);
+  font-size: 0.72rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.watchPlayerLoadingMenuChip svg {
+  color: var(--primary-accent, #ff5c3d);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 760px) {
+  .watchPlayerLoadingSpinner {
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+  }
+
+  .watchPlayerLoadingPill--right {
+    display: none;
+  }
+
+  .watchPlayerLoadingPill--left {
+    width: 100%;
+    justify-content: flex-start;
+    padding-right: 10px;
+    background: rgba(20, 20, 20, 0.62);
+  }
+
+  .watchPlayerLoadingTime {
+    margin-left: auto;
+    min-width: 0;
+    font-size: 11px;
+  }
+
+  .watchPlayerLoadingIcon {
+    font-size: 1.05rem;
+  }
+
+  .watchPlayerLoadingMenu {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watchPlayerLoadingSpinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* Keeps the loading shell over the real player until ArtPlayer has a
+   decodable first frame. Absolute so it never changes the player's height;
+   the same poster and chrome mean the hand-off is invisible. */
+.watchPlayerLoadingOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  overflow: hidden;
+  background: #000;
+  border-radius: inherit;
+}
+
+.watchPlayerLoadingOverlay .watchPlayerLoading {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: inherit;
+}
+
+.watchPlayerLoadingOverlay .watchPlayerLoadingStage {
+  flex: 1 1 auto;
+  height: auto;
+  aspect-ratio: auto;
+}
+
+.watchPlayerLoadingOverlay .watchPlayerLoadingMenu {
+  flex: 0 0 2.1rem;
+}
+
+/* ── Subtitle range rows: readable values, full-width sliders ────────────
+   The 280px settings panel cannot fit a label, a 120px range and "100%"
+   on one 35px row — the value clipped to "1…". Subtitle ranges now put the
+   label on its own line, then a full-width track with the live value. */
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleSize'],
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitlePosition'],
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleOutlineThickness'] {
+  flex-wrap: wrap !important;
+  height: auto !important;
+  min-height: 62px !important;
+  padding: 10px 16px !important;
+  row-gap: 7px;
+}
+
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleSize']
+  .art-setting-item-left,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitlePosition']
+  .art-setting-item-left,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleOutlineThickness']
+  .art-setting-item-left {
+  flex: 1 1 100% !important;
+}
+
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleSize']
+  .art-setting-item-right,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitlePosition']
+  .art-setting-item-right,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleOutlineThickness']
+  .art-setting-item-right {
+  flex: 1 1 100% !important;
+  flex-direction: row-reverse !important;
+  justify-content: space-between !important;
+  width: 100%;
+  max-width: 100% !important;
+  gap: 10px !important;
+  overflow: visible !important;
+}
+
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleSize']
+  .art-setting-item-right-icon,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitlePosition']
+  .art-setting-item-right-icon,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleOutlineThickness']
+  .art-setting-item-right-icon {
+  flex: 1 1 auto !important;
+  width: auto !important;
+  min-width: 0;
+  display: flex !important;
+  align-items: center;
+}
+
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleSize']
+  .art-setting-range,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitlePosition']
+  .art-setting-range,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleOutlineThickness']
+  .art-setting-range {
+  width: 100% !important;
+  height: 6px !important;
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleSize']
+  .art-setting-item-right-tooltip,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitlePosition']
+  .art-setting-item-right-tooltip,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleOutlineThickness']
+  .art-setting-item-right-tooltip {
+  flex: 0 0 auto;
+  min-width: 4.8rem;
+  color: var(--art-theme, var(--player-primary-color));
+  font-size: 12px;
+  font-weight: 650;
+  text-align: right;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitlePosition']
+  .art-setting-item-right-tooltip {
+  min-width: 7.2rem;
+}
+
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleSize']
+  .art-setting-range:focus-visible,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitlePosition']
+  .art-setting-range:focus-visible,
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel
+  .art-setting-item[data-name='subtitleOutlineThickness']
+  .art-setting-range:focus-visible {
+  outline: 2px solid var(--art-theme, var(--player-primary-color));
+  outline-offset: 4px;
+}
+
+/* A quiet footer explaining that changes are live. */
+.watch-art-mount
+  .art-video-player
+  .art-settings
+  .art-setting-panel:has([data-name='subtitleSize'])::after {
+  content: 'Changes apply live — drag to adjust';
+  display: block;
+  padding: 8px 16px 10px;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 11px;
+  letter-spacing: 0.01em;
 }

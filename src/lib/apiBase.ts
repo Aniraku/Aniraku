@@ -17,13 +17,13 @@ const developmentApiBase =
 
 const configuredApiBase =
   (
-    // Base64-encoded host only. The plain-URL var (VITE_BACKEND_URL) is
-    // deliberately NOT read anywhere — a dashboard env var set to the plain
-    // URL would otherwise be baked into the bundle verbatim by Vite and
-    // re-leak the endpoint.
-    import.meta.env.VITE_BACKEND_HOST_B64 as string | undefined
-      ? `https://${b64(import.meta.env.VITE_BACKEND_HOST_B64 as string)}`
-      : ''
+    // In dev, always use the same-origin Vite proxy. The production host
+    // override is for packaged builds only.
+    import.meta.env.DEV
+      ? ''
+      : (import.meta.env.VITE_BACKEND_HOST_B64 as string | undefined)
+        ? `https://${b64(import.meta.env.VITE_BACKEND_HOST_B64 as string)}`
+        : ''
   ).replace(/\/+$/, '');
 
 void developmentApiBase; // dev uses the vite server proxy (same-origin too)
@@ -70,12 +70,16 @@ export const PLAYBACK_BASE = securePlaybackBase;
  * function (same-origin playback, exactly as before).
  */
 export function playbackUrl(url: string): string {
-  if (!url || !PLAYBACK_BASE || PLAYBACK_BASE === API_BASE) return url;
-  if (url.startsWith(`${API_BASE}/api/v1/`)) {
-    return PLAYBACK_BASE + url.slice(API_BASE.length);
+  // If a playback host is explicitly configured, use it. Otherwise fall back
+  // to the API host when one is configured: metadata and playback must not
+  // split between a working backend and a dead same-origin proxy.
+  const base = PLAYBACK_BASE || API_BASE;
+  if (!url || !base) return url;
+  if (url.startsWith(`${API_BASE}/api/v1/`) && base !== API_BASE) {
+    return base + url.slice(API_BASE.length);
   }
   if (url.startsWith('/api/v1/') || url.startsWith('/ani/v1/')) {
-    return PLAYBACK_BASE + url;
+    return base + url;
   }
   return url;
 }

@@ -44,6 +44,48 @@ import {
 
 const SHIELDED_JSON_RE = /^\/api\/v1\/(stream|servers)$/;
 
+function isCacheableMetadata(request, url) {
+  if (request.method !== 'GET') return false;
+  // /servers is deliberately NOT cached: stale server pools / k-links push
+  // playback into the fallback path.
+  return /^\/api\/v1\/anime\/[^/]+\/(episodes|track|logo)$/.test(
+    url.pathname,
+  );
+}
+
+// /servers is the one response that used to name the actual providers in
+// the browser. Generic labels keep the picker functional while the provider
+// identity stays server-side. Source URLs are already opaque k-links.
+function obscureServers(text) {
+  try {
+    const data = JSON.parse(text);
+    if (!Array.isArray(data)) return text;
+    const perLang = new Map();
+    return JSON.stringify(
+      data.map((server) => {
+        if (!server || typeof server !== 'object') return server;
+        const lang = typeof server.lang === 'string' ? server.lang : 'sub';
+        const index = (perLang.get(lang) || 0) + 1;
+        perLang.set(lang, index);
+        const { provider: _provider, ...rest } = server;
+        return {
+          ...rest,
+          name: `Server ${index}`,
+          sources: Array.isArray(rest.sources)
+            ? rest.sources.map((source) => {
+                if (!source || typeof source !== 'object') return source;
+                const { headers: _headers, ...clean } = source;
+                return clean;
+              })
+            : rest.sources,
+        };
+      }),
+    );
+  } catch {
+    return text;
+  }
+}
+
 function jsonResponse(status, code) {
   return new Response(JSON.stringify({ error: code }), {
     status,
@@ -293,6 +335,21 @@ export async function onRequest(context) {
   const origin = url.origin;
   const shielding = shieldEnabled(env);
 
+  // Edge cache for low-volume metadata endpoints. These are the only
+  // function-served reads that still happen per user, so caching them at
+  // the edge (short TTL) keeps Cloudflare Pages function invocations down
+  // without changing the client. Streaming bytes are NOT cached here.
+  const cacheable = isCacheableMetadata(request, url);
+  const cacheTtl = cacheable ? 3600 : 0;
+  if (cacheable) {
+    try {
+      const cached = await caches.default.match(request);
+      if (cached) return cached;
+    } catch {
+      // Cache API unavailable — fall through to upstream.
+    }
+  }
+
   // --- opaque media route -----------------------------------------------
   // Two spellings are served identically: the path form
   // /api/v1/proxy/k/<token>[/<rel-path>] and the query form ?k=<token>
@@ -305,7 +362,10 @@ export async function onRequest(context) {
   }
 
   // --- shielded JSON endpoints (/stream, /servers) -----------------------
-  if (shielding && SHIELDED_JSON_RE.test(url.pathname)) {
+  // /servers is always handled here (even if the k-link shield is off) so
+  // provider names never reach the browser.
+  const isServers = url.pathname === '/api/v1/servers';
+  if (isServers || (shielding && SHIELDED_JSON_RE.test(url.pathname))) {
     const response = await fetch(
       `${backendOrigin}${url.pathname}${url.search}`,
       forwarded(request, env),
@@ -324,14 +384,31 @@ export async function onRequest(context) {
     const text = await response.text();
     let body = text;
     try {
-      if (looksLikeJson(body)) body = await shieldJsonText(body, env, origin);
+      if (shielding && looksLikeJson(body)) {
+        body = await shieldJsonText(body, env, origin);
+      }
     } catch {
       body = text; // never let the shield break playback
     }
-    return new Response(body, {
+    if (isServers) body = obscureServers(body);
+    const out = new Response(body, {
       status: response.status,
       headers: rewrittenHeaders(response),
     });
+    if (isServers) {
+      out.headers.set('cache-control', 'no-store');
+    } else if (cacheable) {
+      out.headers.set(
+        'cache-control',
+        `public, max-age=${cacheTtl}, s-maxage=${cacheTtl}`,
+      );
+      try {
+        await caches.default.put(request, out.clone());
+      } catch {
+        // ignore cache write failures
+      }
+    }
+    return out;
   }
 
   // --- legacy media proxy passthrough (backend does the fetching) --------
@@ -339,7 +416,7 @@ export async function onRequest(context) {
   // the client's &headers=<json> param is sealed into the minted tokens.
   if (shielding && url.pathname.startsWith('/api/v1/proxy')) {
     const rawUrl = url.searchParams.get('url') || '';
-    let sealedHeaders = null;
+    let sealedHeaders;
     try {
       sealedHeaders = JSON.parse(url.searchParams.get('headers') || 'null');
     } catch {
@@ -382,6 +459,17 @@ export async function onRequest(context) {
   );
   const out = new Response(response.body, response);
   scrubUpstreamHeaders(out.headers);
+  if (cacheable) {
+    out.headers.set(
+      'cache-control',
+      `public, max-age=${cacheTtl}, s-maxage=${cacheTtl}`,
+    );
+    try {
+      await caches.default.put(request, out.clone());
+    } catch {
+      // ignore cache write failures
+    }
+  }
   return out;
 }
 

@@ -88,7 +88,7 @@ export async function onRequest(context) {
   if (!meta || path.includes('.')) return next();
 
   let html;
-  let templateHeaders = null;
+  let templateHeaders;
   try {
     const res = await env.ASSETS.fetch(new URL('/index.html', url.origin));
     if (!res.ok) return next();

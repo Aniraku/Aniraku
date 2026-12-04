@@ -8,14 +8,9 @@ const Band = styled.div`
   position: relative;
   width: 100vw;
   margin-left: calc(50% - 50vw);
-  padding: 2.75rem 0 1.5rem;
-  background:
-    radial-gradient(
-      120% 190% at 88% -30%,
-      var(--primary-accent-tr),
-      transparent 58%
-    ),
-    linear-gradient(180deg, var(--global-secondary-bg), transparent 96%);
+  padding: clamp(1.5rem, 4vw, 3rem) 0 clamp(1rem, 2vw, 1.5rem);
+  background: transparent;
+  border-bottom: 1px solid var(--line-soft);
 `;
 
 const Inner = styled.div`
@@ -26,10 +21,10 @@ const Inner = styled.div`
 
 const Title = styled.h1`
   margin: 0;
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
+  font-size: clamp(2.2rem, 5.2vw, 4.4rem);
+  font-weight: 760;
+  letter-spacing: -0.06em;
+  line-height: 0.98;
   color: var(--global-text);
 
   span {
@@ -43,9 +38,9 @@ const Title = styled.h1`
 `;
 
 const Sub = styled.p`
-  margin: 0.5rem 0 0;
-  max-width: 52ch;
-  font-size: 0.9rem;
+  margin: 0.7rem 0 0;
+  max-width: 56ch;
+  font-size: 0.95rem;
   line-height: 1.5;
   color: var(--global-text-muted);
 `;

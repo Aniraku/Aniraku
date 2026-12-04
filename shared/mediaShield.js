@@ -96,8 +96,14 @@ export async function mintK(origin, url, headers, env) {
       new TextEncoder().encode(JSON.stringify(payload)),
     ),
   );
+  // Mint a RELATIVE opaque link (no origin) so the k-link inherits the host
+  // of whatever serves the playlist/JSON it lives in: a playlist served by
+  // the backend keeps its segments on the backend (PLAYBACK_BASE bypass),
+  // while the default same-origin deploy keeps them on the function. The
+  // client's playbackUrl() still rewrites relative k-links in JSON source
+  // URLs to the configured playback base.
   const token = bytesToB64url(new Uint8Array([...iv, ...ct]));
-  return `${origin}${K_PREFIX}${token}`;
+  return `${K_PREFIX}${token}`;
 }
 
 /**

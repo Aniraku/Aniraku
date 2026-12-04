@@ -16,29 +16,41 @@ import { resolveDisplayTitle } from '../../lib/displayLanguage';
 const Sidebar = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1.5rem;
-  transition: 0.2s ease-in-out;
-  @media (min-width: 1000px) {
-    min-width: 22rem;
-  }
+  gap: 1.75rem;
+  width: 100%;
+  min-width: 0;
+
   .Section-Title {
     display: flex;
     gap: 0.4rem;
     align-items: center;
-    margin: 0;
-    padding: 0 0 0.75rem 0;
+    margin: 0 0 0.85rem;
+    padding: 0;
     color: var(--global-text);
-    font-size: 1.25rem;
+    font-size: clamp(1.1rem, 1.8vw, 1.35rem);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.03em;
   }
 `;
 
+/* Recommendations read as a poster-card grid, matching the rest of the
+   site, instead of a narrow stacked sidebar list. */
 const SidebarContainer = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
   padding: 0;
   background-color: transparent;
   border: none;
   border-radius: 0;
+
+  .Section-Title {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 640px) {
+    grid-template-columns: 1fr;
+  }
 `;
 
 // Rail card: poster + quiet meta, hover lifts the surface — no margin
@@ -46,7 +58,8 @@ const SidebarContainer = styled.div`
 const Card = styled.div`
   position: relative;
   display: flex;
-  height: 5.5rem;
+  align-items: stretch;
+  min-height: 5.5rem;
   background-color: var(--global-card-bg);
   border-radius: var(--radius-md);
   align-items: center;
@@ -72,7 +85,7 @@ const Card = styled.div`
 
 const AnimeImage = styled.img`
   width: 4rem;
-  height: 5.5rem;
+  align-self: stretch;
   object-fit: cover;
   border-radius: var(--radius-sm) 0 0 var(--radius-sm);
 `;
@@ -92,6 +105,17 @@ const Title = styled.p`
   line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+`;
+
+const Summary = styled.p`
+  display: -webkit-box;
+  margin: 0.15rem 0 0.3rem;
+  overflow: hidden;
+  color: var(--global-text-muted);
+  font-size: 0.7rem;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 `;
 
 const Details = styled.p`
@@ -116,6 +140,12 @@ const DetailSegment = styled.span`
   align-items: center;
   gap: 0.25rem;
 `;
+
+const stripSummary = (value?: string): string =>
+  (value || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 export const AnimeDataList: React.FC<{ animeData: Anime }> = ({
   animeData,
@@ -172,6 +202,11 @@ export const AnimeDataList: React.FC<{ animeData: Anime }> = ({
                       <Title>
                         {resolveDisplayTitle(relation.title)}
                       </Title>
+                      {stripSummary((relation as { description?: string }).description) && (
+                        <Summary>
+                          {stripSummary((relation as { description?: string }).description)}
+                        </Summary>
+                      )}
                       <Details
                         aria-label={`Details about ${resolveDisplayTitle(relation.title)}`}
                       >
@@ -223,6 +258,11 @@ export const AnimeDataList: React.FC<{ animeData: Anime }> = ({
                       <Title>
                         {resolveDisplayTitle(recommendation.title)}
                       </Title>
+                      {stripSummary((recommendation as { description?: string }).description) && (
+                        <Summary>
+                          {stripSummary((recommendation as { description?: string }).description)}
+                        </Summary>
+                      )}
                       <Details
                         aria-label={`Details about ${resolveDisplayTitle(recommendation.title)}`}
                       >

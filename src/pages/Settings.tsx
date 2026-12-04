@@ -106,29 +106,36 @@ interface RowConfig {
   action?: 'shortcuts';
 }
 
-const Goback = styled.div`
-  border-radius: var(--global-border-radius);
-  display: flex;
-  cursor: pointer;
-  justify-content: center;
+const Goback = styled.button`
+  display: inline-flex;
   align-items: center;
-  background-color: var(--global-div);
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--global-text);
-  width: 3rem;
-  margin-right: 0.75rem;
-  border: 1px solid var(--global-border-color);
+  font-size: 1.1rem;
+  cursor: pointer;
+  background: rgba(244, 241, 234, 0.06);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+
   &:hover {
-    background-color: var(--global-button-hover-bg);
+    background-color: rgba(244, 241, 234, 0.12);
+    border-color: rgba(244, 241, 234, 0.3);
   }
   &:active {
-    transform: scale(0.975);
+    transform: scale(0.95);
   }
 `;
 
 const SettingsLayout = styled.div`
   display: grid;
-  grid-template-columns: 13.5rem minmax(0, 1fr);
-  gap: 1.75rem;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: clamp(1.25rem, 3vw, 2.5rem);
   align-items: start;
 
   @media (max-width: 860px) {
@@ -139,33 +146,33 @@ const SettingsLayout = styled.div`
 
 const NavRail = styled.nav`
   position: sticky;
-  top: 0;
+  top: 1rem;
   z-index: var(--z-index-above);
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
-  padding: 0.25rem;
-  margin: -0.25rem;
+  gap: 1.15rem;
+  padding: 1rem;
+  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 1rem;
 
   /* Mobile + modal: one horizontal, scrollable chip strip that stays
      reachable while the panes scroll under it. */
   @media (max-width: 860px) {
+    position: static;
     flex-direction: row;
     align-items: center;
     gap: 1rem;
     overflow-x: auto;
-    padding: 0.4rem 0.5rem;
-    margin: 0 0 0.25rem;
+    padding: 0.5rem;
     background-color: var(--global-primary-bg);
-    border-bottom: 1px solid var(--global-border-color);
+    border-right: none;
+    border-left: none;
+    border-radius: 0;
     scrollbar-width: none;
 
     &::-webkit-scrollbar {
       display: none;
-    }
-
-    &:last-child {
-      margin-left: auto;
     }
   }
 `;
@@ -173,7 +180,7 @@ const NavRail = styled.nav`
 const NavGroup = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.2rem;
 
   @media (max-width: 860px) {
     flex-direction: row;
@@ -183,12 +190,16 @@ const NavGroup = styled.div`
 `;
 
 const NavGroupLabel = styled.span`
-  padding: 0 0.6rem 0.35rem;
-  font-size: 0.7rem;
-  font-weight: 700;
+  padding: 0 0.55rem 0.4rem;
   color: var(--global-text-muted);
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+
+  @media (max-width: 860px) {
+    display: none;
+  }
 `;
 
 const NavIcon = styled.span<{ $active: boolean }>`
@@ -197,66 +208,77 @@ const NavIcon = styled.span<{ $active: boolean }>`
   font-size: 1rem;
   color: ${({ $active }) =>
     $active ? 'var(--primary-accent)' : 'var(--global-text-muted)'};
-  transition: color 0.15s ease;
+  transition: color 160ms ease;
 `;
 
 const NavItem = styled.button<{ $active: boolean }>`
   position: relative;
   display: flex;
-  gap: 0.55rem;
+  gap: 0.6rem;
   align-items: center;
-  padding: 0.6rem 0.7rem;
-  font-size: 0.92rem;
-  font-weight: ${({ $active }) => ($active ? 600 : 500)};
+  min-height: 2.75rem;
+  padding: 0.55rem 0.75rem;
   color: ${({ $active }) =>
-    $active ? 'var(--primary-accent)' : 'var(--global-text)'};
+    $active ? 'var(--global-text)' : 'var(--global-text-muted-strong)'};
+  font-family: var(--app-font-family);
+  font-size: 0.86rem;
+  font-weight: ${({ $active }) => ($active ? 650 : 500)};
   text-align: left;
-  background-color: ${({ $active }) =>
-    $active ? 'var(--primary-accent-tr)' : 'transparent'};
-  border: none;
-  border-radius: var(--global-border-radius);
   cursor: pointer;
+  background-color: ${({ $active }) =>
+    $active ? 'rgba(244, 241, 234, 0.07)' : 'transparent'};
+  border: 1px solid
+    ${({ $active }) => ($active ? 'var(--line-soft)' : 'transparent')};
+  border-radius: 0.7rem;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
 
-  /* Desktop: active accent bar down the left edge */
   @media (min-width: 861px) {
     &::before {
       content: '';
       position: absolute;
+      top: 25%;
+      bottom: 25%;
       left: 0;
-      top: 20%;
-      bottom: 20%;
-      width: 3px;
-      border-radius: 999px;
+      width: 2px;
       background-color: var(--primary-accent);
+      border-radius: var(--radius-pill);
       opacity: ${({ $active }) => ($active ? 1 : 0)};
-      transition: opacity 0.15s ease;
+      transition: opacity 160ms ease;
     }
   }
 
-  /* Mobile: pill chips with 44px touch targets */
   @media (max-width: 860px) {
+    padding: 0.5rem 0.9rem;
     white-space: nowrap;
-    min-height: 2.75rem;
-    padding: 0.45rem 0.9rem;
+    background-color: ${({ $active }) =>
+      $active ? 'var(--global-text)' : 'var(--global-div)'};
+    color: ${({ $active }) =>
+      $active ? '#0b0d0b' : 'var(--global-text-muted)'};
     border: 1px solid
-      ${({ $active }) =>
-        $active ? 'var(--primary-accent)' : 'var(--global-border-color)'};
-    border-radius: 999px;
+      ${({ $active }) => ($active ? 'var(--global-text)' : 'var(--line-soft)')};
+    border-radius: var(--radius-pill);
   }
 
   &:hover {
-    background-color: var(--global-button-hover-bg);
+    color: var(--global-text);
+    background-color: rgba(244, 241, 234, 0.1);
+  }
+
+  @media (max-width: 860px) {
+    &:hover {
+      color: ${({ $active }) => ($active ? '#0b0d0b' : 'var(--global-text)')};
+    }
   }
 `;
 
 const VersionChip = styled.span`
   margin-top: auto;
-  padding: 0 0.6rem;
-  font-size: 0.72rem;
+  padding: 0 0.55rem;
   color: var(--global-text-muted);
+  font-size: 0.68rem;
 
   @media (max-width: 860px) {
     display: none;
@@ -304,69 +326,90 @@ const Kbd = styled.kbd`
 `;
 
 const SettingsDiv = styled.div`
-  gap: 1rem;
   display: flex;
-  /* Fill the modal body so PaneScroll below can own the scrolling while the
-     "Settings" header (and the panel ✕) stay put. */
-  flex: 1;
-  min-height: 0;
   flex-direction: column;
+  gap: 1.25rem;
   align-items: stretch;
   justify-content: flex-start;
-  width: 100%;
+  width: min(100%, 74rem);
+  min-height: calc(100dvh - var(--shell-top) - 3rem);
+  margin: 0 auto;
+  padding-bottom: 5rem;
   text-align: left;
 `;
 
-// Scroll pane under the fixed header: cards scroll inside this box.
+// Full-page settings own the document scroll; inside the Profile modal the
+// ModalBody scrolls, so this wrapper only carries layout.
 const PaneScroll = styled.div`
-  flex: 1;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  overflow-y: auto;
+  overflow: visible;
 `;
 
-const Title = styled.h2`
+const Title = styled.h1`
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  color: var(--global-text);
-  font-size: 1.4rem;
-  font-weight: 700;
+  gap: 0.75rem;
   margin: 0;
+  color: var(--global-text);
+  font-size: clamp(2rem, 4.5vw, 3.4rem);
+  font-weight: 760;
+  letter-spacing: -0.055em;
+  line-height: 1;
 `;
 
-const PreferencesTable = styled.div`
-  /* content-box would stack the padding + border on top of width: 100%,
-     overflowing the grid column by ~34px — the horizontal scrollbar and
-     the clipped right edge in the settings modal. */
+const PreferencesTable = styled.section`
   box-sizing: border-box;
-  background-color: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
   width: 100%;
-  padding: 0.5rem 1rem 1rem;
+  padding: 0.4rem 1.15rem 1.1rem;
+  margin-bottom: 0.9rem;
+  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 1rem;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
 `;
 
 const SectionTitle = styled.h3`
   display: flex;
-  gap: 0.5rem;
+  gap: 0.55rem;
   align-items: center;
+  margin: 0.95rem 0 0.45rem;
   color: var(--global-text-muted);
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: 0.68rem;
+  font-weight: 750;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  margin: 1rem 0 0.5rem;
+
+  &::before {
+    content: '';
+    width: 0.35rem;
+    height: 0.35rem;
+    background: var(--primary-accent);
+    border-radius: 50%;
+  }
 `;
 
 const Row = styled.div`
   display: flex;
-  justify-content: space-between;
-  align-items: center;
   gap: 1rem;
-  padding: 0.6rem 0;
-  border-bottom: 1px solid var(--global-border-color);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.4rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line-soft);
 
   &:last-child {
     border-bottom: none;
+  }
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
   }
 `;
 
@@ -374,57 +417,68 @@ const RowLabel = styled.div`
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: 0.22rem;
   min-width: 0;
 `;
 
 const RowTitle = styled.span`
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
   color: var(--global-text);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
 `;
 
 const RowDescription = styled.span`
-  font-size: 0.75rem;
-  font-weight: 400;
-  line-height: 1.35;
+  max-width: 62ch;
   color: var(--global-text-muted);
+  font-size: 0.76rem;
+  font-weight: 400;
+  line-height: 1.5;
 `;
 
 const ThemeGrid = styled.div`
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
-  gap: 0.6rem;
-  padding: 0.5rem 0;
+  gap: 0.55rem;
+  padding: 0.5rem 0 0.35rem;
 `;
 
 const ThemeCard = styled.button<{ $active: boolean }>`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.4rem;
-  background: ${({ $active }) =>
-    $active ? 'var(--primary-accent-bg)' : 'var(--global-tertiary-bg)'};
+  gap: 0.45rem;
+  min-height: 4.5rem;
+  padding: 0.85rem 0.4rem;
   color: ${({ $active }) =>
     $active ? 'var(--global-text)' : 'var(--global-text-muted)'};
-  border: 1px solid
-    ${({ $active }) =>
-      $active ? 'var(--primary-accent)' : 'var(--global-border-color)'};
-  border-radius: var(--global-border-radius);
   font-family: var(--app-font-family);
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 0.8rem 0.4rem;
+  font-size: 0.76rem;
+  font-weight: 650;
   cursor: pointer;
-  transition: 0.15s ease;
+  background: ${({ $active }) =>
+    $active ? 'rgba(244, 241, 234, 0.08)' : 'var(--global-div-tr)'};
+  border: 1px solid
+    ${({ $active }) => ($active ? 'var(--primary-accent)' : 'var(--line-soft)')};
+  border-radius: 0.8rem;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
 
   svg {
     font-size: 1.2rem;
   }
 
   &:hover {
-    background: ${({ $active }) =>
-      $active ? 'var(--primary-accent-bg)' : 'var(--global-button-hover-bg)'};
     color: var(--global-text);
+    background: rgba(244, 241, 234, 0.09);
+    border-color: var(--line-strong);
   }
   &:active {
     transform: scale(0.97);
@@ -436,18 +490,28 @@ const StyledButton = styled.button<{ $danger?: boolean }>`
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  background: var(--global-tertiary-bg);
-  color: ${({ $danger }) => ($danger ? '#e5484d' : 'var(--global-text)')};
-  padding: 0.4rem 0.9rem;
-  cursor: pointer;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  color: ${({ $danger }) =>
+    $danger ? 'var(--cancelled-indicator-color)' : 'var(--global-text)'};
   font-family: var(--app-font-family);
-  font-size: 0.8rem;
-  transition: background-color 0.2s ease-in-out;
+  font-size: 0.78rem;
+  font-weight: 650;
+  cursor: pointer;
+  background: rgba(244, 241, 234, 0.06);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
 
   &:hover {
-    background: var(--global-button-hover-bg);
+    background: rgba(244, 241, 234, 0.11);
+    border-color: rgba(244, 241, 234, 0.3);
+  }
+  &:active {
+    transform: scale(0.97);
   }
   &:disabled {
     opacity: 0.6;
@@ -456,43 +520,55 @@ const StyledButton = styled.button<{ $danger?: boolean }>`
 `;
 
 const StyledInput = styled.input`
-  background: var(--global-tertiary-bg);
+  min-height: 2.75rem;
+  padding: 0 0.85rem;
   color: var(--global-text);
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
   font-family: var(--app-font-family);
-  font-size: 0.8rem;
-  transition: background-color 0.2s ease-in-out;
+  font-size: 0.84rem;
+  background: var(--global-secondary-bg);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+
+  &::placeholder {
+    color: var(--global-text-muted);
+  }
 
   &:focus {
-    outline: none;
     border-color: var(--primary-accent);
+    outline: none;
   }
 `;
 
 const Badge = styled.span<{ $ok: boolean }>`
-  display: inline-block;
-  padding: 0.05rem 0.45rem;
-  border-radius: 999px;
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: ${({ $ok }) => ($ok ? '#4ade80' : 'var(--global-text-muted)')};
-  background: ${({ $ok }) =>
-    $ok ? 'rgba(74, 222, 128, 0.12)' : 'var(--global-tertiary-bg)'};
+  display: inline-flex;
+  align-items: center;
+  padding: 0.12rem 0.55rem;
+  color: ${({ $ok }) =>
+    $ok ? 'var(--ongoing)' : 'var(--global-text-muted)'};
+  font-size: 0.62rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: var(--global-secondary-bg);
   border: 1px solid
-    ${({ $ok }) =>
-      $ok ? 'rgba(74, 222, 128, 0.35)' : 'var(--global-border-color)'};
+    ${({ $ok }) => ($ok ? 'var(--ongoing)' : 'var(--line-soft)')};
+  border-radius: var(--radius-pill);
 `;
 
-// ── Danger Zone (no --global-danger var exists in themes.css — #e5484d is
-// the danger accent already used by the modal's $danger styles) ────────────
+// ── Danger Zone ─────────────────────────────────────────────────────────────
 const DangerTable = styled(PreferencesTable)`
-  border-color: rgba(229, 72, 77, 0.4);
+  border-color: var(--cancelled-indicator-color);
 `;
 
 const DangerTitle = styled(SectionTitle)`
-  color: #e5484d;
+  color: var(--cancelled-indicator-color);
+
+  &::before {
+    background: var(--cancelled-indicator-color);
+  }
 `;
 
 const DangerBtn = styled.button`
@@ -500,18 +576,25 @@ const DangerBtn = styled.button`
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  background: rgba(229, 72, 77, 0.12);
-  border: 1px solid rgba(229, 72, 77, 0.45);
-  border-radius: var(--global-border-radius);
-  color: #e5484d;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  color: var(--cancelled-indicator-color);
   font-family: var(--app-font-family);
-  font-size: 0.8rem;
-  padding: 0.4rem 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 650;
   cursor: pointer;
-  transition: background-color 0.2s ease-in-out;
+  background: var(--global-secondary-bg);
+  border: 1px solid var(--cancelled-indicator-color);
+  border-radius: var(--radius-pill);
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
 
   &:hover {
-    background: rgba(229, 72, 77, 0.2);
+    background: var(--primary-accent-dk-tr);
+  }
+  &:active {
+    transform: scale(0.97);
   }
   &:disabled {
     opacity: 0.6;
@@ -523,15 +606,15 @@ const DangerInput = styled(StyledInput)`
   max-width: 15rem;
 
   &:focus {
-    border-color: #e5484d;
+    border-color: var(--cancelled-indicator-color);
   }
 `;
 
 const DangerMsg = styled.span`
-  font-size: 0.75rem;
-  color: #e5484d;
-  line-height: 1.35;
   margin-top: 0.5rem;
+  color: var(--cancelled-indicator-color);
+  font-size: 0.75rem;
+  line-height: 1.35;
 `;
 
 // Page-local inline Undo strip (the affordance lives on the page, not in a
@@ -543,15 +626,15 @@ const UndoBar = styled.div`
   gap: 0.75rem;
   flex-wrap: wrap;
   margin-top: 0.75rem;
-  padding: 0.6rem 0.8rem;
-  background: var(--global-tertiary-bg);
+  padding: 0.65rem 0.85rem;
+  background: var(--global-secondary-bg);
   border: 1px solid var(--primary-accent);
-  border-radius: var(--global-border-radius);
+  border-radius: 0.8rem;
 `;
 
 const UndoText = styled.span`
-  font-size: 0.8rem;
   color: var(--global-text);
+  font-size: 0.8rem;
 `;
 
 const THEME_CARDS: {

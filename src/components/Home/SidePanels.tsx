@@ -43,13 +43,13 @@ const PanelHeader = styled.header`
     display: flex;
     gap: 0.5rem;
     align-items: center;
-    font-size: 1.5rem;
+    font-size: clamp(1.25rem, 2vw, 1.65rem);
     font-weight: 700;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.035em;
     color: var(--global-text);
 
     svg {
-      font-size: 1.2rem;
+      font-size: 1.1rem;
       color: var(--primary-accent);
       flex-shrink: 0;
     }
@@ -60,7 +60,7 @@ const PanelHeader = styled.header`
 const CardList = styled.div`
   display: flex;
   flex-direction: row;
-  gap: 0.9rem;
+  gap: 0.8rem;
   width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
@@ -78,21 +78,18 @@ const Card = styled(Link)`
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
-  width: clamp(8.5rem, 13vw, 10.5rem);
+  width: clamp(9.25rem, 15vw, 13rem);
   scroll-snap-align: start;
   overflow: hidden;
   cursor: pointer;
   color: inherit;
   text-decoration: none;
-  background-color: var(--global-card-bg);
+  background-color: transparent;
   border-radius: var(--radius-md);
-  transition:
-    background-color 0.2s ease-in-out,
-    transform 0.2s ease-in-out;
+  transition: transform 0.2s ease-in-out;
 
   @media (hover: hover) and (pointer: fine) {
     &:hover {
-      background-color: var(--global-button-hover-bg);
       transform: translateY(-3px);
     }
   }
@@ -104,21 +101,23 @@ const Card = styled(Link)`
 const CardImage = styled.div`
   position: relative;
   z-index: var(--z-index-above, 1);
-  aspect-ratio: 133 / 184;
+  aspect-ratio: 2 / 3;
   overflow: hidden;
   background-color: var(--global-primary-skeleton);
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-radius: var(--radius-md);
 
   img {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    transition: transform 0.35s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+    transition: transform 0.45s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+      filter 0.25s ease;
   }
 
   ${Card}:hover & {
     img {
-      transform: scale(1.05);
+      transform: scale(1.055);
+      filter: brightness(0.78);
     }
   }
 `;
@@ -128,16 +127,17 @@ const CardContent = styled.div`
   z-index: var(--z-index-above, 1);
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.18rem;
   min-width: 0;
-  padding: 0.5rem 0.6rem 0.6rem;
+  padding: 0.55rem 0.05rem 0;
 `;
 
 const Title = styled.span`
   overflow: hidden;
-  font-size: 0.85rem;
-  font-weight: 600;
+  font-size: 0.84rem;
+  font-weight: 620;
   line-height: 1.3;
+  letter-spacing: -0.015em;
   color: var(--global-text);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -172,6 +172,18 @@ const Details = styled.div`
   svg {
     color: var(--global-text-muted);
   }
+`;
+
+const Summary = styled.span`
+  display: -webkit-box;
+  margin-top: 0.15rem;
+  overflow: hidden;
+  color: var(--global-text-muted);
+  font-size: 0.66rem;
+  font-weight: 450;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 `;
 
 const Detail = styled.span`
@@ -325,6 +337,14 @@ export const SidePanel: React.FC<{
                     </CardImage>
                     <CardContent>
                       <Title>{name}</Title>
+                      {anime.description && (
+                        <Summary>
+                          {anime.description
+                            .replace(/<[^>]+>/g, ' ')
+                            .replace(/\s+/g, ' ')
+                            .trim()}
+                        </Summary>
+                      )}
                       <Details>
                         {!!anime.rating && (
                           <Detail>

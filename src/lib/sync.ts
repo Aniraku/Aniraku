@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import { fetchAnimeEpisodes, ANILIST_GRAPHQL } from '../hooks/useApi';
+import { fetchAnimeEpisodes, anilistQuery } from '../hooks/useApi';
 import { API_BASE } from './apiBase';
 import {
   type HistoryRow,
@@ -451,7 +451,7 @@ export async function healBookmarkStatuses(
   force = false,
 ): Promise<{ checked: number; fixed: number }> {
   const summary = { checked: 0, fixed: 0 };
-  let uid: string | null = null;
+  let uid: string | null;
   try {
     uid = await getSessionUserId();
   } catch {
@@ -1085,24 +1085,18 @@ async function anilistBatchDetail(
     .filter((id) => Number.isInteger(id) && id > 0)
     .slice(0, 50);
   if (!safeIds.length) return {};
-  const variables: Record<string, number> = {};
-  const fields = safeIds.map((id, index) => {
-    variables[`id${index}`] = id;
-    return `m${index}: Media(id: $id${index}, type: ANIME) {
-      id status episodes nextAiringEpisode { episode airingAt }
-    }`;
-  });
-  const query = `query (${safeIds
-    .map((_, index) => `$id${index}: Int!`)
-    .join(', ')}) { ${fields.join('\n')} }`;
   try {
-    const response = await fetch(ANILIST_GRAPHQL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query, variables }),
-    });
-    if (!response.ok) return {};
-    const json = await response.json();
+    const data = await anilistQuery(
+      `query ($ids: [Int], $page: Int, $perPage: Int) {
+        Page(page: $page, perPage: $perPage) {
+          media(id_in: $ids, type: ANIME) {
+            id status episodes nextAiringEpisode { episode airingAt }
+          }
+        }
+      }`,
+      { ids: safeIds, page: 1, perPage: 50 },
+      'low',
+    );
     const result: Record<
       string,
       {
@@ -1111,10 +1105,9 @@ async function anilistBatchDetail(
         nextAiringEpisode?: { episode?: number } | null;
       }
     > = {};
-    safeIds.forEach((id, index) => {
-      const node = json?.data?.[`m${index}`] ?? null;
-      if (node) result[id] = node;
-    });
+    for (const node of data?.Page?.media ?? []) {
+      if (node?.id) result[node.id] = node;
+    }
     return result;
   } catch {
     return {};
@@ -1570,7 +1563,7 @@ let exportJobs: ExportJobs = {};
 const exportJobListeners = new Set<(jobs: ExportJobs) => void>();
 
 function readExportJobs(): void {
-  let raw: string | null = null;
+  let raw: string | null;
   try {
     raw = window.localStorage.getItem(EXPORT_JOB_KEY);
   } catch {
@@ -1833,7 +1826,7 @@ let importJobs: ImportJobs = {};
 const importJobListeners = new Set<(jobs: ImportJobs) => void>();
 
 function readImportJobs(): void {
-  let raw: string | null = null;
+  let raw: string | null;
   try {
     raw = window.localStorage.getItem(IMPORT_JOB_KEY);
   } catch {

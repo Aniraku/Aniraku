@@ -101,7 +101,7 @@ const SupportPrompt = () => {
 
   return <Backdrop role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss() }}>
     <Sheet role="dialog" aria-modal="true" aria-labelledby="support-prompt-title" aria-describedby="support-prompt-copy">
-      <Top><Signal aria-hidden="true"><i /><i /><i /><i /></Signal><span>ANIRAKU / COMMUNITY SUPPORT</span><CloseButton type="button" onClick={dismiss} aria-label="Dismiss support prompt"><FaTimes /></CloseButton></Top>
+      <Top><Signal aria-hidden="true"><i /><i /><i /><i /></Signal><span>Community support</span><CloseButton type="button" onClick={dismiss} aria-label="Dismiss support prompt"><FaTimes /></CloseButton></Top>
       <Mark aria-hidden="true"><FaHeart /></Mark>
       <h2 id="support-prompt-title">Keep Aniraku<br /><em>moving.</em></h2>
       <p id="support-prompt-copy">If Aniraku has helped you find something to watch, voluntary support funds {SUPPORT_FUNDING_COPY.toLowerCase()}</p>
@@ -130,26 +130,31 @@ const SupportPrompt = () => {
 };
 
 const Backdrop = styled.div`
-  position: fixed; z-index: 1450; inset: 0; display: grid; align-items: end; justify-items: center; padding: 16px;
-  background: rgba(0, 0, 0, 0.8); animation: supportFadeIn 180ms cubic-bezier(0.23, 1, 0.32, 1);
+  position: fixed; z-index: 1450; inset: 0; display: grid; align-items: center; justify-items: center; padding: 24px;
+  background: rgba(0, 0, 0, 0.78);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  animation: supportFadeIn 180ms cubic-bezier(0.23, 1, 0.32, 1);
   @keyframes supportFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @media (max-width: 520px) { align-items: end; padding: 12px; }
 `
 
 const Sheet = styled.section`
-  position: relative; width: min(100%, 440px); padding: 14px; overflow: hidden; color: var(--global-text);
-  border: 1px solid var(--global-border-color); border-radius: var(--radius-lg);
-  background: var(--global-card-bg); box-shadow: 0 24px 70px rgba(0,0,0,.62);
+  position: relative; width: min(100%, 520px); max-height: min(85vh, 760px); padding: clamp(18px, 4vw, 26px); overflow-y: auto; color: var(--global-text);
+  border: 1px solid var(--line-strong); border-radius: 1.15rem;
+  background: var(--surface-1); box-shadow: 0 24px 70px rgba(0,0,0,.62);
+  scrollbar-width: thin;
   animation: supportSheetIn 240ms cubic-bezier(.23,1,.32,1);
   @media (prefers-reduced-motion: reduce) { animation: none; }
   > * { position: relative; z-index: 1; }
-  h2 { margin: 16px 0 8px; max-width: 350px; font-size: clamp(1.9rem, 8vw, 2.6rem); font-weight: 800; letter-spacing: -.05em; line-height: .95; }
+  h2 { margin: 12px 0 8px; max-width: 20ch; font-size: clamp(1.65rem, 5vw, 2.15rem); font-weight: 760; letter-spacing: -.05em; line-height: 1; }
   h2 em { color: var(--primary-accent); font-style: normal; }
-  > p { margin: 0; color: var(--global-text-muted); font-size: .85rem; line-height: 1.55; }
-  @keyframes supportSheetIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  > p { margin: 0; color: var(--global-text-muted-strong); font-size: .86rem; line-height: 1.65; }
+  @keyframes supportSheetIn { from { opacity: 0; transform: translateY(16px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 `
 
 const Top = styled.div`
-  display: flex; align-items: center; gap: 8px; color: var(--global-text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .61rem; letter-spacing: .08em;
+  display: flex; align-items: center; gap: 8px; color: var(--global-text-muted); font-size: .72rem; font-weight: 600;
   > span { flex: 1; }
 `
 
@@ -164,42 +169,43 @@ const CloseButton = styled.button`
 `
 
 const Mark = styled.div`
-  display: grid; width: 44px; height: 44px; place-items: center; margin-top: 20px; color: var(--primary-accent-contrast); background: var(--primary-accent); border-radius: var(--radius-sm); font-size: 1.2rem;
+  display: grid; width: 40px; height: 40px; place-items: center; margin-top: 16px; color: var(--primary-accent-contrast); background: var(--primary-accent); border-radius: 0.65rem; font-size: 1.05rem;
 `
 
 const PrimaryLink = styled.a`
-  display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: space-between; margin-top: 14px; padding: 0 14px; box-sizing: border-box; color: #fff; background: var(--primary-accent); border-radius: var(--global-border-radius); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .7rem; font-weight: 700; letter-spacing: .035em; transition: transform 150ms ease, filter 150ms ease;
-  span { display: inline-flex; gap: 8px; align-items: center; } &:hover { filter: brightness(1.1); } &:active { transform: scale(.98); }
+  display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: space-between; margin-top: 14px; padding: 0 16px; box-sizing: border-box; color: #0b0d0b; background: var(--global-text); border-radius: 999px; font-size: .84rem; font-weight: 700; text-decoration: none; transition: transform 150ms ease, background 150ms ease;
+  span { display: inline-flex; gap: 8px; align-items: center; } &:hover { background: #fffdf8; } &:active { transform: scale(.98); }
 `
 
 const BinancePanel = styled.div`
-  margin-top: 10px; padding: 10px; border: 1px solid var(--global-border-color); border-radius: var(--global-border-radius); background: var(--global-div);
+  margin-top: 10px; padding: 12px; border: 1px solid var(--line-soft); border-radius: .8rem; background: var(--surface-2);
 `
 
 const BinanceHeading = styled.div`
-  display: flex; align-items: center; justify-content: space-between; color: var(--global-text); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .62rem; letter-spacing: .06em;
-  b { color: #96d37b; font-size: .54rem; }
+  display: flex; align-items: center; justify-content: space-between; color: var(--global-text); font-size: .7rem; font-weight: 650;
+  b { color: var(--ongoing); font-size: .58rem; letter-spacing: .08em; }
 `
 
 const BinanceBody = styled.div`
-  display: grid; gap: 10px; margin-top: 10px; align-items: center;
+  display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; margin-top: 10px; align-items: center;
   div { min-width: 0; display: grid; gap: 7px; }
   strong { color: var(--global-text); font-size: .72rem; }
-  code { overflow-wrap: anywhere; color: var(--global-text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .68rem; line-height: 1.45; letter-spacing: .06em; }
-  button { display: inline-flex; width: fit-content; align-items: center; gap: 6px; padding: 0; color: var(--global-text); background: transparent; border: none; cursor: pointer; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .58rem; letter-spacing: .04em; } button:hover { color: var(--primary-accent); }
+  code { overflow-wrap: anywhere; color: var(--global-text-muted); font-size: .7rem; line-height: 1.45; letter-spacing: .04em; }
+  button { display: inline-flex; width: fit-content; align-items: center; gap: 6px; min-height: 1.9rem; padding: 0 .6rem; color: var(--global-text); background: transparent; border: 1px solid var(--line-soft); border-radius: 999px; cursor: pointer; font-size: .64rem; font-weight: 650; } button:hover { color: var(--primary-accent); border-color: var(--primary-accent); }
+  @media (max-width: 420px) { grid-template-columns: 1fr; }
 `
 
 const QrWrap = styled.div`
-  justify-self: center; width: 150px; overflow: hidden; border: 1px solid var(--global-border-color); border-radius: var(--global-border-radius); background: #fff;
+  justify-self: start; width: 92px; overflow: hidden; border: 1px solid var(--line-soft); border-radius: .5rem; background: #fff;
   img { display: block; width: 100%; height: auto; }
 `
 
 const BinanceNote = styled.p`
-  margin: 10px 0 0; color: var(--global-text-muted); font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .52rem; font-weight: 700; line-height: 1.45; letter-spacing: .035em;
+  margin: 10px 0 0; color: var(--global-text-muted); font-size: .64rem; line-height: 1.5;
 `
 
 const LaterButton = styled.button`
-  display: block; width: 100%; margin-top: 7px; padding: 10px; color: var(--global-text-muted); background: transparent; border: none; cursor: pointer; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: .61rem; letter-spacing: .06em; &:hover { color: var(--global-text); }
+  display: block; width: 100%; margin-top: 7px; padding: 10px; color: var(--global-text-muted); background: transparent; border: none; cursor: pointer; font-size: .7rem; font-weight: 600; &:hover { color: var(--global-text); }
 `
 
 export default SupportPrompt;

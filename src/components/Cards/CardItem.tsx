@@ -1,20 +1,12 @@
 import React, { memo, useEffect, useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import styled from 'styled-components';
-import {
-  FaStar,
-  FaClosedCaptioning,
-  FaPlay,
-  FaBookmark,
-  FaRegBookmark,
-} from 'react-icons/fa';
+import { FaStar, FaClosedCaptioning, FaPlay } from 'react-icons/fa';
 import { MdRecordVoiceOver } from 'react-icons/md';
 import type { Anime } from '../../hooks/animeInterface';
 import { SkeletonBox } from '../Skeletons/Skeletons';
 import PosterBadges from './PosterBadges';
 import { infoPathFor } from '../../utils/animePaths';
 import { resolveDisplayTitle } from '../../lib/displayLanguage';
-import { useBookmarks } from '../../hooks/useBookmarks';
 // Whole-anime sub/dub counts: the backend's fast /track endpoint cached
 // locally (lib/audioTracks) — one cheap request per card, deduped, fired
 // only once the card scrolls near the viewport.
@@ -24,70 +16,28 @@ import {
   type TrackCounts,
 } from '../../lib/audioTracks';
 import { ANIRAKU_API_BASE } from '../../hooks/useApi';
-import { showToast } from '../Toaster';
-
-// Card corner bookmark control. Styled to fit the card chrome: hover reveal
-// plus CSS variables, sitting top-left. Guests toggle in localStorage;
-// signed-in users get an optimistic local update plus a server
-// upsert/delete through useBookmarks. Solid near-opaque fill — no
-// backdrop-filter, so an 18-card grid doesn't mount 18 GPU blur surfaces.
-const CardBookmarkBtn = styled.button`
-  position: absolute;
-  top: 0.25rem;
-  left: 0.25rem;
-  z-index: var(--z-index-above);
-  display: flex;
-  padding: 0.25rem 0.2rem;
-  box-sizing: border-box;
-  cursor: pointer;
-  background-color: color-mix(in srgb, var(--global-div) 85%, transparent);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  opacity: 0;
-  transform: scale(0.85);
-  transition:
-    transform 0.2s ease-in-out,
-    opacity 0.2s ease-in-out;
-
-  svg {
-    font-size: 1rem;
-    color: var(--global-text);
-    transition: 0.2s ease-in-out;
-  }
-
-  &:hover,
-  &:active,
-  &:focus {
-    border-color: var(--primary-accent);
-    transform: scale(0.9);
-  }
-
-  /* bookmarked = always shown, accent tinted */
-  &[data-bookmarked='true'] {
-    opacity: 1;
-    transform: scale(1);
-  }
-
-  &[data-bookmarked='true'] svg {
-    color: var(--primary-accent);
-  }
-
-  .cardItem:hover &,
-  .cardItem:focus-within & {
-    opacity: 1;
-    transform: scale(1);
-  }
-`;
 
 interface CardItemProps {
   anime: Anime;
+  /** Collection-grid presentation: clean poster plus title/meta under it. */
+  posterOnly?: boolean;
+  /** Show a short synopsis under the title/meta (poster cards). */
+  showSummary?: boolean;
 }
 
-const CardItem: React.FC<CardItemProps> = ({ anime }) => {
-  const displayTitle = resolveDisplayTitle(anime.title);
+const stripSummary = (value: string): string =>
+  (value || '')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
-  const { isBookmarked, toggleBookmark } = useBookmarks();
-  const bookmarked = isBookmarked(anime.id);
+const CardItem: React.FC<CardItemProps> = ({
+  anime,
+  posterOnly = false,
+  showSummary = false,
+}) => {
+  const displayTitle = resolveDisplayTitle(anime.title);
+  const summary = showSummary ? stripSummary(anime.description) : '';
 
   const year = anime.releaseDate || '?';
   const format = anime.type || '?';
@@ -157,7 +107,10 @@ const CardItem: React.FC<CardItemProps> = ({ anime }) => {
     : undefined;
 
   return (
-    <div className='cardItem' ref={rootRef}>
+    <div
+      className={`cardItem${posterOnly ? ' cardItem--poster' : ''}`}
+      ref={rootRef}
+    >
       <Link
         to={infoPathFor(anime)}
         className='card'
@@ -178,8 +131,33 @@ const CardItem: React.FC<CardItemProps> = ({ anime }) => {
           <div className='playIcon' aria-label='Play'>
             <FaPlay />
           </div>
-          <PosterBadges anime={anime} ep={airedCount || undefined} />
+          {!posterOnly && (
+            <PosterBadges anime={anime} ep={airedCount || undefined} />
+          )}
         </div>
+        {posterOnly && (
+          <div className='collectionCardMeta'>
+            <span className='collectionCardTitle'>{displayTitle}</span>
+            <span className='collectionCardSub'>
+              <span>
+                {format} · {year}
+              </span>
+              {!!anime.totalEpisodes && (
+                <span>{anime.totalEpisodes} eps</span>
+              )}
+              {score !== '?' && (
+                <span className='collectionCardScore'>
+                  <FaStar aria-hidden='true' />
+                  {score}
+                </span>
+              )}
+            </span>
+            {summary && (
+              <span className='collectionCardSummary'>{summary}</span>
+            )}
+          </div>
+        )}
+        {!posterOnly && (
         <div className='titleContainer'>
           <div className='titleWrapper'>
             <span className='title'>{displayTitle}</span>
@@ -210,49 +188,8 @@ const CardItem: React.FC<CardItemProps> = ({ anime }) => {
             </span>
           </div>
         </div>
-      </Link>
-      <CardBookmarkBtn
-        type='button'
-        data-bookmarked={String(bookmarked)}
-        aria-pressed={bookmarked}
-        aria-label={
-          bookmarked
-            ? `Remove ${displayTitle} from bookmarks`
-            : `Bookmark ${displayTitle}`
-        }
-        title={bookmarked ? 'Remove bookmark' : 'Bookmark'}
-        onClick={(event) => {
-          event.preventDefault();
-          event.stopPropagation();
-          const willBeBookmarked = !bookmarked;
-          void toggleBookmark({
-            id: anime.id,
-            title: displayTitle,
-            image: anime.thumbnail || anime.image,
-          })
-            .then(() => {
-              showToast(
-                willBeBookmarked
-                  ? `Bookmarked ${displayTitle}`
-                  : `Removed ${displayTitle} from bookmarks`,
-                { type: 'success' },
-              );
-            })
-            .catch((err: unknown) => {
-              showToast('Could not update bookmark', {
-                description:
-                  err instanceof Error ? err.message : 'Please try again.',
-                type: 'error',
-              });
-            });
-        }}
-      >
-        {bookmarked ? (
-          <FaBookmark aria-hidden='true' />
-        ) : (
-          <FaRegBookmark aria-hidden='true' />
         )}
-      </CardBookmarkBtn>
+      </Link>
     </div>
   );
 };

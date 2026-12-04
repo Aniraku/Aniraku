@@ -6,10 +6,8 @@ import { FaArrowLeft, FaExternalLinkAlt, FaGithub, FaShieldAlt } from 'react-ico
 
 const Page = styled.main`
   min-height: 100dvh;
-  padding: calc(4.5rem + 26px) 1rem 80px;
-  background:
-    radial-gradient(circle at 82% 0%, var(--primary-accent-tr), transparent 28rem),
-    var(--global-primary-bg);
+  padding: 1.5rem 0 5rem;
+  background: var(--global-primary-bg);
 
   @media (max-width: 768px) {
     padding: calc(4.5rem + 14px) 1rem 2rem;
@@ -79,9 +77,9 @@ const Contents = styled.nav`
   position: sticky;
   top: calc(4.5rem + 16px);
   padding: 14px;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  background: var(--global-div);
+  border: 1px solid var(--line-soft);
+  border-radius: 0.9rem;
+  background: var(--surface-1);
   h2 { margin: 0 0 10px; color: var(--global-text); font-size: 12px; }
   a { display: block; padding: 5px 0; color: var(--global-text-muted-strong); font-size: 11px; text-decoration: none; }
   a:hover { color: var(--primary-accent); }
@@ -102,10 +100,10 @@ const Contents = styled.nav`
 `;
 
 const Article = styled.article`
-  padding: clamp(20px, 4vw, 38px);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  background: var(--global-div);
+  padding: clamp(1.4rem, 4vw, 2.4rem);
+  border: 1px solid var(--line-soft);
+  border-radius: 1rem;
+  background: var(--surface-1);
   color: var(--global-text-muted-strong);
   font-size: 14px;
   line-height: 1.75;
