@@ -3288,6 +3288,10 @@ const Info: React.FC = () => {
   const { entries: watchHistoryEntries } = useWatchHistory();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Characters/voice actors arrive in the supplementary query after the
+  // core detail paints. Keep the tab in a waiting state until that request
+  // settles instead of flashing "Characters not found".
+  const [supplementaryLoading, setSupplementaryLoading] = useState(true);
   const [descExpanded, setDescExpanded] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   // Hero details card (≤950, full-width under the poster/title row):
@@ -3395,6 +3399,7 @@ const Info: React.FC = () => {
       if (!animeId) return;
       setLoading(true);
       setError(null);
+      setSupplementaryLoading(true);
       setDescExpanded(false);
       try {
         // Paint from the core detail alone. The backend's episode scrape can
@@ -3425,7 +3430,10 @@ const Info: React.FC = () => {
             if (!mounted || !supp) return;
             setAnimeInfo((prev) => (prev ? { ...prev, ...supp } : prev));
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => {
+            if (mounted) setSupplementaryLoading(false);
+          });
       } catch (e) {
         console.error('Failed to load anime info:', e);
         if (mounted) {
@@ -4819,6 +4827,12 @@ const Info: React.FC = () => {
                     <SectionFade $bottom $visible={charVis[1]} />
                   </SectionScroll>
                 </TabSection>
+                </TabScroll>
+              ) : supplementaryLoading ? (
+                <TabScroll>
+                  <SectionEmpty role='status' aria-live='polite'>
+                    <p>Loading characters…</p>
+                  </SectionEmpty>
                 </TabScroll>
               ) : (
                 <TabScroll>
