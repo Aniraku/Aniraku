@@ -104,6 +104,9 @@ const SKIP_TIMES = ensureUrlEndsWithSlash(
 // Plain axios for direct calls (no API-key header — AniList + Aniraku public
 // endpoints don't use it). Keep a keyed instance only for legacy proxy use.
 const directAxios = axios.create({ timeout: 15000 });
+// Metadata gets a tighter deadline: a stalled mirror should fall back to
+// official AniList quickly instead of holding the page for 15 seconds.
+const graphqlAxios = axios.create({ timeout: 8000 });
 // Aniraku /servers fans out to every provider (up to ~90s server-side), so it
 // needs its own long-timeout client. /stream gets 55s per request.
 const anirakuLongAxios = axios.create({ timeout: 100000 });
@@ -344,7 +347,7 @@ export async function anilistQuery(
   const inflight = anilistInflight.get(key);
   if (inflight) return inflight;
   const post = (endpoint: string) =>
-    directAxios.post(
+    graphqlAxios.post(
       endpoint,
       { query, variables },
       {
