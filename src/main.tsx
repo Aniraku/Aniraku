@@ -18,6 +18,63 @@ healUnifiedHistory();
 // signed-in users get the server-side half at merge-on-login.
 purgeUnplayedSelectionsLocal();
 
+// After a deploy, an old service worker can keep serving an index/chunk map
+// that references assets which no longer exist. Incognito starts clean; a
+// normal profile can get stuck until site data is manually cleared. On a
+// dynamic-import failure, unregister the old worker, drop cached assets, and
+// reload exactly once (the timestamp guard prevents reload loops).
+const CHUNK_RELOAD_KEY = 'aniraku:chunk-reload-at';
+
+async function recoverFromStaleChunk() {
+  try {
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  } catch {
+    // privacy mode — the reload below still gets one clean attempt
+  }
+  try {
+    const regs = await navigator.serviceWorker?.getRegistrations?.();
+    await Promise.all((regs ?? []).map((reg) => reg.unregister()));
+  } catch {
+    // service workers unavailable
+  }
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((key) => caches.delete(key)));
+    }
+  } catch {
+    // cache storage unavailable
+  }
+  window.location.reload();
+}
+
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  let lastAttempt = 0;
+  try {
+    lastAttempt = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY)) || 0;
+  } catch {
+    // ignore
+  }
+  if (Date.now() - lastAttempt < 15000) return;
+  void recoverFromStaleChunk();
+});
+
+// Pick up a newly deployed worker when the tab regains focus instead of
+// waiting for the browser's long service-worker update interval.
+if ('serviceWorker' in navigator) {
+  const checkForWorkerUpdate = () => {
+    navigator.serviceWorker
+      .getRegistration()
+      .then((reg) => reg?.update())
+      .catch(() => {});
+  };
+  window.addEventListener('load', checkForWorkerUpdate);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') checkForWorkerUpdate();
+  });
+}
+
 const rootElement = document.getElementById('root');
 if (!rootElement) {
   throw new Error('Root element not found');
