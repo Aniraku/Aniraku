@@ -347,9 +347,12 @@ function shuffle<T>(input: T[]): T[] {
 // Remaining-ms → "5D 3H" / "3H 5M" / "45s" / "Airing Now".
 const SlideDetails: FC<{ anime: Anime }> = ({ anime }) => {
   const slide = useSwiperSlide();
-  // Title wordmark (backend /logo endpoint — lib/titleLogo)
-  // falls back to the gradient text title when the artwork is missing.
-  const clearlogo = useTitleLogo(anime.id);
+  // Title wordmark (backend /logo endpoint — lib/titleLogo) falls back to
+  // the gradient text title when the artwork is missing. Only the active
+  // slide and its neighbours fetch artwork; firing all 12 logo requests on
+  // mount delayed the hero and hammered the backend.
+  const wantsLogo = !slide || slide.isActive || slide.isNext || slide.isPrev;
+  const clearlogo = useTitleLogo(wantsLogo ? anime.id : '');
   const [logoFailed, setLogoFailed] = useState(false);
   useEffect(() => setLogoFailed(false), [clearlogo]);
   const showLogo = !!clearlogo && !logoFailed;
@@ -493,7 +496,10 @@ export const HomeCarousel: FC<HomeCarouselProps> = ({ data = [] }) => {
                   src={src}
                   alt={name}
                   loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding='async'
+                  fetchPriority={idx === 0 ? 'high' : 'low'}
                   onLoad={() => setLoaded(true)}
+                  onError={() => setLoaded(true)}
                   style={{ opacity: loaded ? 1 : 0 }}
                 />
                 <ContentContainer>
