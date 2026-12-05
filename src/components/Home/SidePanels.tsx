@@ -328,6 +328,9 @@ export const SidePanel: React.FC<{
                         alt={name}
                         loading='lazy'
                         decoding='async'
+                        onError={(event) => {
+                          event.currentTarget.style.visibility = 'hidden';
+                        }}
                       />
                       <StatusIndicator
                         status={anime.status}

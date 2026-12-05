@@ -99,6 +99,9 @@ const SideListRow = styled.div`
   flex-direction: column;
   gap: 2.5rem;
   width: 100%;
+  /* Skip off-screen rail layout/paint on low-power phones. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 680px;
 `;
 
 /* Top Airing / Upcoming / Schedule: full-width stacked rails. */
@@ -108,6 +111,8 @@ const Side = styled.aside`
   gap: 2.5rem;
   width: 100%;
   min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
 `;
 
 const MegaPhone = styled(FaBullhorn)`

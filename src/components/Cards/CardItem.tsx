@@ -127,6 +127,11 @@ const CardItem: React.FC<CardItemProps> = ({
             loading='lazy'
             decoding='async'
             className='cardImg'
+            onError={(event) => {
+              // Ad-blockers/CDN failures should leave the quiet poster well,
+              // not a broken-image glyph.
+              event.currentTarget.style.visibility = 'hidden';
+            }}
           />
           <div className='playIcon' aria-label='Play'>
             <FaPlay />
