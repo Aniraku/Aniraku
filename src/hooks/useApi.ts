@@ -1032,6 +1032,11 @@ export async function fetchAnirakuStream({
   );
   const cached = anirakuStreamCache.get(cacheKey);
   if (cached) return cached;
+  // /stream resolves playable source URLs — a streaming hop, NOT a
+  // server-selection/metadata call. It therefore rides the PLAYBACK base
+  // (the backend directly on deployments that bypass the function) instead
+  // of the function, exactly like the media bytes it points at. Track /
+  // Language / Episode / Server selection stays on the function.
   const { data } = await directAxios.post(
     playbackUrl(`${ANIRAKU_BASE}/api/v1/stream`),
     {
@@ -1054,7 +1059,8 @@ export async function fetchAnirakuServers(
   genres?: string,
 ) {
   // /servers is NOT cached: server pools and their k-links expire quickly,
-  // and a stale cached pool pushes playback into the fallback path.
+  // and a stale cached pool pushes playback into the fallback path (picking
+  // another server). Always fetch fresh.
   const params = new URLSearchParams({
     animeId: String(animeId),
     episode: String(episode),
