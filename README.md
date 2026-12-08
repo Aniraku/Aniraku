@@ -45,7 +45,7 @@ The main flow is:
 > Metadata comes from AniList. The two deploy branches use different
 > endpoints with the same schema — keep each branch on its own:
 >
-> - **Preview** (`test.aniraku.tech`): a **publicly hosted Anilist offline database** with **no rate limits** — [Mirror](https:graphql.aniraku.tech) [repo](https://github.com/Shoislam0311/anilist-offline-db).
+> - **Preview** (`test.aniraku.tech`): a **publicly hosted Anilist offline database** with **no rate limits** — [Mirror](https://graphql.aniraku.tech) [repo](https://github.com/Shoislam0311/anilist-offline-db).
 > - **Main** (`www.aniraku.tech`): the **official AniList public API** (`https://graphql.anilist.co`).
 >
 > Authenticated AniList traffic stays on the official API on both branches.
