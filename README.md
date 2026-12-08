@@ -6,13 +6,15 @@
 
 Open-source anime discovery and viewing for people who want to find something, watch it, and come back without losing their place.
 
-<a href="https://www.aniraku.tech/">Open the web app</a>
+<a href="https://test.aniraku.tech/">Open the web app</a>
 &nbsp; · &nbsp;
 <a href="https://github.com/Aniraku/Aniraku-Backend">Backend</a>
 &nbsp; · &nbsp;
 <a href="https://github.com/Aniraku/Aniraku-App">Android app</a>
 &nbsp; · &nbsp;
 <a href="CONTRIBUTING.md">Contribute</a>
+&nbsp; · &nbsp;
+<a href="https://discord.gg/kFajq9R9Ft">Discord</a>
 
 </div>
 
@@ -23,6 +25,7 @@ Open-source anime discovery and viewing for people who want to find something, w
 >If it has saved you time, a small donation keeps it up. And the library keeps growing — **missing an anime?** Email [`sho.islam0311@proton.me`](mailto:sho.islam0311@proton.me) and it'll get added.
 
 <p align="center">
+  <a href="https://discord.gg/kFajq9R9Ft"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Aniraku Discord" /></a>
   <a href="https://patreon.com/ShoIslam"><img src="https://img.shields.io/badge/Support_on_Patreon-FF4D4D?style=for-the-badge&logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
 <p align="center">
@@ -42,7 +45,7 @@ The main flow is:
 > Metadata comes from AniList. The two deploy branches use different
 > endpoints with the same schema — keep each branch on its own:
 >
-> - **Preview** (`test.aniraku.tech`): a **publicly hosted Anilist offline database** with **no rate limits** — [Mirror](https://graphql-mirror.redacted.invalid) ([repo](https://github.com/Shoislam0311/anilist-offline-db)).
+> - **Preview** (`test.aniraku.tech`): a **publicly hosted Anilist offline database** with **no rate limits** — [Mirror](https:graphql.aniraku.tech) [repo](https://github.com/Shoislam0311/anilist-offline-db).
 > - **Main** (`www.aniraku.tech`): the **official AniList public API** (`https://graphql.anilist.co`).
 >
 > Authenticated AniList traffic stays on the official API on both branches.
