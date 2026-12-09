@@ -492,6 +492,11 @@ function createOptimizedSessionStorageCache(
       cache.set(key, { value, timestamp: Date.now() });
       updateSessionStorage();
     },
+    delete(key: string) {
+      cache.delete(key);
+      keys.delete(key);
+      updateSessionStorage();
+    },
   };
 }
 
@@ -528,7 +533,15 @@ const animeDataCache = createCache('Data v2');
 const animeInfoCache = createCache('Info v2');
 const animeEpisodesCache = createCache('Episodes v3');
 const animeExtrasCache = createCache('Extras v1');
-const anirakuStreamCache = createCache('Aniraku Stream v3');
+// Stream responses contain SIGNED playback URLs with a short lifetime.
+// Caching them for the generic 24h window hands the player dead k-links
+// (502 / missing CORS) long after they expired, so keep only a tiny
+// remount window and invalidate explicitly when playback fails.
+const anirakuStreamCache = createOptimizedSessionStorageCache(
+  CACHE_SIZE,
+  2 * 60 * 1000,
+  'Aniraku Stream v4',
+);
 
 // AniList GraphQL documents
 
@@ -1026,6 +1039,26 @@ export interface AnirakuStreamArgs {
   lang?: 'sub' | 'dub';
   provider?: string;
   quality?: string;
+}
+
+// Drop a cached /stream response so the next fetch resolves fresh signed
+// k-links. Called by the player when every candidate dies (expired proxy
+// token, provider outage) before it retries discovery once.
+export function invalidateAnirakuStream({
+  animeId,
+  episode,
+  lang = 'sub',
+  provider,
+}: Pick<AnirakuStreamArgs, 'animeId' | 'episode' | 'lang' | 'provider'>) {
+  anirakuStreamCache.delete(
+    generateCacheKey(
+      'anirakuStream',
+      String(animeId),
+      String(episode),
+      lang,
+      provider ?? 'auto',
+    ),
+  );
 }
 
 export async function fetchAnirakuStream({
