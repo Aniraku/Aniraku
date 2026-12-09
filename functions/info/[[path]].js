@@ -16,16 +16,18 @@
 // template fetch) lives in shared/pages-head.js.
 
 import {
-  ANILIST_API,
   MAX_INT,
   SITE_URL,
   dateFmt,
+  degradedPage,
   esc,
+  fetchAnilistMedia,
   getTemplate,
   htmlPage,
   ld,
   metaDescription,
   notFoundPage,
+  tagSeoResponse,
   upsert,
 } from '../../shared/pages-head.js';
 const QUERY = `
@@ -61,32 +63,17 @@ export async function onRequest(context) {
   const id = Number(match[1]);
   const slugIn = match[2] || '';
 
-  let media = null; // AniList answer (null = id does not exist)
-  let failed = false; // AniList unreachable / rate-limited
-  try {
-    const res = await fetch(ANILIST_API, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ query: QUERY, variables: { id } }),
-    });
-    // AniList answers a nonexistent id with HTTP 404 (data.Media: null) —
-    // that is definitive, not an outage; only other failures degrade.
-    if (res.ok) media = (await res.json())?.data?.Media ?? null;
-    else if (res.status === 404) media = null;
-    else failed = true;
-  } catch {
-    failed = true;
-  }
+  const result = await fetchAnilistMedia(QUERY, { id }, `info-${id}`);
+  const media = result.media;
+  const source = result.source;
 
-  // AniList outage → degrade to the old behavior: serve the SPA shell.
-  // Google renders the client app; indexing waits for a healthy re-crawl.
-  if (failed) {
+  // Both endpoints failed: keep the SPA usable, but never cache or index the
+  // generic homepage head under an anime URL. One re-crawl gets the real page.
+  if (result.failed) {
     const template = await getTemplate(env, url);
     return template
-      ? htmlPage(template.html, 200, template.headers)
-      : htmlPage(
-          `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Aniraku</title></head><body><p>Loading…</p></body></html>`,
-        );
+      ? degradedPage(template)
+      : tagSeoResponse(notFoundPage(), 'degraded');
   }
 
   if (!media) return notFoundPage();
@@ -167,15 +154,20 @@ export async function onRequest(context) {
   html = upsert(html, /<meta\s+name="twitter:title"[\s\S]*?\/>/, `<meta name="twitter:title" content="${esc(title)}" />`);
   html = upsert(html, /<meta\s+name="twitter:description"[\s\S]*?\/>/, `<meta name="twitter:description" content="${esc(plot || desc)}" />`);
 
-  // Canonical + og:url don't exist in the template → always appended.
+  // Replace the template's homepage canonical instead of appending a second
+  // one, then add the per-page social URL + JSON-LD.
+  html = upsert(
+    html,
+    /<link\s+rel="canonical"[^>]*\/?>/,
+    `<link rel="canonical" href="${esc(canonical)}" id="canonical-link" />`,
+  );
   const inject =
-    `  <link rel="canonical" href="${esc(canonical)}" />\n` +
     `  <meta property="og:url" content="${esc(canonical)}" />\n` +
     jsonLd
-      .map((j) => `  <script type="application/ld+json">\n  ${ld(j)}\n  </script>`)
+      .map((j) => `  <script type="application/ld+json" data-seo="server">\n  ${ld(j)}\n  </script>`)
       .join('\n') +
     `\n  </head>`;
   html = html.replace('</head>', inject);
 
-  return htmlPage(html, 200, template.headers);
+  return tagSeoResponse(htmlPage(html, 200, template.headers), source);
 }
