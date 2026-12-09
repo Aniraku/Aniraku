@@ -24,9 +24,11 @@ import {
   fetchAnilistMedia,
   getTemplate,
   htmlPage,
+  injectPrerender,
   ld,
   metaDescription,
   notFoundPage,
+  prerenderBlock,
   tagSeoResponse,
   upsert,
 } from '../../shared/pages-head.js';
@@ -152,8 +154,14 @@ export async function onRequest(context) {
   html = upsert(html, /<meta\s+property="og:title"[\s\S]*?\/>/, `<meta property="og:title" content="${esc(title)}" />`);
   html = upsert(html, /<meta\s+property="og:description"[\s\S]*?\/>/, `<meta property="og:description" content="${esc(plot || desc)}" />`);
   html = upsert(html, /<meta\s+property="og:image"[\s\S]*?\/>/, `<meta property="og:image" content="${esc(image)}" />`);
+  // The template's 1200x630 dimensions describe og-image.png, not AniList
+  // cover art; stale dimensions make social cards crop incorrectly.
+  html = html.replace(/\s*<meta\s+property="og:image:(?:width|height|type)"[^>]*\/>/g, '');
+  html = upsert(html, /<meta\s+property="og:image:alt"[^>]*\/>/, `<meta property="og:image:alt" content="${esc(title)} cover art" />`);
+  html = upsert(html, /<meta\s+name="twitter:image:alt"[^>]*\/>/, `<meta name="twitter:image:alt" content="${esc(title)} cover art" />`);
   html = upsert(html, /<meta\s+name="twitter:title"[\s\S]*?\/>/, `<meta name="twitter:title" content="${esc(title)}" />`);
   html = upsert(html, /<meta\s+name="twitter:description"[\s\S]*?\/>/, `<meta name="twitter:description" content="${esc(plot || desc)}" />`);
+  html = upsert(html, /<meta\s+name="twitter:image"[\s\S]*?\/>/, `<meta name="twitter:image" content="${esc(image)}" />`);
 
   // Replace the template's homepage canonical instead of appending a second
   // one, then add the per-page social URL + JSON-LD.
@@ -162,13 +170,32 @@ export async function onRequest(context) {
     /<link\s+rel="canonical"[^>]*\/?>/,
     `<link rel="canonical" href="${esc(canonical)}" id="canonical-link" />`,
   );
+  html = upsert(
+    html,
+    /<meta\s+property="og:url"[\s\S]*?\/>/,
+    `<meta property="og:url" content="${esc(canonical)}" />`,
+  );
   const inject =
-    `  <meta property="og:url" content="${esc(canonical)}" />\n` +
     jsonLd
       .map((j) => `  <script type="application/ld+json" data-seo="server">\n  ${ld(j)}\n  </script>`)
       .join('\n') +
     `\n  </head>`;
   html = html.replace('</head>', inject);
+
+  if (!nsfw) {
+    html = injectPrerender(
+      html,
+      prerenderBlock({
+        title,
+        description: media.description,
+        format,
+        episodes: media.episodes,
+        id: media.id,
+        slug,
+        kind: 'info',
+      }),
+    );
+  }
 
   return tagSeoResponse(htmlPage(html, 200, template.headers), source);
 }

@@ -46,8 +46,9 @@ the catalog is metadata from AniList (graphql.anilist.co).
 ## For machines
 
 - Sitemap index: https://www.aniraku.tech/sitemap.xml
-- 22K+ anime detail URLs live under /info/{id}/{slug}; use the sitemap
-  rather than enumerating ids.
+- 20K+ anime detail URLs live under /info/{id}/{slug}; use the sitemap
+  rather than enumerating ids. Hentai pages are noindexed and excluded from
+  the sitemap.
 - Anime detail and watch pages ship server-rendered head tags (title,
   description, canonical, JSON-LD: TVSeries/Movie/VideoObject/BreadcrumbList)
   so they are readable without executing JavaScript.
