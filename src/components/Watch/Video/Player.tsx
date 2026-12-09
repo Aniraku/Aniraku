@@ -245,6 +245,18 @@ type PlayerProps = {
   }) => void;
 };
 
+type PlaybackCandidate = {
+  url: string;
+  type?: string;
+  subs: { url: string; lang: string; label: string }[];
+  headers: Record<string, string>;
+  quality?: string;
+  // `${lang}:${name}` of the Aniraku server this URL belongs to. Direct
+  // server-pool candidates carry it explicitly; /stream candidates infer it
+  // from a URL match. Used to exclude a dead server from later fallbacks.
+  serverKey?: string | null;
+};
+
 type SkipTime = {
   interval: {
     startTime: number;
@@ -1634,22 +1646,20 @@ export function Player({
   const [streamHeaders, setStreamHeaders] = useState<Record<string, string>>(
     {},
   );
-  // Playback fallback chain: every fetch records its playable
-  // candidates; on a media error we advance to the next candidate, and if
-  // the user-selected override itself is dead we fall back to the POST
-  // /stream path exactly once (overrideFailedRef) instead of dying on a
-  // black screen.
-  const candidatesRef = useRef<
-    {
-      url: string;
-      type?: string;
-      subs: { url: string; lang: string; label: string }[];
-      headers: Record<string, string>;
-      quality?: string;
-    }[]
-  >([]);
+  // Playback fallback chain: every discovery records the selected server
+  // first, then every other direct server in the SAME language, then the
+  // /stream ladder. A dead server is remembered for this episode so the
+  // fallback can never circle back to it; /stream's fresh signed URL is the
+  // final last-resort path once the pool is exhausted.
+  const candidatesRef = useRef<PlaybackCandidate[]>([]);
   const candidateIndexRef = useRef(-1);
   const overrideFailedRef = useRef(false);
+  // Servers/URLs that failed during this episode attempt. Cleared only on
+  // episode/language/manual server change or the Retry button — not by the
+  // automatic fallback itself, which is what previously looped back to the
+  // first server.
+  const failedServerKeysRef = useRef(new Set<string>());
+  const failedCandidateUrlsRef = useRef(new Set<string>());
   // Signed k-links expire. When every candidate dies, invalidate the
   // /stream cache and resolve a fresh set exactly once per episode; a
   // second total failure leaves the normal error path intact.
@@ -2074,6 +2084,12 @@ export function Player({
     // a new chance before the /stream fallback engages.
     overrideFailedRef.current = false;
     streamRefreshedRef.current = false;
+    // Manual episode/language/server change (or the Retry button) starts a
+    // new failure history. Automatic fallbacks call fetchFnRef directly and
+    // deliberately keep these sets, so they can never cycle back to a dead
+    // server.
+    failedServerKeysRef.current.clear();
+    failedCandidateUrlsRef.current.clear();
     // New episode: clear stale skip windows before either source lands
     // (provider /stream or the AniSkip cache/refresh).
     setAnirakuSkip({});
@@ -2234,35 +2250,35 @@ export function Player({
     commitResume(resumeTokenRef.current);
   }, [resumeCountdown, resumeTarget, commitResume]);
 
-  // Playback error → advance candidates → fall back to /stream once.
+  // Playback error → advance to the next untried server, then refresh once.
   // Shared by ArtPlayer's video:error handler and the hls.js fatal path.
   function advanceOnError() {
     const candidates = candidatesRef.current;
-    const nextIndex = candidateIndexRef.current + 1;
-    if (nextIndex < candidates.length) {
-      candidateIndexRef.current = nextIndex;
-      // Genuine error fallback — Watch badges this as auto.
-      applyCandidate(candidates[nextIndex], true);
-      return;
-    }
-    if (srcOverride && !overrideFailedRef.current) {
-      // Selected server is dead — retry through POST /stream once.
+    const current = candidates[candidateIndexRef.current];
+    markCandidateFailed(current);
+    if (current?.url && srcOverride && current.url === srcOverride) {
+      // The selected server is gone. Future discovery must not try it
+      // again until the user manually picks it or changes episode.
       overrideFailedRef.current = true;
-      candidatesRef.current = [];
-      candidateIndexRef.current = -1;
-      // Do not reuse a cached /stream response here: its signed k-links
-      // may be the same expired URLs that killed the override.
-      invalidateAnirakuStream({
-        animeId,
-        episode: Number(episode),
-        lang,
-      });
-      fetchFnRef.current();
-      return;
+    }
+    // Walk past every candidate whose server/URL already failed. A server
+    // with several qualities is skipped as a whole after its first failure,
+    // so fallback always moves to a different picker row.
+    let nextIndex = candidateIndexRef.current + 1;
+    while (nextIndex < candidates.length) {
+      const next = candidates[nextIndex];
+      if (next && !isCandidateBlocked(next)) {
+        candidateIndexRef.current = nextIndex;
+        // Genuine error fallback — Watch badges this as auto.
+        applyCandidate(next, true);
+        return;
+      }
+      nextIndex += 1;
     }
     if (!streamRefreshedRef.current) {
-      // Every candidate died. Refresh discovery once so expired k-links
-      // are replaced with freshly signed URLs instead of looping on 502s.
+      // Every server in the pool is dead. Refresh /stream once so an
+      // independently resolved source can try with a fresh signed token;
+      // the failed-server set stays intact, so this cannot loop back.
       streamRefreshedRef.current = true;
       candidatesRef.current = [];
       candidateIndexRef.current = -1;
@@ -2275,6 +2291,7 @@ export function Player({
       return;
     }
     console.error('[Player] media error with no candidates left');
+    setSourceFailed(true);
   }
 
   // AniSkip results are cached per (MAL id, episode) for 24h. The provider's
@@ -2341,15 +2358,7 @@ export function Player({
   }
 
   // Apply one source candidate (URL + subtitle tracks + proxy headers).
-  function applyCandidate(
-    c: {
-      url: string;
-      type?: string;
-      subs: { url: string; lang: string; label: string }[];
-      headers: Record<string, string>;
-    },
-    auto = false,
-  ) {
+  function applyCandidate(c: PlaybackCandidate, auto = false) {
     // Playback URLs resolve against the PLAYBACK base (same-origin by
     // default; the backend directly on function-bypassing deployments).
     setSrc(playbackUrl(c.url));
@@ -2393,6 +2402,70 @@ export function Player({
     return null;
   }
 
+  // Resolve a candidate's owning server, preferring the key captured when
+  // the candidate was built (server-pool rows know it exactly). /stream
+  // sources fall back to an exact URL match.
+  function candidateServerKey(c: PlaybackCandidate): string | null {
+    return c.serverKey ?? resolvePoolKey(c.url)?.key ?? null;
+  }
+
+  function isCandidateBlocked(c: PlaybackCandidate): boolean {
+    if (failedCandidateUrlsRef.current.has(c.url)) return true;
+    const key = candidateServerKey(c);
+    return key !== null && failedServerKeysRef.current.has(key);
+  }
+
+  function markCandidateFailed(c: PlaybackCandidate | undefined): void {
+    if (!c?.url) return;
+    failedCandidateUrlsRef.current.add(c.url);
+    const key = candidateServerKey(c);
+    if (key) failedServerKeysRef.current.add(key);
+  }
+
+  // Direct servers for the current audio language, starting at the selected
+  // row and wrapping through the rest. A dead row and every URL already
+  // tried are omitted, so the fallback is always a different server rather
+  // than the same first row.
+  function directServerCandidates(): PlaybackCandidate[] {
+    const { serversSub, serversDub, lang } = playingIdRef.current;
+    const pool: any[] = (lang === 'dub' ? serversDub : serversSub) ?? [];
+    if (!Array.isArray(pool) || pool.length === 0) return [];
+    const keyOf = (server: any) => `${lang}:${server?.name}`;
+    const selected = sourceCycleRef.current.selectedServer;
+    const selectedIndex = pool.findIndex(
+      (server) => server?.name && keyOf(server) === selected,
+    );
+    const ordered =
+      selectedIndex >= 0
+        ? [...pool.slice(selectedIndex), ...pool.slice(0, selectedIndex)]
+        : pool;
+    const out: PlaybackCandidate[] = [];
+    const seenUrls = new Set<string>();
+    for (const server of ordered) {
+      if (!server?.name) continue;
+      const key = keyOf(server);
+      if (failedServerKeysRef.current.has(key)) continue;
+      for (const source of server.sources ?? []) {
+        if (!source?.url || source.type === 'embed') continue;
+        const url = source.url as string;
+        if (seenUrls.has(url) || failedCandidateUrlsRef.current.has(url)) {
+          continue;
+        }
+        seenUrls.add(url);
+        out.push({
+          url,
+          type: typeof source.type === 'string' ? source.type : undefined,
+          subs: Array.isArray(source.subtitles) ? source.subtitles : [],
+          headers: (server.headers ?? {}) as Record<string, string>,
+          quality:
+            typeof source.quality === 'string' ? source.quality : undefined,
+          serverKey: key,
+        });
+      }
+    }
+    return out;
+  }
+
   function reportPlayingSource(url: string, auto: boolean) {
     const { lang, onPlayingSource } = playingIdRef.current;
     if (!onPlayingSource) return;
@@ -2429,67 +2502,22 @@ export function Player({
         ? streamData.sources
         : [];
       const streamHeaders = streamData?.headers ?? {};
-      const streamCandidates = streamSources
-        .filter((s: any) => s?.url && s?.type !== 'embed')
-        .map((s: any) => ({
-          url: s.url as string,
-          type: s.type as string | undefined,
-          subs: Array.isArray(s.subtitles) ? s.subtitles : [],
-          headers: streamHeaders,
-          quality: typeof s?.quality === 'string' ? s.quality : undefined,
-        }));
-
-      // Server-picker override: play the selected server's HLS directly
-      // (unless that override already errored — then fall through to /stream).
-      if (srcOverride && !overrideFailedRef.current) {
-        // Tag the override with its quality label (matched against /stream's
-        // list when possible) so the quality menu can mark it active.
-        const overrideQuality =
-          streamCandidates.find((c: any) => c.url === srcOverride)?.quality ??
-          streamCandidates.find(
-            (c: any) =>
-              typeof c.quality === 'string' &&
-              srcOverride.includes(String(c.quality)),
-          )?.quality;
-        const candidate = {
-          url: srcOverride,
-          type: srcOverrideType ?? (detectHls(srcOverride) ? 'hls' : undefined),
-          subs: Array.isArray(subsOverride) ? subsOverride : [],
-          headers: headersOverride ?? streamHeaders,
-          quality: overrideQuality ?? 'current',
-        };
-        // Quality menu data: the override PLUS the full /stream ladder, so
-        // the user can switch renditions that ship as separate URLs.
-        const seen = new Set<string>([srcOverride]);
-        candidatesRef.current = [
-          candidate,
-          ...streamCandidates.filter((c: any) => {
-            if (!c?.url || seen.has(c.url)) return false;
-            seen.add(c.url);
-            return true;
-          }),
-        ];
-        candidateIndexRef.current = 0;
-        applyCandidate(candidate);
-        return;
-      }
-      // Directly-playable HLS via Aniraku. Embed-only servers are handled by
-      // Watch.tsx + EmbedPlayer (FlixCloud Yuta/Syota/Mike), never here.
-      const res = streamData;
-      const sources = streamSources;
       const pickRank = (s: any) => {
         if (s?.type === 'hls') return 3;
         if (s?.verification === 'proxy') return 2;
         if (s?.verification === 'direct') return 1;
         return 0;
       };
-      const playable = sources
-        .filter((s: any) => s?.type === 'hls' || s?.verification === 'proxy' || s?.verification === 'direct')
-        .sort((a: any, b: any) => pickRank(b) - pickRank(a));
-      // Record every playable source — a dead first pick advances to the
-      // next candidate on media error instead of leaving a black screen.
-      candidatesRef.current = playable
-        .filter((s: any) => s?.url)
+      const streamCandidates: PlaybackCandidate[] = streamSources
+        .filter(
+          (s: any) =>
+            s?.url &&
+            s?.type !== 'embed' &&
+            (s?.type === 'hls' ||
+              s?.verification === 'proxy' ||
+              s?.verification === 'direct'),
+        )
+        .sort((a: any, b: any) => pickRank(b) - pickRank(a))
         .map((s: any) => ({
           url: s.url as string,
           type: s.type as string | undefined,
@@ -2499,21 +2527,77 @@ export function Player({
           // menu when a source ships per-quality URLs instead of a
           // multi-rendition master playlist.
           quality: typeof s?.quality === 'string' ? s.quality : undefined,
+          serverKey: resolvePoolKey(s.url)?.key ?? null,
         }));
-      candidateIndexRef.current = candidatesRef.current.length > 0 ? 0 : -1;
-      const chosen = candidatesRef.current[0] ?? sources.find((s: any) => s?.url);
+
+      // Every direct server for this language, selected row first and
+      // wrapping through the others. Failed rows are already filtered out
+      // by directServerCandidates(), so this is the "next server" chain.
+      const serverCandidates = directServerCandidates();
+
+      // Playback order: selected server (override), the rest of the direct
+      // server pool, then /stream's ladder as the independent last resort.
+      // The list is kept whole for the quality menu; the first AUTOMATIC
+      // pick skips blocked rows below.
+      const merged: PlaybackCandidate[] = [];
+      const seenUrls = new Set<string>();
+      const pushCandidate = (candidate: PlaybackCandidate | null) => {
+        if (!candidate?.url || seenUrls.has(candidate.url)) return;
+        seenUrls.add(candidate.url);
+        merged.push(candidate);
+      };
+
+      if (srcOverride && !overrideFailedRef.current) {
+        // Tag the override with its quality label (matched against /stream's
+        // list when possible) so the quality menu can mark it active.
+        const overrideQuality =
+          streamCandidates.find((c) => c.url === srcOverride)?.quality ??
+          streamCandidates.find(
+            (c) =>
+              typeof c.quality === 'string' &&
+              srcOverride.includes(String(c.quality)),
+          )?.quality;
+        pushCandidate({
+          url: srcOverride,
+          type: srcOverrideType ?? (detectHls(srcOverride) ? 'hls' : undefined),
+          subs: Array.isArray(subsOverride) ? subsOverride : [],
+          headers: headersOverride ?? streamHeaders,
+          quality: overrideQuality ?? 'current',
+          serverKey:
+            sourceCycleRef.current.selectedServer ||
+            resolvePoolKey(srcOverride)?.key ||
+            null,
+        });
+      }
+
+      if (serverCandidates.length > 0) {
+        serverCandidates.forEach(pushCandidate);
+        streamCandidates.forEach(pushCandidate);
+      } else {
+        // No direct picker rows (or every server already failed): /stream
+        // is the only path, so it leads.
+        streamCandidates.forEach(pushCandidate);
+      }
+
+      candidatesRef.current = merged;
+      const firstIndex = merged.findIndex(
+        (candidate) => !isCandidateBlocked(candidate),
+      );
+      candidateIndexRef.current = firstIndex;
+      const chosen = firstIndex >= 0 ? merged[firstIndex] : undefined;
       if (chosen?.url) {
-        // Auto when this fetch exists because the override died
-        // (overrideFailedRef set by advanceOnError just above).
+        // Auto when this fetch exists because the selected override died.
         applyCandidate(chosen, overrideFailedRef.current);
         // Provider-wins merge: /stream's verified windows overwrite the
         // AniSkip/cache values when present; null slots keep what's there.
-        setAnirakuSkip((prev) => ({
-          intro: res?.intro ?? prev.intro,
-          outro: res?.outro ?? prev.outro,
-        }));
+        if (streamData) {
+          setAnirakuSkip((prev) => ({
+            intro: streamData?.intro ?? prev.intro,
+            outro: streamData?.outro ?? prev.outro,
+          }));
+        }
       } else {
-        console.error('No directly-playable source (all embed-only?)', res);
+        console.error('No directly-playable source (all embed-only?)', streamData);
         setSourceFailed(true);
       }
     } catch (error) {
