@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PLAYBACK_BASE } from '../../../lib/apiBase';
+import { PLAYBACK_BASE, playbackUrl } from '../../../lib/apiBase';
 import styled from 'styled-components';
 import {
   FaClosedCaptioning,
@@ -208,7 +208,7 @@ const DownloadDialog: React.FC<DownloadDialogProps> = ({
     setSelectedHeight(null);
     if (!isVisible || !sourceUrl || qualityCount > 0) return;
     let alive = true;
-    void probeHlsVariants(sourceUrl).then((items) => {
+    void probeHlsVariants(playbackUrl(sourceUrl)).then((items) => {
       if (alive) setVariants(items);
     });
     return () => {
