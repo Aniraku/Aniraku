@@ -996,8 +996,10 @@ export async function fetchAnimeEpisodes(
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     try {
       const { data } = await episodesAxios.get(url, {
+        // `_v` already bypasses intermediary caches. Do NOT send Cache-Control
+        // or Pragma: they are not CORS-safelisted, so the preflight fails and
+        // the direct backend request is blocked before it starts.
         params: { _v: Date.now() },
-        headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
       });
       const list = Array.isArray(data?.episodes) ? data.episodes : [];
       const mapped = list.map((ep: any) => ({
