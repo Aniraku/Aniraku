@@ -45,6 +45,17 @@ query ($id: Int) {
   }
 }`;
 
+// Byte-exact port of src/hooks/useApi.ts animeSlug() — the /info canonical
+// form, so structured data links the same URL the sitemap advertises.
+function animeSlug(title, fallback = 'anime') {
+  const raw = title?.english || title?.romaji || fallback;
+  const slug = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || fallback;
+}
+
 export async function onRequest(context) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -74,6 +85,7 @@ export async function onRequest(context) {
   if (!media) return notFoundPage();
 
   const title = media.title.english || media.title.romaji || 'No Title';
+  const infoUrl = `${SITE_URL}/info/${media.id}/${animeSlug(media.title)}`;
 
   // Hentai titles sit behind the client's mature-content gate → noindex,
   // same policy as the /info function.
@@ -121,7 +133,7 @@ export async function onRequest(context) {
     isPartOf: {
       '@type': 'TVSeries',
       name: title,
-      url: `${SITE_URL}/info/${media.id}`,
+      url: infoUrl,
     },
   };
   if (!videoLd.uploadDate) delete videoLd.uploadDate;
@@ -133,7 +145,7 @@ export async function onRequest(context) {
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE_URL}/` },
-        { '@type': 'ListItem', position: 2, name: title, item: `${SITE_URL}/info/${media.id}` },
+        { '@type': 'ListItem', position: 2, name: title, item: infoUrl },
         { '@type': 'ListItem', position: 3, name: `Episode ${epNum}`, item: canonical },
       ],
     },
