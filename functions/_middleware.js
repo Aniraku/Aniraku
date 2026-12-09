@@ -12,5 +12,22 @@ export async function onRequest(context) {
       301,
     );
   }
+
+  // Staging/Preview hosts must never compete with the production domain in
+  // search. HTML routes get x-robots-tag; assets are left untouched.
+  const isPreviewHost =
+    url.hostname === 'test.aniraku.tech' ||
+    url.hostname.endsWith('.pages.dev');
+  if (
+    isPreviewHost &&
+    !url.pathname.includes('.') &&
+    !url.pathname.startsWith('/api/')
+  ) {
+    const response = await context.next();
+    const tagged = new Response(response.body, response);
+    tagged.headers.set('x-robots-tag', 'noindex, nofollow');
+    return tagged;
+  }
+
   return context.next();
 }
