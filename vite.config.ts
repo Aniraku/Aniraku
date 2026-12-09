@@ -25,6 +25,11 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
   };
 
   return defineConfig({
+    // Unique per build. The client compares this with localStorage and
+    // clears ephemeral caches when a new deployment boots.
+    define: {
+      __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
+    },
     plugins: [
       react(), // Using React plugin from Vite
       // Aniraku dev-server plugin: same-origin /health for local dev

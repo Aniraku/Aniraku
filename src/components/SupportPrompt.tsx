@@ -1,16 +1,15 @@
-// Support prompt (Patreon + Binance panel). Auto-prompts after 30 minutes of
-// active time, dismisses for 7 days, and stays off /watch/*. It also opens
-// from the navbar heart via the `aniraku:open-support` event.
+// Support prompt (Patreon). Auto-prompts after 30 minutes of active time,
+// dismisses for 7 days, and stays off /watch/*. It also opens from the navbar
+// heart via the `aniraku:open-support` event.
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import styled from 'styled-components';
 import { FaCopy, FaExternalLinkAlt, FaHeart, FaTimes } from 'react-icons/fa';
 import {
-  BINANCE_PAY_LABEL,
-  BINANCE_PAY_UID,
-  BINANCE_PAY_USERNAME,
   PATREON_URL,
   SUPPORT_FUNDING_COPY,
+  USDT_BSC_ADDRESS,
+  USDT_BSC_NETWORK,
   SUPPORT_PROMPT_DISMISS_KEY,
   dismissSupportPrompt,
   isSupportPromptExcluded,
@@ -19,23 +18,31 @@ import {
 
 const TICK_MS = 15_000;
 
-function copyUid(): Promise<void> {
-  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(BINANCE_PAY_UID);
-  const input = document.createElement('textarea');
-  input.value = BINANCE_PAY_UID;
-  input.style.position = 'fixed';
-  input.style.opacity = '0';
-  document.body.appendChild(input);
-  input.select();
-  document.execCommand('copy');
-  input.remove();
-  return Promise.resolve();
-}
-
 const SupportPrompt = () => {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+
+  const copyUsdtAddress = async () => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(USDT_BSC_ADDRESS);
+      } else {
+        const input = document.createElement('textarea');
+        input.value = USDT_BSC_ADDRESS;
+        input.style.position = 'fixed';
+        input.style.opacity = '0';
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand('copy');
+        input.remove();
+      }
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  };
   const activeMsRef = useRef(0);
   const activeStartedAtRef = useRef(Date.now());
   const dismissedUntilRef = useRef(0);
@@ -85,16 +92,6 @@ const SupportPrompt = () => {
     setOpen(false);
   };
 
-  const handleCopy = async () => {
-    try {
-      await copyUid();
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   if (!open) return null;
 
   return <Backdrop role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss() }}>
@@ -104,13 +101,19 @@ const SupportPrompt = () => {
       <h2 id="support-prompt-title">Keep Aniraku<br /><em>moving.</em></h2>
       <p id="support-prompt-copy">If Aniraku has helped you find something to watch, voluntary support funds {SUPPORT_FUNDING_COPY.toLowerCase()}</p>
       <PrimaryLink href={PATREON_URL} target="_blank" rel="noreferrer" onClick={dismiss}><span><FaHeart /> SUPPORT ON PATREON</span><FaExternalLinkAlt /></PrimaryLink>
-      <BinancePanel>
-        <BinanceHeading><span>{BINANCE_PAY_LABEL} · UID</span><b>OPTIONAL</b></BinanceHeading>
-        <BinanceBody>
-          <div><strong>Send via {BINANCE_PAY_LABEL} · {BINANCE_PAY_USERNAME}</strong><code>{BINANCE_PAY_UID}</code><button type="button" onClick={() => void handleCopy()}><FaCopy /> {copied ? 'UID COPIED' : 'COPY UID'}</button></div>
-        </BinanceBody>
-        <BinanceNote>OPEN BINANCE &gt; PAY &gt; ENTER UID &gt; SEND. NO NETWORK FEES.</BinanceNote>
-      </BinancePanel>
+      <UsdtPanel>
+        <UsdtHead><span>{USDT_BSC_NETWORK}</span><b>NEW</b></UsdtHead>
+        <UsdtBody>
+          <code>{USDT_BSC_ADDRESS}</code>
+          <button type='button' onClick={() => void copyUsdtAddress()}>
+            <FaCopy /> {copied ? 'ADDRESS COPIED' : 'COPY ADDRESS'}
+          </button>
+        </UsdtBody>
+        <SupportNote>
+          Send USDT on BSC (BEP20) only. Any other coin or network can be
+          lost permanently. Staff will never DM you first asking for money.
+        </SupportNote>
+      </UsdtPanel>
       <LaterButton type="button" onClick={dismiss}>NOT NOW · ASK AGAIN IN 7 DAYS</LaterButton>
     </Sheet>
   </Backdrop>
@@ -164,26 +167,74 @@ const PrimaryLink = styled.a`
   span { display: inline-flex; gap: 8px; align-items: center; } &:hover { background: #fffdf8; } &:active { transform: scale(.98); }
 `
 
-const BinancePanel = styled.div`
-  margin-top: 10px; padding: 12px; border: 1px solid var(--line-soft); border-radius: .8rem; background: var(--surface-2);
+const UsdtPanel = styled.div`
+  margin-top: 10px;
+  padding: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 0.8rem;
 `
 
-const BinanceHeading = styled.div`
-  display: flex; align-items: center; justify-content: space-between; color: var(--global-text); font-size: .7rem; font-weight: 650;
-  b { color: var(--ongoing); font-size: .58rem; letter-spacing: .08em; }
+const UsdtHead = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--global-text);
+  font-size: 0.7rem;
+  font-weight: 650;
+
+  b {
+    color: var(--ongoing);
+    font-size: 0.58rem;
+    letter-spacing: 0.08em;
+  }
 `
 
-const BinanceBody = styled.div`
-  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 10px; align-items: center;
-  div { min-width: 0; display: grid; gap: 7px; }
-  strong { color: var(--global-text); font-size: .72rem; }
-  code { overflow-wrap: anywhere; color: var(--global-text-muted); font-size: .7rem; line-height: 1.45; letter-spacing: .04em; }
-  button { display: inline-flex; width: fit-content; align-items: center; gap: 6px; min-height: 1.9rem; padding: 0 .6rem; color: var(--global-text); background: transparent; border: 1px solid var(--line-soft); border-radius: 999px; cursor: pointer; font-size: .64rem; font-weight: 650; } button:hover { color: var(--primary-accent); border-color: var(--primary-accent); }
-  @media (max-width: 420px) { grid-template-columns: 1fr; }
+const UsdtBody = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 10px;
+
+  code {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--global-text-muted);
+    font-size: 0.68rem;
+    line-height: 1.45;
+    letter-spacing: 0.02em;
+  }
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 1.9rem;
+    padding: 0 0.65rem;
+    color: var(--global-text);
+    font: inherit;
+    font-size: 0.64rem;
+    font-weight: 650;
+    background: transparent;
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    color: var(--primary-accent);
+    border-color: var(--primary-accent);
+  }
 `
 
-const BinanceNote = styled.p`
-  margin: 10px 0 0; color: var(--global-text-muted); font-size: .64rem; line-height: 1.5;
+const SupportNote = styled.p`
+  margin: 12px 0 0;
+  padding: 0 2px;
+  color: var(--global-text-muted);
+  font-size: 0.68rem;
+  line-height: 1.5;
 `
 
 const LaterButton = styled.button`

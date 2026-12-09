@@ -834,7 +834,7 @@ const SHORTCUT_PLAYER = [
 ];
 
 // Bumped with each release (package.json version).
-const APP_VERSION = '0.5.2';
+const APP_VERSION = '2.1.0';
 
 export const Settings: React.FC = () => {
   const navigate = useNavigate();

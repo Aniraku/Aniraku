@@ -1,7 +1,7 @@
 # Support Aniraku
 
 > [!IMPORTANT]
-> **Keep Aniraku online — our backend credit runs out around October 19–20.** When it's gone, streaming stops: the app still opens, but playback goes dark until the servers are topped up. Aniraku is free, open-source, and has **no ads and no paid tier**. It's built and run by one person from a middle-class family — no company, no investors, and no personal money left to keep the servers on. **Donations are the only thing keeping Aniraku alive.** If Aniraku has saved you time, a small donation keeps it online past October 20.
+> **Keep Aniraku online.** Backend bills are paid from voluntary support. Aniraku is free, open-source, and has **no ads and no paid tier**; donations never change access. If Aniraku has saved you time, a small contribution keeps the servers and the library running.
 
 Aniraku is an open-source project. Support is entirely voluntary and helps fund **hosting, releases, and open-source development**. It never changes access to Aniraku features.
 
@@ -11,15 +11,16 @@ Aniraku is an open-source project. Support is entirely voluntary and helps fund 
 
 The preferred worldwide support route is [Patreon](https://patreon.com/ShoIslam).
 
-## Binance Pay
+## USDT — BSC (BEP20)
 
-Send directly to UID:
+Send only **USDT on BSC (BEP20)** to:
 
 ```
-1098400042
+0x4f30f37d12a55245b30e847bad3e2243d87f8377
 ```
 
-Open Binance > Pay > Enter UID > Send. No network fees.
+> [!WARNING]
+> Send **USDT on BSC (BEP20) only**. Any other coin or network can be lost permanently. Aniraku staff will never DM you first asking for money.
 
 ## What support funds
 

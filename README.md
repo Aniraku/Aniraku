@@ -29,7 +29,7 @@ Open-source anime discovery and viewing for people who want to find something, w
   <a href="https://patreon.com/ShoIslam"><img src="https://img.shields.io/badge/Support_on_Patreon-FF4D4D?style=for-the-badge&logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
 <p align="center">
-  <sub>Binance Pay UID <code>1098400042</code> · full details in <a href="./SUPPORT.md">SUPPORT.md</a></sub>
+  <sub>Patreon · USDT on BSC (BEP20) <code>0x4f30f37d12a55245b30e847bad3e2243d87f8377</code> · full details in <a href="./SUPPORT.md">SUPPORT.md</a></sub>
 </p>
 
 ## What Aniraku is
@@ -48,6 +48,16 @@ The main flow is:
 > - **Main** (`www.aniraku.tech`): the **official AniList public API** (`https://graphql.anilist.co`).
 >
 > Authenticated AniList traffic stays on the official API on both branches.
+
+## Release 2.1 highlights
+
+- **Themes:** Dark, AniList, and Catppuccin are available in the footer, Settings → Appearance, and the side menu. Light and System are retired; saved profiles migrate to Dark automatically.
+- **Automatic updates:** new deployments install a fresh service worker, reload an already-controlled tab once, and discard only temporary caches. Users no longer need to clear cache, cookies, or site storage manually.
+- **Faster metadata:** Home and detail reads now run in parallel, title logos come only from the backend, and the player reuses the resolved playback URL for downloads.
+- **Fixes:** Schedule slots open title Info pages, Downloads work through the playback host, the Newest rail paginates correctly, and the mobile Info image section is compact and readable.
+- **Community:** the Discord invite is available from the nav, account menu, and footer.
+- **Support:** Patreon or USDT on BSC (BEP20) at `0x4f30f37d12a55245b30e847bad3e2243d87f8377`. Send USDT on BSC only — other networks can be lost. The expired Binance Pay QR/UID has been removed.
+
 ## Open the project
 
 <a href="https://test.aniraku.tech/"><img src="https://img.shields.io/badge/OPEN%20ANIRAKU-Visit%20the%20live%20site-3B82F6?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open Aniraku live site" /></a>
