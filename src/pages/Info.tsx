@@ -3490,7 +3490,7 @@ const Info: React.FC = () => {
     // mature-content gate is showing (server function noindexes too).
     noindex: !!error || (!!animeInfo && isNsfw(animeInfo) && !nsfwEnabled),
     image: seoImage,
-    ogType: 'video.tv_show',
+    ogType: seoFormat === 'MOVIE' ? 'video.movie' : 'video.tv_show',
     jsonLd:
       animeInfo && seoPath
         ? [
@@ -3503,11 +3503,16 @@ const Info: React.FC = () => {
                 seoPlot || `Watch ${seoTitle} online for free on Aniraku.`,
               image: seoImage,
               genre: animeInfo.genres || [],
-              startDate: seoDate(animeInfo.startDate),
-              endDate: seoDate(animeInfo.endDate),
-              numberOfEpisodes: animeInfo.totalEpisodes || 0,
+              ...(seoDate(animeInfo.startDate)
+                ? { startDate: seoDate(animeInfo.startDate) }
+                : {}),
+              ...(seoDate(animeInfo.endDate)
+                ? { endDate: seoDate(animeInfo.endDate) }
+                : {}),
+              ...(animeInfo.totalEpisodes && seoFormat !== 'MOVIE'
+                ? { numberOfEpisodes: animeInfo.totalEpisodes }
+                : {}),
               inLanguage: 'Japanese',
-              contentRating: 'PG-13',
               provider: {
                 '@type': 'Organization',
                 name: 'Aniraku',
