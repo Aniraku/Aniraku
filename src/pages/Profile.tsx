@@ -397,7 +397,7 @@ const TabButton = styled.button`
   }
 
   &[data-active='true'] {
-    color: #0b0d0b;
+    color: var(--global-primary-bg);
     background: var(--global-text);
     border-color: var(--global-text);
   }
@@ -667,7 +667,7 @@ const PrimaryBtn = styled.button`
   justify-content: center;
   min-height: 2.85rem;
   padding: 0 1.4rem;
-  color: #0b0d0b;
+  color: var(--global-primary-bg);
   font-family: var(--app-font-family);
   font-size: 0.86rem;
   font-weight: 700;
@@ -764,7 +764,7 @@ const GuestPrompt = styled.div`
     min-height: 2.85rem;
     margin-top: 0.9rem;
     padding: 0 1.75rem;
-    color: #0b0d0b;
+    color: var(--global-primary-bg);
     font-size: 0.88rem;
     font-weight: 700;
     text-decoration: none;

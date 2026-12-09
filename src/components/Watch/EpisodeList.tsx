@@ -159,7 +159,7 @@ const StillPlay = styled.span`
   width: 2.5rem;
   height: 2.5rem;
   font-size: 0.9rem;
-  color: #0b0d0b;
+  color: var(--global-primary-bg);
   background: var(--global-text);
   border-radius: var(--radius-pill);
   opacity: 0;

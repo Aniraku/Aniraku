@@ -13,11 +13,7 @@ The preferred worldwide support route is [Patreon](https://patreon.com/ShoIslam)
 
 ## Binance Pay
 
-Scan the QR code, or send directly to UID:
-
-<p align="center">
-  <img src="./assets/images/binance-pay-qr.png" width="200" alt="Binance Pay QR code for UID 1098400042" />
-</p>
+Send directly to UID:
 
 ```
 1098400042

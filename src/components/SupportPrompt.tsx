@@ -9,7 +9,6 @@ import {
   BINANCE_PAY_LABEL,
   BINANCE_PAY_UID,
   BINANCE_PAY_USERNAME,
-  BINANCE_QR_SRC,
   PATREON_URL,
   SUPPORT_FUNDING_COPY,
   SUPPORT_PROMPT_DISMISS_KEY,
@@ -37,7 +36,6 @@ const SupportPrompt = () => {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [qrOk, setQrOk] = useState(true);
   const activeMsRef = useRef(0);
   const activeStartedAtRef = useRef(Date.now());
   const dismissedUntilRef = useRef(0);
@@ -109,17 +107,6 @@ const SupportPrompt = () => {
       <BinancePanel>
         <BinanceHeading><span>{BINANCE_PAY_LABEL} · UID</span><b>OPTIONAL</b></BinanceHeading>
         <BinanceBody>
-          {qrOk && (
-            <QrWrap>
-              <img
-                src={BINANCE_QR_SRC}
-                alt='Binance Pay QR — SHO_WAIB21'
-                loading='lazy'
-                decoding='async'
-                onError={() => setQrOk(false)}
-              />
-            </QrWrap>
-          )}
           <div><strong>Send via {BINANCE_PAY_LABEL} · {BINANCE_PAY_USERNAME}</strong><code>{BINANCE_PAY_UID}</code><button type="button" onClick={() => void handleCopy()}><FaCopy /> {copied ? 'UID COPIED' : 'COPY UID'}</button></div>
         </BinanceBody>
         <BinanceNote>OPEN BINANCE &gt; PAY &gt; ENTER UID &gt; SEND. NO NETWORK FEES.</BinanceNote>
@@ -173,7 +160,7 @@ const Mark = styled.div`
 `
 
 const PrimaryLink = styled.a`
-  display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: space-between; margin-top: 14px; padding: 0 16px; box-sizing: border-box; color: #0b0d0b; background: var(--global-text); border-radius: 999px; font-size: .84rem; font-weight: 700; text-decoration: none; transition: transform 150ms ease, background 150ms ease;
+  display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: space-between; margin-top: 14px; padding: 0 16px; box-sizing: border-box; color: var(--global-primary-bg); background: var(--global-text); border-radius: 999px; font-size: .84rem; font-weight: 700; text-decoration: none; transition: transform 150ms ease, background 150ms ease;
   span { display: inline-flex; gap: 8px; align-items: center; } &:hover { background: #fffdf8; } &:active { transform: scale(.98); }
 `
 
@@ -187,17 +174,12 @@ const BinanceHeading = styled.div`
 `
 
 const BinanceBody = styled.div`
-  display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; margin-top: 10px; align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 10px; align-items: center;
   div { min-width: 0; display: grid; gap: 7px; }
   strong { color: var(--global-text); font-size: .72rem; }
   code { overflow-wrap: anywhere; color: var(--global-text-muted); font-size: .7rem; line-height: 1.45; letter-spacing: .04em; }
   button { display: inline-flex; width: fit-content; align-items: center; gap: 6px; min-height: 1.9rem; padding: 0 .6rem; color: var(--global-text); background: transparent; border: 1px solid var(--line-soft); border-radius: 999px; cursor: pointer; font-size: .64rem; font-weight: 650; } button:hover { color: var(--primary-accent); border-color: var(--primary-accent); }
   @media (max-width: 420px) { grid-template-columns: 1fr; }
-`
-
-const QrWrap = styled.div`
-  justify-self: start; width: 92px; overflow: hidden; border: 1px solid var(--line-soft); border-radius: .5rem; background: #fff;
-  img { display: block; width: 100%; height: auto; }
 `
 
 const BinanceNote = styled.p`

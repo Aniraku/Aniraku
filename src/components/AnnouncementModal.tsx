@@ -116,7 +116,7 @@ const Mark = styled.div`
 
 /* The primary action — the white house button. */
 const ActionLink = styled(Link)`
-  display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: center; margin-top: 16px; padding: 0 14px; box-sizing: border-box; color: #0b0d0b; background: var(--global-text); border-radius: 999px; font-family: var(--app-font-family); font-size: .9rem; font-weight: 700; letter-spacing: .01em; text-decoration: none; transition: transform 150ms ease;
+  display: flex; width: 100%; min-height: 46px; align-items: center; justify-content: center; margin-top: 16px; padding: 0 14px; box-sizing: border-box; color: var(--global-primary-bg); background: var(--global-text); border-radius: 999px; font-family: var(--app-font-family); font-size: .9rem; font-weight: 700; letter-spacing: .01em; text-decoration: none; transition: transform 150ms ease;
   &:hover { background: #fffdf8; }
   &:active { transform: scale(.98); }
 `;
