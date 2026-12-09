@@ -14,6 +14,7 @@ import {
   FiUserPlus,
   FiVideo,
 } from 'react-icons/fi';
+import { FaDiscord } from 'react-icons/fa';
 import Notifications, { useNotifications } from '../Notifications';
 import { useAuth } from '../../client/useAuth';
 import { useAuth as useSupabaseAuth } from '../../hooks/useAuth';
@@ -214,6 +215,16 @@ const Navbar = () => {
             >
               <FiSearch aria-hidden='true' />
             </button>
+            <a
+              className='navIconButton navDiscordIcon'
+              href='https://discord.com/invite/kFajq9R9Ft'
+              target='_blank'
+              rel='noopener noreferrer'
+              aria-label='Join the Aniraku Discord'
+              title='Join the Aniraku Discord'
+            >
+              <FaDiscord aria-hidden='true' />
+            </a>
 
 
             <div className='settingsWrap' ref={settingsRef}>
@@ -314,6 +325,16 @@ const Navbar = () => {
                     </span>
                   )}
                 </button>
+                <a
+                  href='https://discord.com/invite/kFajq9R9Ft'
+                  className='menuItem menuDiscord'
+                  role='menuitem'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                >
+                  <FaDiscord aria-hidden='true' />
+                  Join our Discord
+                </a>
                 <div className='menuDivider' />
                 <Link to='/settings' className='menuItem' role='menuitem'>
                   <FiSettings aria-hidden='true' />
