@@ -10,7 +10,7 @@ import {
   FiYoutube,
 } from 'react-icons/fi';
 import { MdOutlineKeyboard } from 'react-icons/md';
-import { FaCat, FaDesktop, FaLeaf, FaMoon, FaSun } from 'react-icons/fa6';
+import { FaCat, FaLeaf, FaMoon } from 'react-icons/fa6';
 import {
   FaBookmark,
   FaCheck,
@@ -74,7 +74,7 @@ import { EPISODE_WATCH_TIMES_KEY } from '../lib/episodeWatchTimes';
 
 // Local mirror of ThemeContext's theme union (same reason as the modal:
 // ThemeContext no longer exports its mode type).
-type ThemeMode = 'system' | 'light' | 'dark' | 'anilist' | 'catppuccin';
+type ThemeMode = 'dark' | 'anilist' | 'catppuccin';
 
 interface Preferences {
   defaultLanguage: string;
@@ -642,8 +642,6 @@ const THEME_CARDS: {
   icon: React.ReactNode;
   label: string;
 }[] = [
-  { mode: 'system', icon: <FaDesktop />, label: 'System' },
-  { mode: 'light', icon: <FaSun />, label: 'Light' },
   { mode: 'dark', icon: <FaMoon />, label: 'Dark' },
   { mode: 'anilist', icon: <FaLeaf />, label: 'AniList' },
   { mode: 'catppuccin', icon: <FaCat />, label: 'Catppuccin' },
@@ -1089,7 +1087,7 @@ export const Settings: React.FC = () => {
       titleLanguage: 'English (Attack on Titan)',
       characterNameLanguage: 'Romaji (Zoldyck Killua)',
     });
-    setTheme('system');
+    setTheme('dark');
     setPreferences({
       defaultLanguage: 'sub',
       titleLanguage: 'English (Attack on Titan)',

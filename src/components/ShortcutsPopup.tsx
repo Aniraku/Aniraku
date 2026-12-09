@@ -296,7 +296,7 @@ const ShortcutsPopup: React.FC<ShortcutsPopupProps> = ({
                 </span>
               </div>
               <button className="themeToggleBtn" onClick={toggleTheme}>
-                {theme === 'light' ? '🌙' : theme === 'dark' ? '🐱' : '🎨'}
+                {theme === 'dark' ? '🌙' : theme === 'anilist' ? '🦋' : '🐱'}
               </button>
             </div>
 

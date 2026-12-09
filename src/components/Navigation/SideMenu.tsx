@@ -12,12 +12,10 @@ interface SideMenuProps {
   onClose: () => void;
 }
 
-const THEMES = ['system', 'light', 'dark', 'anilist', 'catppuccin'] as const;
+const THEMES = ['dark', 'anilist', 'catppuccin'] as const;
 type ThemeName = (typeof THEMES)[number];
 
 const THEME_LABELS: Record<ThemeName, string> = {
-  system: 'System',
-  light: 'Light',
   dark: 'Dark',
   anilist: 'AniList',
   catppuccin: 'Catppuccin',

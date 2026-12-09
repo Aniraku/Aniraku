@@ -3,13 +3,13 @@ import { FaDiscord, FaGithub } from 'react-icons/fa';
 import { BRAND_LOGO } from '../../lib/brand';
 import { useTheme } from '../ThemeContext';
 
-const THEMES = ['system', 'light', 'dark'] as const;
+const THEMES = ['dark', 'anilist', 'catppuccin'] as const;
 type ThemeName = (typeof THEMES)[number];
 
 const THEME_LABELS: Record<ThemeName, string> = {
-  system: 'System',
-  light: 'Light',
   dark: 'Dark',
+  anilist: 'AniList',
+  catppuccin: 'Catppuccin',
 };
 
 const Footer = () => {
