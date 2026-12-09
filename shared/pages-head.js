@@ -224,7 +224,11 @@ export function prerenderBlock({
   episode = 1,
 }) {
   const plot = metaDescription(description || '');
-  const count = Math.min(Math.max(Number(episodes) || 0, 0), 24);
+  // Keep the first-fetch link graph small: the client renders the full
+  // episode rail, while the canonical watch page is series-level. Linking
+  // hundreds of alternate ?ep= URLs from every detail page would only add
+  // crawl-budget noise.
+  const count = Math.min(Math.max(Number(episodes) || 0, 0), 3);
   const watchPath = `/watch/${id}/${slug}`;
   const infoPath = `/info/${id}/${slug}`;
   const current =
