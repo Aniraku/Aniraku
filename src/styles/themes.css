@@ -104,32 +104,32 @@
   --meta-theme-color: #0b100d;
 }
 
-/* LIGHT — washed daylight */
+/* LIGHT — clean paper (neutral, not a green-tinted inversion) */
 :root[data-theme='light'] {
   color-scheme: light;
-  --global-primary-bg: #f4f6f4;
-  --global-primary-bg-tr: rgba(244, 246, 244, 0.85);
-  --global-secondary-bg: #e5eae6;
-  --global-tertiary-bg: #dbe1dc;
-  --global-div: #e7ece8;
-  --global-div-tr: #edf1ee;
-  --global-div-tr-2: rgba(237, 241, 238, 0.3);
-  --global-border-color: rgba(10, 14, 11, 0.12);
-  --global-text: #1a221c;
-  --global-text-muted: #5a665e;
-  --global-text-muted-strong: #46524a;
-  --global-card-bg: #ecefec;
-  --global-card-title-bg: #e3e8e4;
-  --global-card-shadow: rgba(0, 0, 0, 0.3);
-  --global-primary-skeleton: rgba(90, 102, 94, 0.1);
-  --global-secondary-skeleton: rgba(90, 102, 94, 0.24);
-  --global-button-bg: #1a221c;
-  --global-button-bg-light: #d4dad5;
-  --global-button-hover-bg: #cfd6d1;
-  --global-button-text: #f2f5f3;
+  --global-primary-bg: #fafafa;
+  --global-primary-bg-tr: rgba(250, 250, 250, 0.86);
+  --global-secondary-bg: #f2f2f0;
+  --global-tertiary-bg: #e9e9e6;
+  --global-div: #eeeeec;
+  --global-div-tr: #f5f5f3;
+  --global-div-tr-2: rgba(245, 245, 243, 0.3);
+  --global-border-color: rgba(18, 18, 16, 0.1);
+  --global-text: #151513;
+  --global-text-muted: #6a6a64;
+  --global-text-muted-strong: #44443f;
+  --global-card-bg: #ffffff;
+  --global-card-title-bg: #f6f6f3;
+  --global-card-shadow: rgba(18, 18, 16, 0.08);
+  --global-primary-skeleton: rgba(18, 18, 16, 0.05);
+  --global-secondary-skeleton: rgba(18, 18, 16, 0.11);
+  --global-button-bg: #181816;
+  --global-button-bg-light: #e5e5e1;
+  --global-button-hover-bg: #dcdcd7;
+  --global-button-text: #fbfbf9;
   --global-button-shadow: rgba(255, 255, 255, 0.5);
-  --global-shadow: rgba(0, 0, 0, 0.3);
-  --global-shadow-light: rgba(0, 0, 0, 0.15);
+  --global-shadow: rgba(18, 18, 16, 0.12);
+  --global-shadow-light: rgba(18, 18, 16, 0.08);
   --global-border-radius: 0.625rem;
   /* accent — kiln-fired vermilion (darker for contrast on light) */
   --primary-accent: #c6381a;
@@ -144,7 +144,7 @@
   --not-yet-aired-indicator-color: #b36b00;
   --default-indicator-color: #808080;
   --opposite: #000000;
-  --meta-theme-color: #f4f6f4;
+  --meta-theme-color: #fafafa;
 }
 
 /* ANILIST — deep-sea blue identity, ember accent */
