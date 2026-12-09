@@ -14,7 +14,7 @@ import { fetchAiringDay, type AiringEntry } from '../index';
 import { useNsfw, filterAdult } from '../hooks/useNsfw';
 import { useEdgeFade } from '../hooks/useEdgeFade';
 import { edgeFadeCss } from '../components/shared/edgeFade';
-import { watchPathFor } from '../utils/animePaths';
+import { infoPathFor } from '../utils/animePaths';
 import { resolveDisplayTitle } from '../lib/displayLanguage';
 import PageHero from '../components/shared/PageHero';
 import { useSeo, breadcrumbLd } from '../utils/seo';
@@ -474,7 +474,7 @@ const EmptyState = styled.div`
 `;
 
 /* --------------------------------------------------------- slot card --- */
-/* Schedule card. Slug/watch URL construction lives in the shared helpers. */
+/* Schedule card. Slug/info URL construction lives in the shared helpers. */
 
 const SlotCardContainer = styled.div`
   position: relative;
@@ -557,7 +557,7 @@ const SlotTitle = styled.strong`
   -webkit-box-orient: vertical;
 `;
 
-const SlotWatchLink = styled(Link)`
+const SlotInfoLink = styled(Link)`
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -592,16 +592,15 @@ const ScheduleSlotCard = ({ entry, index = 0 }: { entry: AiringEntry; index?: nu
           '--schedule-card-hover-outline-color': anime.color,
         } as CSSProperties)
       : undefined;
-  // Normalized from the legacy 3-seg `/watch/{id}/{slug}/{ep}` to the
-  // canonical slug+`?ep=` form (Watch reads ?ep first — trivially safe).
-  const to = watchPathFor({ id, title }, entry.episode);
+  // Schedule slots open the title page; playback starts from its Watch CTA.
+  const to = infoPathFor({ id, title });
   const displayTitle = resolveDisplayTitle(title);
   const tooltip = [title?.english, title?.romaji, title?.native]
     .filter((value, index, list) => value && list.indexOf(value) === index)
     .join(' — ');
   return (
     <SlotWrapper>
-      <SlotWatchLink to={to}>
+      <SlotInfoLink to={to}>
         <SlotCardContainer
           className='animFadeIn'
           style={
@@ -623,7 +622,7 @@ const ScheduleSlotCard = ({ entry, index = 0 }: { entry: AiringEntry; index?: nu
             <SlotTitle title={tooltip}>{displayTitle}</SlotTitle>
           </SlotDetails>
         </SlotCardContainer>
-      </SlotWatchLink>
+      </SlotInfoLink>
     </SlotWrapper>
   );
 };
