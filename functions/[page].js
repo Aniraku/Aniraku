@@ -157,6 +157,17 @@ export async function onRequest(context) {
   const meta = PAGES[path];
   if (!meta || path.includes('.')) return next();
 
+  // One canonical URL per page: a trailing slash 301s to the clean form.
+  if (url.pathname !== path) {
+    return new Response(null, {
+      status: 301,
+      headers: {
+        location: `${url.origin}${path}${url.search}`,
+        'cache-control': 'public, max-age=86400',
+      },
+    });
+  }
+
   let html;
   let templateHeaders;
   try {
