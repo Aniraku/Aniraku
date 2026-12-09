@@ -18,6 +18,7 @@ import {
   fetchAnimeExtras,
   useCountdown,
   ANIRAKU_API_BASE,
+  infoPath,
 } from '../index';
 import { EpisodeList } from '../components/Watch/EpisodeList';
 import { Player } from '../components/Watch/Video/Player';
@@ -1896,6 +1897,11 @@ const WatchInner: React.FC = () => {
     resolveDisplayTitle(animeInfo?.title) || 'Unknown Anime';
   const watchEpNum = Number(currentEpisode.number) || Number(episodeNumber) || 1;
   const watchImage = `https://img.anili.st/media/${animeId}`;
+  // The /info function canonicalises to the slug form; point structured data
+  // at that final URL rather than the bare id that immediately 301s.
+  const watchInfoPath = animeInfo
+    ? infoPath(animeId ?? 0, animeInfo.title)
+    : `/info/${animeId}`;
   useSeo({
     title: animeInfo
       ? `Watch ${watchSeoTitle} Episode ${watchEpNum} Online Free — Aniraku`
@@ -1929,7 +1935,7 @@ const WatchInner: React.FC = () => {
             isPartOf: {
               '@type': 'TVSeries',
               name: watchSeoTitle,
-              url: `${SITE_URL}/info/${animeId}`,
+              url: `${SITE_URL}${watchInfoPath}`,
             },
           },
           {
@@ -1946,7 +1952,7 @@ const WatchInner: React.FC = () => {
                 '@type': 'ListItem',
                 position: 2,
                 name: watchSeoTitle,
-                item: `${SITE_URL}/info/${animeId}`,
+                item: `${SITE_URL}${watchInfoPath}`,
               },
               {
                 '@type': 'ListItem',
