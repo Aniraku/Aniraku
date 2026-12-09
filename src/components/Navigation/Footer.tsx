@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FaGithub } from 'react-icons/fa';
+import { FaDiscord, FaGithub } from 'react-icons/fa';
 import { BRAND_LOGO } from '../../lib/brand';
 import { useTheme } from '../ThemeContext';
 
@@ -41,6 +41,14 @@ const Footer = () => {
       <div className='footerMeta'>
         <span>© 2026 Aniraku Contributors · AGPL-3.0 · v2.0.1</span>
         <a href='mailto:sho.islam0311@proton.me'>Contact</a>
+        <a
+          href='https://discord.com/invite/kFajq9R9Ft'
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          <FaDiscord aria-hidden='true' />
+          Discord
+        </a>
         <a
           href='https://github.com/Aniraku/Aniraku'
           target='_blank'

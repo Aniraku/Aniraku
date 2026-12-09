@@ -2644,9 +2644,6 @@ const WatchInner: React.FC = () => {
                         <span>{Math.round(animeInfo.rating * 10)} / 100</span>
                       ) : null}
                     </div>
-                    <Link to={`/info/${animeId}`} className='ghostButton'>
-                      Full details
-                    </Link>
                   </div>
                 </aside>
               )}

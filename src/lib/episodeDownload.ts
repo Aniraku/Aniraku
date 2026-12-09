@@ -16,6 +16,7 @@ import {
   type DownloadProgress,
 } from './hlsDownload';
 import { fetchAnirakuStream } from '../hooks/useApi';
+import { playbackUrl } from './apiBase';
 import { showToast } from '../components/Toaster';
 
 export interface DownloadTask {
@@ -156,11 +157,18 @@ export function startEpisodeDownload(args: EpisodeDownloadArgs): void {
   upsert(task);
 
   void (async () => {
-    let sourceUrl: string | null = args.preferredSourceUrl ?? null;
+    // `/servers` mints root-relative k-links. The player resolves them
+    // through playbackUrl(); the downloader must do the same or fetch() hits
+    // the Pages origin and the k-link is rejected.
+    let sourceUrl: string | null = args.preferredSourceUrl
+      ? playbackUrl(args.preferredSourceUrl)
+      : null;
     let streamHeaders: Record<string, string> | null | undefined =
       args.headers ?? null;
     let subtitles: { label: string; language?: string; url: string }[] =
-      (args.subtitles ?? []).filter((s) => s?.url);
+      (args.subtitles ?? [])
+        .filter((s) => s?.url)
+        .map((s) => ({ ...s, url: playbackUrl(s.url) }));
     try {
       // /stream gives CDN headers + subtitle files and doubles as the
       // source fallback; it is session-cached so this is instant after the
@@ -185,7 +193,7 @@ export function startEpisodeDownload(args: EpisodeDownloadArgs): void {
           const best = [...sources]
             .filter((s: any) => s?.url && s?.type !== 'embed')
             .sort((a: any, b: any) => rank(b) - rank(a))[0];
-          if (best?.url) sourceUrl = best.url as string;
+          if (best?.url) sourceUrl = playbackUrl(best.url as string);
         }
         if (subtitles.length === 0) {
           subtitles = (Array.isArray(stream?.subtitles) ? stream.subtitles : [])
@@ -197,7 +205,7 @@ export function startEpisodeDownload(args: EpisodeDownloadArgs): void {
                 typeof s?.lang === 'string' && s.lang.length <= 3
                   ? s.lang
                   : undefined,
-              url: s.url as string,
+              url: playbackUrl(s.url as string),
             }));
         }
       } catch {
@@ -207,9 +215,13 @@ export function startEpisodeDownload(args: EpisodeDownloadArgs): void {
         throw new Error('No direct download source is available for this episode.');
       }
 
+      // A k-link already carries its provider headers server-side. Sending
+      // the /stream header set with it triggers a CORS preflight and makes
+      // the backend reject the proxied request.
+      const usesKLink = /\/api\/v1\/proxy\?/.test(sourceUrl);
       const result = await startHlsDownload({
         url: sourceUrl,
-        headers: streamHeaders,
+        headers: usesKLink ? null : streamHeaders,
         proxyBase: args.apiBase,
         filename: fileNameBase,
         subtitles,
