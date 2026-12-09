@@ -177,7 +177,7 @@ export async function onRequest(context) {
       '@type': 'Organization',
       name: 'Aniraku',
       url: SITE_URL,
-      logo: { '@type': 'ImageObject', url: `${SITE_URL}/og-image.png` },
+      logo: { '@type': 'ImageObject', url: `${SITE_URL}/icons/icon-512.png` },
     },
     provider: {
       '@type': 'Organization',
