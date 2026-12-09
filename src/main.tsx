@@ -63,6 +63,26 @@ window.addEventListener('vite:preloadError', (event) => {
 // Pick up a newly deployed worker when the tab regains focus instead of
 // waiting for the browser's long service-worker update interval.
 if ('serviceWorker' in navigator) {
+  const SW_RELOAD_KEY = 'aniraku:sw-reload-at';
+  // Only a page that was already controlled should reload when a NEW worker
+  // takes over. On the very first install hadController is false, so this
+  // listener does not cause a pointless double load.
+  const hadControllerAtBoot = Boolean(navigator.serviceWorker.controller);
+  let reloadingForWorker = false;
+
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadControllerAtBoot || reloadingForWorker) return;
+    reloadingForWorker = true;
+    try {
+      const lastReload = Number(sessionStorage.getItem(SW_RELOAD_KEY)) || 0;
+      if (Date.now() - lastReload < 15000) return;
+      sessionStorage.setItem(SW_RELOAD_KEY, String(Date.now()));
+    } catch {
+      // privacy mode — still reload once
+    }
+    window.location.reload();
+  });
+
   const checkForWorkerUpdate = () => {
     navigator.serviceWorker
       .getRegistration()
@@ -73,6 +93,7 @@ if ('serviceWorker' in navigator) {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') checkForWorkerUpdate();
   });
+  window.setInterval(checkForWorkerUpdate, 5 * 60 * 1000);
 }
 
 const rootElement = document.getElementById('root');
