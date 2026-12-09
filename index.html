@@ -108,6 +108,8 @@
     <link rel="stylesheet" href="/src/styles/nocturne.css" />
     <!-- Interaction layer (press/press-release/focus rings) -->
     <link rel="stylesheet" href="/src/styles/interactions.css" />
+    <!-- Native light theme system (last-loaded; light only) -->
+    <link rel="stylesheet" href="/src/styles/light-theme.css" />
 
     <script>
       // One-time pre-swap migration (mirrors src/lib/storageMigration.ts):
@@ -154,7 +156,7 @@
       h.style.backgroundColor =
         {
           dark: "#070908",
-          light: "#fafafa",
+          light: "#f5f5f7",
           anilist: "#0b1622",
           catppuccin: "#1e1e2e",
         }[t] || "#0b100d";
