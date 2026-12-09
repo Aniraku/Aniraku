@@ -113,7 +113,9 @@ const STATIC_URLS = [
 const today = new Date().toISOString().slice(0, 10)
 
 function pageQuery(job, page) {
-  const filters = ['type: ANIME']
+  // Hentai detail pages are deliberately noindexed by functions/info; keeping
+  // them in the sitemap is contradictory and burns crawl budget.
+  const filters = ['type: ANIME', 'genre_not_in: ["Hentai"]']
   if (job.gt != null) filters.push(`startDate_greater: ${job.gt}`)
   if (job.lt != null) filters.push(`startDate_lesser: ${job.lt}`)
   const sort = job.kind === 'nulls' ? 'START_DATE, ID' : 'ID'
