@@ -27,35 +27,42 @@ const ScrollableTabContainer = styled.div`
 const TabsContainer = styled.div`
   display: flex;
   width: max-content;
+  max-width: 100%;
   overflow: hidden;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  gap: 0.375rem;
+  border: none;
+  border-radius: 0;
 `;
 
+/* Segmented tab — the active tab is the solid white block with dark text,
+   the house signature. */
 const Tab = styled.button<{ $isActive: boolean }>`
   position: relative;
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.75rem 1.25rem;
+  padding: 0.65rem 1.25rem;
   margin: 0;
   overflow: hidden;
-  font-size: 0.8rem;
-  font-weight: 500;
+  font-size: 0.95rem;
+  font-weight: 600;
   font-family: var(--app-font-family);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
   color: ${({ $isActive }) =>
-    $isActive ? 'var(--primary-accent)' : 'var(--global-text)'};
+    $isActive ? 'var(--primary-accent-contrast)' : 'var(--global-text-muted)'};
   cursor: pointer;
   background-color: ${({ $isActive }) =>
-    $isActive
-      ? 'var(--primary-accent-tr, rgba(128, 128, 207, 0.25))'
-      : 'var(--global-div)'};
-  border: none;
-  outline: 1px solid var(--global-border-color);
+    $isActive ? 'var(--global-text)' : 'transparent'};
+  border: 1px solid
+    ${({ $isActive }) =>
+      $isActive ? 'var(--global-text)' : 'transparent'};
+  border-radius: var(--radius-pill);
 
   &:hover,
   &:active {
-    color: var(--primary-accent);
+    color: ${({ $isActive }) =>
+      $isActive ? 'var(--primary-accent-contrast)' : 'var(--global-text)'};
   }
 
   @media (max-width: 500px) {
@@ -72,7 +79,7 @@ const Pager = styled.div`
   max-width: max-content;
   overflow: hidden;
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
 `;
 
 const PageButton = styled.button<{ $disabled?: boolean }>`
@@ -154,21 +161,21 @@ export const HomeTabs: React.FC<{
             onClick={() => onTabChange('newest')}
             title='Newest Tab'
           >
-            NEWEST
+            Newest
           </Tab>
           <Tab
             $isActive={activeTab === 'popular'}
             onClick={() => onTabChange('popular')}
             title='Popular Tab'
           >
-            POPULAR
+            Popular
           </Tab>
           <Tab
             $isActive={activeTab === 'topRated'}
             onClick={() => onTabChange('topRated')}
             title='Top Rated Tab'
           >
-            TOP RATED
+            Top Rated
           </Tab>
         </TabsContainer>
       </ScrollableTabContainer>

@@ -2,10 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import styled from 'styled-components';
 import { Link } from 'react-router-dom';
 import { FaPlay } from 'react-icons/fa';
-import { Swiper, SwiperSlide } from 'swiper/react';
-import 'swiper/swiper-bundle.css';
 import type { Episode } from '../../hooks/animeInterface';
-import { IoIosCloseCircleOutline } from 'react-icons/io';
+import { IoIosCloseCircleOutline, IoIosArrowForward } from 'react-icons/io';
 import { watchPathFor } from '../../utils/animePaths';
 import {
   type HistoryRow,
@@ -56,15 +54,28 @@ interface LastVisitedData {
   };
 }
 
-const StyledSwiperContainer = styled(Swiper)`
-  position: relative;
-  max-width: 100%;
-  height: auto;
-  border-radius: var(--global-border-radius);
-  cursor: grab;
+/* Native scroll-snap rail — the browser's own physics beat a JS carousel,
+   and the row fills naturally instead of stretching a sparse list. */
+const Rail = styled.div`
+  display: flex;
+  gap: 1rem;
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-bottom: 0.25rem;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 `;
 
-const StyledSwiperSlide = styled(SwiperSlide)``;
+const Slide = styled.div`
+  flex: 0 0 auto;
+  width: clamp(240px, 23vw, 360px);
+  scroll-snap-align: start;
+`;
 
 const PlayIcon = styled.div`
   position: absolute;
@@ -148,67 +159,77 @@ const ProgressBar = styled.div`
   position: absolute;
   bottom: 0;
   left: 0;
+  width: 100%;
   height: 0.25rem;
   border-radius: var(--global-border-radius);
   background-color: var(--primary-accent);
-  transition: width 0.3s ease-in-out;
+  transform-origin: left;
+  transition: transform 0.3s ease-in-out;
 `;
 
 const TitleBlock = styled.div`
-  width: max-content;
-  margin-bottom: 0.5rem;
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
 `;
 
-const Subtitle = styled.span`
-  display: inline-block;
-  width: 100%;
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 400;
-  color: var(--global-text-muted);
-`;
-
+/* Rail header — same language as the side rails: title-case, ember chevron,
+   the "View all" affordance folded into the title link. */
 const HeaderLink = styled(Link)`
   position: relative;
   display: flex;
+  gap: 0.5rem;
   align-items: center;
   max-width: max-content;
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--global-text);
   text-decoration: none;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
   transition: color 0.2s ease-out, transform 0.2s ease-out;
 
-  &:hover {
-    transform: translateX(0.25rem);
+  svg {
     color: var(--primary-accent);
+    flex-shrink: 0;
   }
-`;
 
-const FullHeightSlide = styled(SwiperSlide)`
-  height: 100%;
+  /* Touch fires phantom hovers on tap — gate the slide behind hover-capable
+     pointers; press feedback stays on :active for every input. */
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateX(2px);
+      color: var(--global-text);
+    }
+  }
 `;
 
 const ButtonCard = styled(Link)`
   display: flex;
-  height: 100%;
+  width: 100%;
   aspect-ratio: 16 / 9;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
-  font-weight: 400;
+  font-size: 1.05rem;
+  font-weight: 500;
   color: var(--global-text-muted);
   text-align: center;
   text-decoration: none;
   cursor: pointer;
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-md);
   transition: 0.2s ease-in-out;
 
-  &:hover {
-    border: 1px solid var(--global-text);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--global-text);
+      border-color: var(--global-text-muted);
+    }
+  }
+  &:active {
+    transform: scale(0.98);
   }
 `;
 
@@ -247,25 +268,12 @@ const CloseButton = styled.button`
   }
 `;
 
-// Breakpoints: how many 16:9 cards fit at each viewport width.
-const calculateSlidesPerView = (windowWidth: number): number => {
-  if (windowWidth >= 1750) return 5;
-  if (windowWidth >= 1400) return 4;
-  if (windowWidth >= 1200) return 3.5;
-  if (windowWidth >= 1000) return 3;
-  if (windowWidth >= 800) return 2.5;
-  if (windowWidth >= 600) return 2;
-  return 1.65;
-};
-
 export const EpisodeCard: React.FC = () => {
   const [watchedEpisodesData, setWatchedEpisodesData] = useState(
     localStorage.getItem('watched-episodes'),
   );
-  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
-  // Slides load 10 at a time, +5 on reach-end, capped at 14.
   // Continue Watching merges server ∪ local and takes the top 12.
-  const [limit, setLimit] = useState(12);
+  const [limit] = useState(12);
   // Server side of the merge + invalidation revision.
   const [serverRows, setServerRows] = useState<HistoryRow[]>([]);
   const [historyRevision, setHistoryRevision] = useState(0);
@@ -278,14 +286,6 @@ export const EpisodeCard: React.FC = () => {
       return {};
     }
   }, [historyRevision]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setWindowWidth(window.innerWidth);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   // Session-scoped server fetch (supabase.auth via lib/sync — no auth hook),
   // mirroring Aniraku's `if (!user) return` + fetch-on-user effect.
@@ -477,7 +477,7 @@ export const EpisodeCard: React.FC = () => {
   const cardsToRender = episodesToRender.map((card, index) => {
     const displayTitle = `${card.animeTitle}${card.episodeTitle}`;
     return (
-      <StyledSwiperSlide key={`${card.key}-${index}`}>
+      <Slide key={`${card.key}-${index}`}>
         <AnimeEpisodeCard
           to={card.watchPath}
           style={{ textDecoration: 'none' }}
@@ -497,7 +497,7 @@ export const EpisodeCard: React.FC = () => {
             <p className='episode-number'>{`Episode ${card.number}`}</p>
           </div>
           <ProgressBar
-            style={{ width: `${Math.max(card.percentage, 5)}%` }}
+            style={{ transform: `scaleX(${Math.max(card.percentage, 5) / 100})` }}
           />
           <CloseButton
             onClick={(e) => {
@@ -510,40 +510,28 @@ export const EpisodeCard: React.FC = () => {
             <IoIosCloseCircleOutline />
           </CloseButton>
         </AnimeEpisodeCard>
-      </StyledSwiperSlide>
+      </Slide>
     );
   });
 
   const hasItems = cardsToRender.length > 0;
-
-  const swiperSettings = useMemo(
-    () => ({
-      spaceBetween: 20,
-      slidesPerView: calculateSlidesPerView(windowWidth),
-      cssMode: windowWidth < 600,
-      loop: false,
-      freeMode: true,
-      grabCursor: true,
-      keyboard: { enabled: true },
-      onReachEnd: () => setLimit((l) => Math.min(l + 5, 14)),
-    }),
-    [windowWidth],
-  );
 
   if (!hasItems) return null;
 
   return (
     <Section aria-labelledby='continueWatchingTitle'>
       <TitleBlock>
-        <Subtitle id='continueWatchingTitle'>Your Watchlist</Subtitle>
-        <HeaderLink to='/history'>Watch History</HeaderLink>
+        <HeaderLink to='/history' id='continueWatchingTitle' aria-label='Continue watching — view full history'>
+          <IoIosArrowForward aria-hidden='true' />
+          Continue Watching
+        </HeaderLink>
       </TitleBlock>
-      <StyledSwiperContainer {...swiperSettings} aria-label='Episodes carousel'>
+      <Rail aria-label='Continue watching carousel'>
         {cardsToRender}
-        <FullHeightSlide key='more'>
+        <Slide key='more'>
           <ButtonCard to='/history'>View More</ButtonCard>
-        </FullHeightSlide>
-      </StyledSwiperContainer>
+        </Slide>
+      </Rail>
     </Section>
   );
 };

@@ -73,11 +73,13 @@ const LIVE_DEFAULTS: StoredSettings = {
   autoSync: true,
   autoSyncList: false,
   autoSkip: true,
-  autoPlay: false,
+  // Playback should start on its own once a source resolves — a loaded but
+  // paused player reads as "the video isn't playing".
+  autoPlay: true,
   autoNext: true,
   defaultProvider: '',
   watchOrInfo: 'watch',
-  accentColor: '#b5a8ff',
+  accentColor: '#ff5c3d',
   borderRadius: isCoarsePointer ? 1 : 0.5,
   cardLayout: 'classic',
   cardSize: 'medium',

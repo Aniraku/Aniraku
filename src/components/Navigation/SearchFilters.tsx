@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import styled from 'styled-components';
 import Select from 'react-select';
-import { FiCheck, FiChevronDown, FiChevronUp } from 'react-icons/fi';
+import { FiCheck, FiChevronDown, FiSliders, FiX } from 'react-icons/fi';
 import { FaUndo } from 'react-icons/fa';
 
 // Filter value model — mirrors the Search route.
@@ -346,199 +346,409 @@ const yearOptions: SelOption[] = [
   })),
 ];
 
-// Styles for the filter panel.
+// Styles for the filter toolbar + expanded panel.
 
-const FilterContainer = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 1rem;
+/* Obsidian Ember filter toolbar: compact pill triggers that wrap freely,
+   then a quiet action cluster. The labelled fields keep their semantic
+   labels visually hidden; the chip's own text carries the meaning. */
+const FilterShell = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  width: 100%;
 
-  @media (max-width: 500px) {
-    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  /* House classes bring the sizing; enforce the 44px touch target. */
+  .filterPill,
+  .ghostButton,
+  .primaryButton {
+    min-height: 2.75rem;
   }
 `;
 
-const FilterGroup = styled.div`
+const FilterToolbar = styled.div`
   display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-`;
-
-const FilterLabel = styled.label`
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--global-text);
-`;
-
-const ActionGroup = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-`;
-
-const ActionLabel = styled.label`
-  display: flex;
-  flex-shrink: 0;
-  gap: 0.5rem;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-around;
-  margin: auto 0 0 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 300;
-  white-space: nowrap;
-  color: var(--global-text);
-`;
-
-const ActionButtonGroup = styled.div`
-  display: flex;
-  align-items: center;
-  overflow: hidden;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-`;
-
-const ActionButton = styled.button`
-  display: flex;
-  align-items: center;
-  align-self: flex-start;
-  justify-content: center;
+  gap: 0.5rem;
   width: 100%;
-  padding: 0.5rem 1rem;
-  margin-top: auto;
-  font-size: 0.9rem;
-  color: var(--global-text);
+`;
+
+const FilterField = styled.div`
+  flex: 1 1 8.5rem;
+  min-width: 0;
+  max-width: 16rem;
+
+  @media (max-width: 620px) {
+    flex-basis: calc(50% - 0.25rem);
+    max-width: none;
+  }
+`;
+
+const VisuallyHiddenLabel = styled.label`
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+`;
+
+const FilterActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-left: auto;
+
+  .filterMoreShort {
+    display: none;
+  }
+
+  @media (max-width: 620px) {
+    width: 100%;
+    margin-left: 0;
+    gap: 0.35rem;
+
+    > button {
+      flex: 1 1 0;
+      padding-inline: 0.85rem;
+      white-space: nowrap;
+    }
+
+    .filterMoreLong {
+      display: none;
+    }
+
+    .filterMoreShort {
+      display: inline;
+    }
+  }
+
+  @media (max-width: 380px) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.45rem;
+
+    > button {
+      min-width: 0;
+      padding-inline: 0.7rem;
+    }
+
+    .primaryButton {
+      grid-column: 1 / -1;
+      order: -1;
+    }
+  }
+`;
+
+const FilterBadge = styled.span`
+  display: grid;
+  place-items: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding: 0 0.3rem;
+  color: var(--primary-accent-contrast);
+  background: var(--primary-accent);
+  border-radius: var(--radius-pill);
+  font-size: 0.64rem;
+  font-weight: 800;
+  line-height: 1;
+`;
+
+const ExtraPanel = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.95rem 1rem;
+  padding: clamp(0.95rem, 2.4vw, 1.35rem);
+  background:
+    radial-gradient(
+      90% 140% at 100% 0%,
+      var(--primary-accent-dk-tr),
+      transparent 62%
+    ),
+    var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  animation: fadeIn 0.22s ease;
+`;
+
+const PanelHead = styled.div`
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line-soft);
+
+  h3 {
+    margin: 0;
+    font-size: 0.9rem;
+    font-weight: 700;
+    letter-spacing: -0.015em;
+    color: var(--global-text);
+  }
+
+  p {
+    margin: 0.2rem 0 0;
+    font-size: 0.74rem;
+    line-height: 1.4;
+    color: var(--global-text-muted);
+  }
+`;
+
+const PanelClose = styled.button`
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  color: var(--global-text-muted);
   cursor: pointer;
-  background-color: var(--global-div-tr);
-  border: 1px solid transparent;
-  outline: 1px solid var(--global-border-color);
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  border-radius: 50%;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
 
   &:hover {
-    color: var(--primary-accent);
-    background-color: var(--primary-accent-tr, var(--global-tertiary-bg));
-    filter: brightness(1.1);
-    outline: none;
+    color: var(--global-text);
+    background: var(--global-div);
+    border-color: var(--line-strong);
   }
   &:active {
-    filter: brightness(1);
+    transform: scale(0.94);
   }
 `;
 
-const SliderWrapper = styled.div`
+const PanelField = styled.div`
   display: flex;
   flex-direction: column;
-  padding: 0.25rem 0.75rem;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-  transition: 0.1s ease-in-out;
+  gap: 0.4rem;
+  min-width: 0;
+`;
+
+const PanelLabel = styled.label`
+  color: var(--global-text-muted);
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+`;
+
+const ScoreControl = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.55rem 0.9rem 0.65rem;
+  background: var(--global-div);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  transition: border-color 160ms ease;
 
   &:hover {
-    border-color: var(--primary-accent);
+    border-color: var(--line-strong);
   }
 
   input[type='range'] {
     width: 100%;
+    min-height: 2rem;
     accent-color: var(--primary-accent);
-    cursor: grab;
+    cursor: pointer;
   }
 `;
 
 const ScoreRange = styled.div`
   display: flex;
   justify-content: space-between;
-  font-size: 0.8rem;
-  color: var(--global-text);
+  gap: 1rem;
+  color: var(--global-text-muted);
+  font-size: 0.76rem;
+
+  b {
+    color: var(--global-text);
+    font-weight: 700;
+  }
 `;
 
+const isNeutralOption = (label: unknown): boolean =>
+  typeof label === 'string' &&
+  (label.startsWith('Any') || label === 'Popularity');
+
 const selectStyles: any = {
+  control: (provided: object, state: { isFocused: boolean }) => ({
+    ...provided,
+    width: '100%',
+    minHeight: '2.75rem',
+    backgroundColor: state.isFocused
+      ? 'var(--surface-2)'
+      : 'var(--global-div)',
+    borderColor: state.isFocused
+      ? 'var(--primary-accent)'
+      : 'var(--line-soft)',
+    borderRadius: 'var(--radius-pill)',
+    color: 'var(--global-text)',
+    boxShadow: 'none',
+    cursor: 'pointer',
+    transition: 'border-color 160ms ease, background-color 160ms ease',
+    '&:hover': {
+      borderColor: 'var(--line-strong)',
+    },
+  }),
+  valueContainer: (provided: object) => ({
+    ...provided,
+    gap: '0.25rem',
+    padding: '0.15rem 0.45rem 0.15rem 0.85rem',
+  }),
   placeholder: (provided: object) => ({
     ...provided,
+    margin: 0,
     color: 'var(--global-text-muted)',
+    fontSize: '0.82rem',
+    fontWeight: 550,
   }),
   singleValue: (provided: object, state: { data: SelOption }) => ({
     ...provided,
-    color:
-      typeof state.data.label === 'string' &&
-      (state.data.label.startsWith('Any') ||
-        state.data.label === 'Popularity')
-        ? 'var(--global-text-muted)'
-        : 'var(--primary-accent)',
+    margin: 0,
+    color: isNeutralOption(state.data?.label)
+      ? 'var(--global-text-muted)'
+      : 'var(--global-text)',
+    fontSize: '0.82rem',
+    fontWeight: 600,
   }),
-  control: (provided: object) => ({
+  indicatorsContainer: (provided: object) => ({
     ...provided,
-    width: '100%',
-    minHeight: '2.5rem',
-    backgroundColor: 'var(--global-secondary-bg)',
-    borderColor: 'transparent',
-    color: 'var(--global-text)',
-    boxShadow: 'none',
+    gap: 0,
+  }),
+  indicatorSeparator: () => ({ display: 'none' }),
+  dropdownIndicator: (provided: object) => ({
+    ...provided,
+    padding: '0.35rem',
+    color: 'var(--global-text-muted)',
+  }),
+  clearIndicator: (provided: object) => ({
+    ...provided,
+    padding: '0.35rem',
+    color: 'var(--global-text-muted)',
     '&:hover': {
-      borderColor: 'var(--primary-accent)',
+      color: 'var(--primary-accent)',
     },
   }),
   menu: (provided: object) => ({
     ...provided,
-    zIndex: 5,
-    padding: '0.25rem',
-    backgroundColor: 'var(--global-secondary-bg)',
-    borderColor: 'var(--global-border-color)',
+    zIndex: 40,
+    marginTop: '0.4rem',
+    overflow: 'hidden',
+    background: 'var(--surface-2)',
+    border: '1px solid var(--line-strong)',
+    borderRadius: '0.9rem',
+    boxShadow: '0 20px 48px var(--global-card-shadow)',
     color: 'var(--global-text)',
+  }),
+  menuList: (provided: object) => ({
+    ...provided,
+    maxHeight: '17rem',
+    padding: '0.35rem',
   }),
   option: (
     provided: object,
     state: { isSelected: boolean; isFocused: boolean },
   ) => ({
     ...provided,
-    backgroundColor:
-      state.isSelected || state.isFocused
-        ? 'var(--global-tertiary-bg)'
-        : 'var(--global-secondary-bg)',
-    color:
-      state.isSelected || state.isFocused
-        ? 'var(--primary-accent)'
-        : 'var(--global-text)',
-    borderRadius: 'var(--global-border-radius)',
+    marginBottom: '0.15rem',
+    borderRadius: 'var(--radius-sm)',
+    backgroundColor: state.isSelected
+      ? 'var(--surface-3)'
+      : state.isFocused
+        ? 'var(--global-div)'
+        : 'transparent',
+    color: state.isSelected
+      ? 'var(--primary-accent)'
+      : 'var(--global-text)',
+    fontSize: '0.82rem',
+    cursor: 'pointer',
     '&:hover': {
-      backgroundColor: 'var(--global-tertiary-bg)',
-      color: 'var(--primary-accent)',
+      backgroundColor: 'var(--global-div)',
+      color: 'var(--global-text)',
     },
-    marginBottom: '0.25rem',
+    '&:active': {
+      backgroundColor: 'var(--primary-accent-tr)',
+    },
   }),
   multiValue: (provided: object) => ({
     ...provided,
     backgroundColor: 'var(--global-tertiary-bg)',
+    borderRadius: 'var(--radius-pill)',
   }),
   multiValueLabel: (provided: object) => ({
     ...provided,
+    padding: '0.1rem 0.2rem 0.1rem 0.45rem',
     color: 'var(--global-text)',
+    fontSize: '0.76rem',
   }),
   multiValueRemove: (provided: object) => ({
     ...provided,
+    borderRadius: 'var(--radius-pill)',
+    color: 'var(--global-text-muted)',
     '&:hover': {
       backgroundColor: 'var(--primary-accent)',
-      color: 'var(--global-secondary-bg)',
+      color: 'var(--primary-accent-contrast)',
     },
   }),
   input: (provided: object) => ({
     ...provided,
     color: 'var(--global-text)',
+    fontSize: '0.82rem',
+  }),
+  menuPortal: (provided: object) => ({
+    ...provided,
+    zIndex: 60,
   }),
 };
 
 // react-select with dynamic isMulti — type it as any to keep JSX simple.
 const AnySelect: React.ComponentType<any> = Select as any;
 
-interface FilterGroupRowProps {
+interface FilterFieldProps {
+  id: string;
   label: string;
   children: React.ReactNode;
 }
 
-const FilterGroupRow: React.FC<FilterGroupRowProps> = ({ label, children }) => (
-  <FilterGroup>
-    <FilterLabel>{label}</FilterLabel>
+const QuickFilter: React.FC<FilterFieldProps> = ({ id, label, children }) => (
+  <FilterField>
+    <VisuallyHiddenLabel htmlFor={id}>{label}</VisuallyHiddenLabel>
     {children}
-  </FilterGroup>
+  </FilterField>
 );
+
+const countActiveFilters = (filters: SearchFilterValues): number => {
+  let count = 0;
+  if (filters.genres.length) count += 1;
+  if (filters.tags.length) count += 1;
+  if (filters.format) count += 1;
+  if (filters.status) count += 1;
+  if (filters.countryOfOrigin) count += 1;
+  if (filters.season) count += 1;
+  if (filters.startDate_like) count += 1;
+  if (filters.source) count += 1;
+  if (filters.isAdult != null) count += 1;
+  if (filters.dubLanguage) count += 1;
+  if (filters.averageScore.min !== 0 || filters.averageScore.max !== 100)
+    count += 1;
+  const sortIsDefault =
+    filters.sort.length === 0 ||
+    (filters.sort.length === 1 && filters.sort[0] === 'POPULARITY_DESC');
+  if (!sortIsDefault) count += 1;
+  return count;
+};
 
 // Filter form state; the expanded section applies on "Apply".
 
@@ -636,6 +846,7 @@ export const SearchFilters: React.FC<{
   const [formState, setFormState] = useState<FilterForm>(() =>
     valuesToForm(currentFilters),
   );
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
 
   // Behavior: resizing collapses the expanded section unless the user
   // just toggled it (protected while interacting).
@@ -651,6 +862,14 @@ export const SearchFilters: React.FC<{
     setShowExtraFilters((prev) => !prev);
     setInteracting(true);
   };
+
+  const closeExtraFilters = () => {
+    setShowExtraFilters(false);
+    setInteracting(true);
+    window.requestAnimationFrame(() => moreButtonRef.current?.focus());
+  };
+
+  const activeFilterCount = countActiveFilters(currentFilters);
 
   const resetFilters = () => {
     setFormState(defaultForm());
@@ -691,68 +910,144 @@ export const SearchFilters: React.FC<{
   };
 
   return (
-    <FilterContainer>
-      {/* Basic group — order matches live: Genres, Tags, Year, Status, Format */}
-      <FilterGroupRow label='Genres'>
-        <AnySelect
-          isMulti
-          options={genreOptions}
-          value={formState.selectedGenres}
-          onChange={handleMulti('selectedGenres')}
-          placeholder='Select Genres'
-          isClearable
-          closeMenuOnSelect={false}
-          styles={selectStyles}
-        />
-      </FilterGroupRow>
-      <FilterGroupRow label='Tags'>
-        <AnySelect
-          isMulti
-          options={tagOptions}
-          value={formState.selectedTags}
-          onChange={handleMulti('selectedTags')}
-          placeholder='Select Tags'
-          isClearable
-          closeMenuOnSelect={false}
-          styles={selectStyles}
-        />
-      </FilterGroupRow>
-      <FilterGroupRow label='Year'>
-        <AnySelect
-          options={yearOptions}
-          value={formState.selectedYear}
-          onChange={handleSingle('selectedYear', ANY_YEAR)}
-          placeholder='Select Year'
-          isClearable
-          styles={selectStyles}
-        />
-      </FilterGroupRow>
-      <FilterGroupRow label='Status'>
-        <AnySelect
-          options={statusOptions}
-          value={formState.selectedStatus}
-          onChange={handleSingle('selectedStatus', ANY_STATUS)}
-          placeholder='Select Status'
-          isClearable
-          styles={selectStyles}
-        />
-      </FilterGroupRow>
-      <FilterGroupRow label='Format'>
-        <AnySelect
-          options={formatOptions}
-          value={formState.selectedFormat}
-          onChange={handleSingle('selectedFormat', ANY_FORMAT)}
-          placeholder='Select Format'
-          isClearable
-          styles={selectStyles}
-        />
-      </FilterGroupRow>
+    <FilterShell aria-label='Search filters'>
+      <FilterToolbar>
+        {/* Basic group — order matches live: Genres, Tags, Year, Status,
+            Format. Each trigger is a compact pill; selections apply on
+            Apply, exactly as before. */}
+        <QuickFilter id='filter-genres' label='Genres'>
+          <AnySelect
+            inputId='filter-genres'
+            isMulti
+            options={genreOptions}
+            value={formState.selectedGenres}
+            onChange={handleMulti('selectedGenres')}
+            placeholder='Genre'
+            isClearable
+            closeMenuOnSelect={false}
+            styles={selectStyles}
+          />
+        </QuickFilter>
+        <QuickFilter id='filter-tags' label='Tags'>
+          <AnySelect
+            inputId='filter-tags'
+            isMulti
+            options={tagOptions}
+            value={formState.selectedTags}
+            onChange={handleMulti('selectedTags')}
+            placeholder='Tag'
+            isClearable
+            closeMenuOnSelect={false}
+            styles={selectStyles}
+          />
+        </QuickFilter>
+        <QuickFilter id='filter-year' label='Year'>
+          <AnySelect
+            inputId='filter-year'
+            options={yearOptions}
+            value={formState.selectedYear}
+            onChange={handleSingle('selectedYear', ANY_YEAR)}
+            placeholder='Year'
+            styles={selectStyles}
+          />
+        </QuickFilter>
+        <QuickFilter id='filter-status' label='Status'>
+          <AnySelect
+            inputId='filter-status'
+            options={statusOptions}
+            value={formState.selectedStatus}
+            onChange={handleSingle('selectedStatus', ANY_STATUS)}
+            placeholder='Status'
+            styles={selectStyles}
+          />
+        </QuickFilter>
+        <QuickFilter id='filter-format' label='Format'>
+          <AnySelect
+            inputId='filter-format'
+            options={formatOptions}
+            value={formState.selectedFormat}
+            onChange={handleSingle('selectedFormat', ANY_FORMAT)}
+            placeholder='Format'
+            styles={selectStyles}
+          />
+        </QuickFilter>
 
-      {/* Expanded group — matches live "Expand Filters" section */}
+        {/* Action cluster — Reset / disclosure / Apply. */}
+        <FilterActions>
+          <button
+            type='button'
+            className='ghostButton'
+            onClick={resetFilters}
+            aria-label='Reset filters'
+          >
+            <FaUndo size={14} aria-hidden='true' />
+            Reset
+          </button>
+          <button
+            ref={moreButtonRef}
+            type='button'
+            className='filterPill'
+            aria-expanded={showExtraFilters}
+            aria-controls='search-extra-filters'
+            onClick={toggleExtraFilters}
+          >
+            <FiSliders size={15} aria-hidden='true' />
+            <span className='filterMoreLong'>
+              {showExtraFilters ? 'Fewer filters' : 'More filters'}
+            </span>
+            <span className='filterMoreShort'>
+              {showExtraFilters ? 'Less' : 'Filters'}
+            </span>
+            {activeFilterCount > 0 && (
+              <FilterBadge aria-label={`${activeFilterCount} active filters`}>
+                {activeFilterCount}
+              </FilterBadge>
+            )}
+            <FiChevronDown
+              size={15}
+              aria-hidden='true'
+              style={{
+                transform: showExtraFilters ? 'rotate(180deg)' : undefined,
+                transition: 'transform 160ms ease',
+              }}
+            />
+          </button>
+          <button
+            type='button'
+            className='primaryButton'
+            onClick={handleApplyFilters}
+          >
+            <FiCheck size={16} aria-hidden='true' />
+            Apply
+          </button>
+        </FilterActions>
+      </FilterToolbar>
+
+      {/* Expanded panel — the live "Expand Filters" set, now a proper
+          disclosure region with visible labels and a close affordance. */}
       {showExtraFilters && (
-        <>
-          <FilterGroupRow label='Average Score'>
-            <SliderWrapper>
+        <ExtraPanel
+          id='search-extra-filters'
+          role='region'
+          aria-labelledby='search-extra-filters-title'
+        >
+          <PanelHead>
+            <div>
+              <h3 id='search-extra-filters-title'>Fine-tune the search</h3>
+              <p>Selections apply when you press Apply.</p>
+            </div>
+            <PanelClose
+              type='button'
+              onClick={closeExtraFilters}
+              aria-label='Close additional filters'
+            >
+              <FiX size={17} aria-hidden='true' />
+            </PanelClose>
+          </PanelHead>
+
+          <PanelField style={{ gridColumn: '1 / -1' }}>
+            <PanelLabel as='span'>Average score</PanelLabel>
+            <ScoreControl>
               <input
                 type='range'
                 min={0}
@@ -771,113 +1066,85 @@ export const SearchFilters: React.FC<{
               />
               <ScoreRange>
                 <span>
-                  Min: <b>{formState.averageScoreRange[0]}</b>
+                  Min <b>{formState.averageScoreRange[0]}</b>
                 </span>
                 <span>
-                  Max: <b>{formState.averageScoreRange[1]}</b>
+                  Max <b>{formState.averageScoreRange[1]}</b>
                 </span>
               </ScoreRange>
-            </SliderWrapper>
-          </FilterGroupRow>
-          <FilterGroupRow label='Season'>
+            </ScoreControl>
+          </PanelField>
+
+          <PanelField>
+            <PanelLabel htmlFor='filter-season'>Season</PanelLabel>
             <AnySelect
+              inputId='filter-season'
               options={seasonOptions}
               value={formState.selectedSeason}
               onChange={handleSingle('selectedSeason', ANY_SEASON)}
-              placeholder='Select Season'
-              isClearable
+              placeholder='Any season'
               styles={selectStyles}
             />
-          </FilterGroupRow>
-          <FilterGroupRow label='Source Material'>
+          </PanelField>
+          <PanelField>
+            <PanelLabel htmlFor='filter-source'>Source material</PanelLabel>
             <AnySelect
+              inputId='filter-source'
               options={sourceOptions}
               value={formState.selectedSource}
               onChange={handleSingle('selectedSource', ANY_SOURCE)}
-              placeholder='Select Source'
-              isClearable
+              placeholder='Any source'
               styles={selectStyles}
             />
-          </FilterGroupRow>
-          <FilterGroupRow label='Country of Origin'>
+          </PanelField>
+          <PanelField>
+            <PanelLabel htmlFor='filter-country'>Country of origin</PanelLabel>
             <AnySelect
+              inputId='filter-country'
               options={countryOptions}
               value={formState.selectedCountry}
               onChange={handleSingle('selectedCountry', ANY_COUNTRY)}
-              placeholder='Select Country'
-              isClearable
+              placeholder='Any country'
               styles={selectStyles}
             />
-          </FilterGroupRow>
-          <FilterGroupRow label='Dub Language'>
+          </PanelField>
+          <PanelField>
+            <PanelLabel htmlFor='filter-dub'>Dub language</PanelLabel>
             <AnySelect
+              inputId='filter-dub'
               options={dubOptions}
               value={formState.selectedDubLanguage}
               onChange={handleSingle('selectedDubLanguage', ANY_DUB)}
-              placeholder='Select Dub Language'
-              isClearable
+              placeholder='Any dub'
               styles={selectStyles}
             />
-          </FilterGroupRow>
-          <FilterGroupRow label='Adult Content'>
+          </PanelField>
+          <PanelField>
+            <PanelLabel htmlFor='filter-adult'>Adult content</PanelLabel>
             <AnySelect
+              inputId='filter-adult'
               options={adultOptions}
               value={formState.selectedAdult}
               onChange={handleSingle('selectedAdult', ANY_CONTENT)}
-              placeholder='Select Adult Content'
-              isClearable
+              placeholder='Any content'
               styles={selectStyles}
             />
-          </FilterGroupRow>
-          <FilterGroupRow label='Sort By'>
+          </PanelField>
+          <PanelField>
+            <PanelLabel htmlFor='filter-sort'>Sort by</PanelLabel>
             <AnySelect
+              inputId='filter-sort'
               isMulti
               options={sortOptions}
               value={formState.selectedSort}
               onChange={handleMulti('selectedSort')}
-              placeholder='Select Sorting'
+              placeholder='Popularity'
               closeMenuOnSelect={false}
               styles={selectStyles}
             />
-          </FilterGroupRow>
-        </>
+          </PanelField>
+        </ExtraPanel>
       )}
-
-      {/* Action group — Apply / Reset / Expand-Collapse, like live */}
-      <ActionGroup>
-        <ActionLabel>
-          <span>Apply</span>
-          <span>Reset</span>
-          <span>{showExtraFilters ? 'Collapse' : 'Expand'}</span>
-        </ActionLabel>
-        <ActionButtonGroup>
-          <ActionButton
-            onClick={handleApplyFilters}
-            aria-label='Apply Filters'
-            title='Apply Filters'
-          >
-            <FiCheck size={20} />
-          </ActionButton>
-          <ActionButton
-            onClick={resetFilters}
-            aria-label='Reset Filters'
-            title='Reset Filters'
-          >
-            <FaUndo size={18} />
-          </ActionButton>
-          <ActionButton
-            onClick={toggleExtraFilters}
-            aria-label={showExtraFilters ? 'Collapse Filters' : 'Expand Filters'}
-            title={showExtraFilters ? 'Collapse Filters' : 'Expand Filters'}
-          >
-            {showExtraFilters ? (
-              <FiChevronUp size={20} />
-            ) : (
-              <FiChevronDown size={20} />
-            )}
-          </ActionButton>
-        </ActionButtonGroup>
-      </ActionGroup>
-    </FilterContainer>
+    </FilterShell>
   );
 };

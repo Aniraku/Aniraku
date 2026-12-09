@@ -17,6 +17,7 @@ import {
   publishHistoryNow,
 } from '../lib/sync';
 import ThemedSelect from '../components/ThemedSelect';
+import PageHero from '../components/shared/PageHero';
 import { useSeo } from '../utils/seo';
 
 /* Constants and helpers. */
@@ -190,19 +191,18 @@ const VisuallyHiddenHeading = styled.h1`
   margin: -1px;
   overflow: hidden;
   clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
 `;
 
+/* Single-column control strip: the old sticky side rail is gone — the
+   sort/pause/search controls sit in one toolbar row above the cards. */
 const TwoColumnLayout = styled.div`
   display: flex;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 1.25rem;
   width: 100%;
-  height: 100%;
-
-  @media (max-width: 1000px) {
-    flex-direction: column;
-  }
 `;
 
 const MainColumn = styled.div`
@@ -220,40 +220,6 @@ const ContentContainer = styled.div`
   height: 100%;
 `;
 
-const SideColumn = styled.div`
-  position: sticky;
-  top: 4.5rem;
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  gap: 0.75rem;
-  align-self: flex-start;
-  width: 21rem;
-
-  @media (max-width: 1000px) {
-    position: static;
-    order: -1;
-    width: 100%;
-  }
-`;
-
-const SidePanel = styled.div`
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  background-color: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-`;
-
-const SidePanelSection = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-`;
-
 const CompactControl = styled.div`
   display: flex;
   flex: 0 1 calc(50% - 0.25rem);
@@ -269,6 +235,7 @@ const FullRowControl = styled(CompactControl)`
 `;
 
 const SortRow = styled(FullRowControl)`
+  flex: 0 1 15rem;
   gap: 0.5rem;
 `;
 
@@ -295,11 +262,12 @@ const DirectionButton = styled.button`
 
 /* Switch row, track, and thumb. */
 const PauseRow = styled(FullRowControl)`
+  flex: 0 0 auto;
   box-sizing: border-box;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.6rem 0.75rem;
+  gap: 0.6rem;
+  padding: 0.55rem 0.8rem;
   font-size: 0.8rem;
   color: var(--global-text);
   background: var(--global-div-tr);
@@ -361,8 +329,10 @@ const SwitchButton = styled.button`
 
 const SearchInput = styled.input`
   box-sizing: border-box;
-  width: 100%;
-  padding: 0.7rem;
+  flex: 1 1 16rem;
+  width: auto;
+  min-height: 2.8rem;
+  padding: 0.7rem 0.9rem;
   font-family: inherit;
   font-size: 0.85rem;
   color: var(--global-text);
@@ -376,80 +346,6 @@ const SearchInput = styled.input`
     background-color: var(--global-secondary-bg);
     border: 1px solid var(--global-text);
     outline: none;
-  }
-`;
-
-/* Help */
-const HelpSection = styled.details`
-  overflow: hidden;
-  font-size: 0.8rem;
-  color: var(--global-text-muted);
-  background-color: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-`;
-
-const HelpToggle = styled.summary`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.7rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--global-text);
-  list-style: none;
-  cursor: pointer;
-  user-select: none;
-  background-color: var(--global-div-tr);
-
-  &::marker,
-  &::-webkit-details-marker {
-    display: none;
-  }
-
-  &:hover {
-    background-color: var(--global-div);
-  }
-
-  &::after {
-    flex-shrink: 0;
-    font-weight: 400;
-    color: var(--global-text-muted);
-    content: '+';
-    @media (prefers-reduced-motion: no-preference) {
-      transition: transform 0.15s ease;
-    }
-  }
-
-  /* Open state: + rotates into × (decorative — text order never changes). */
-  details[open] &::after {
-    transform: rotate(45deg);
-  }
-`;
-
-const HelpContent = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.7rem;
-`;
-
-const HelpBlock = styled.p`
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin: 0;
-  line-height: 1.5;
-
-  strong,
-  svg {
-    color: var(--global-text);
-  }
-
-  > span > svg {
-    margin-right: 0.25rem;
-    vertical-align: -0.125em;
   }
 `;
 
@@ -519,73 +415,6 @@ const DateGroupSubtitle = styled.span`
   border-radius: var(--global-border-radius);
 `;
 
-const LoadingContainer = styled.div`
-  margin: auto;
-`;
-
-/* Prompt panel for empty/error/login content. */
-const PromptWrapper = styled.div`
-  --animation-duration: 0.3s;
-  --animation-easing: ease-in-out;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  margin: auto;
-  text-align: center;
-
-  img {
-    max-width: 22.5rem;
-    border-bottom-right-radius: var(--global-border-radius);
-    border-bottom-left-radius: var(--global-border-radius);
-
-    @media (max-width: 700px) {
-      max-width: 100%;
-    }
-  }
-`;
-
-const EmptyState = styled.div`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
-`;
-
-const EmptyLabel = styled.span`
-  padding: 0.5rem;
-`;
-
-/* Empty-state CTA: the old empty state was a dead end — give the way back. */
-const EmptyCta = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  margin: 0.5rem 0 1.25rem;
-  padding: 0.5rem 1.25rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--global-primary-bg);
-  background: var(--primary-accent);
-  border-radius: 10px;
-`;
-
-/* Image fades in via `data-loaded`. */
-const EmptyStateImage = styled.img`
-  display: block;
-  image-rendering: auto;
-  opacity: 0;
-  transition: opacity 0.3s ease-in-out;
-
-  &[data-loaded='true'] {
-    opacity: 1;
-  }
-`;
-
 const ItemCount = styled.span`
   font-size: 0.8rem;
   opacity: 0.5;
@@ -603,8 +432,10 @@ const VerticalCardShell = styled.div<{ $selected?: boolean }>`
   height: 100%;
   border: 1px solid
     ${({ $selected }) =>
-      $selected ? 'var(--primary-accent)' : 'var(--global-border-color)'};
-  border-radius: var(--global-border-radius);
+      $selected ? 'var(--primary-accent)' : 'transparent'};
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background-color: var(--global-card-bg);
   transition: border-color 0.15s ease-in-out;
 `;
 
@@ -640,10 +471,12 @@ const PlayButton = styled.div`
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 2.5rem;
-  color: #fff;
-  border: 2px solid var(--global-border-color);
-  border-radius: 50%;
+  width: 3rem;
+  height: 3rem;
+  font-size: 1.1rem;
+  color: var(--primary-accent-contrast);
+  background: var(--primary-accent);
+  border-radius: var(--radius-pill);
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.9);
   transition:
@@ -658,7 +491,7 @@ const CardProgressBar = styled.div`
   display: flex;
   align-items: center;
   width: 100%;
-  height: 0.25rem;
+  height: 0.2rem;
 `;
 
 const FullProgressBar = styled.div`
@@ -671,7 +504,7 @@ const PlaybackProgressBar = styled.div`
   position: absolute;
   left: 0;
   height: 100%;
-  background-color: red;
+  background-color: var(--primary-accent);
 `;
 
 const CardInfoTop = styled.div`
@@ -696,13 +529,12 @@ const CardInfoBottom = styled.div`
 `;
 
 const CardLabel = styled.span`
-  padding: 0.25rem;
+  padding: 0.2rem 0.45rem;
   font-size: 0.7rem;
   font-weight: 700;
   color: #fff;
-  background-color: #000000bf;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: rgb(0 0 0 / 62%);
+  border-radius: var(--radius-xs);
 `;
 
 const CardRemoveIcon = styled(IoClose)`
@@ -1118,7 +950,6 @@ const History = () => {
   const [direction, setDirection] = useState<SortDirection>('desc');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [toast, setToast] = useState<{ id: number; message: string } | null>(null);
-  const [emptyImageLoaded, setEmptyImageLoaded] = useState(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const lockRef = useRef(false);
 
@@ -1514,7 +1345,55 @@ const History = () => {
   return (
     <PageContainer>
       <VisuallyHiddenHeading>Watch History</VisuallyHiddenHeading>
+      <PageHero
+        title='Watch History'
+        sub='Pick up where you left off — progress is saved on this device the moment an episode plays.'
+      />
       <TwoColumnLayout>
+        <div className='historyToolbar'>
+          <SortRow>
+                <ThemedSelect
+                  fullWidth
+                  value={order}
+                  onChange={(value) => setOrder(value as SortValue)}
+                  ariaLabel='Sort'
+                  options={SORT_OPTIONS}
+                />
+                <DirectionButton
+                  type='button'
+                  onClick={handleDirectionToggle}
+                  title={direction === 'asc' ? 'Ascending' : 'Descending'}
+                  aria-label={direction === 'asc' ? 'Ascending' : 'Descending'}
+                >
+                  {direction === 'asc' ? <IoArrowUp /> : <IoArrowDown />}
+                </DirectionButton>
+              </SortRow>
+              <PauseRow>
+                <PauseLabel>Pause history</PauseLabel>
+                <SwitchButton
+                  type='button'
+                  role='switch'
+                  aria-checked={historyPaused}
+                  aria-label='Pause history'
+                  onClick={handlePauseChange}
+                >
+                  <SwitchTrack $checked={historyPaused}>
+                    <SwitchThumb $checked={historyPaused} />
+                  </SwitchTrack>
+                </SwitchButton>
+          </PauseRow>
+          <SearchInput
+            type='text'
+            placeholder='Search history'
+            value={filter}
+            onChange={handleFilterChange}
+          />
+        </div>
+        <p className='historyHint'>
+          Watch history is saved on this device as episodes play. Sign in to
+          sync it across devices.
+        </p>
+
         <MainColumn>
           <ContentContainer>
             {undo ? (
@@ -1572,22 +1451,15 @@ const History = () => {
               </BulkToolbar>
             ) : null}
             {allItems.length === 0 ? (
-              <LoadingContainer>
-                <PromptWrapper>
-                  <EmptyState>
-                    <EmptyLabel>Nothing to see ...</EmptyLabel>
-                    <EmptyStateImage
-                      src='/assets/wotah-CPaFDXZ8.webp'
-                      alt='running water'
-                      loading='lazy'
-                      decoding='async'
-                      data-loaded={emptyImageLoaded ? 'true' : 'false'}
-                      onLoad={() => setEmptyImageLoaded(true)}
-                    />
-                    <EmptyCta to='/'>Browse anime</EmptyCta>
-                  </EmptyState>
-                </PromptWrapper>
-              </LoadingContainer>
+              <div className='emptyState'>
+                <h2>No watch history yet</h2>
+                <p>
+                  Start an episode and it will appear here with your progress.
+                </p>
+                <Link to='/' className='primaryButton'>
+                  Browse anime
+                </Link>
+              </div>
             ) : groupedItems ? (
               <ListContainer>
                 {Array.from(groupedItems.entries()).map(([label, group]) => (
@@ -1637,92 +1509,6 @@ const History = () => {
           ) : null}
         </MainColumn>
 
-        <SideColumn>
-          <SidePanel>
-            <SidePanelSection>
-              <SortRow>
-                <ThemedSelect
-                  fullWidth
-                  value={order}
-                  onChange={(value) => setOrder(value as SortValue)}
-                  ariaLabel='Sort'
-                  options={SORT_OPTIONS}
-                />
-                <DirectionButton
-                  type='button'
-                  onClick={handleDirectionToggle}
-                  title={direction === 'asc' ? 'Ascending' : 'Descending'}
-                  aria-label={direction === 'asc' ? 'Ascending' : 'Descending'}
-                >
-                  {direction === 'asc' ? <IoArrowUp /> : <IoArrowDown />}
-                </DirectionButton>
-              </SortRow>
-              <PauseRow>
-                <PauseLabel>Pause history</PauseLabel>
-                <SwitchButton
-                  type='button'
-                  role='switch'
-                  aria-checked={historyPaused}
-                  aria-label='Pause history'
-                  onClick={handlePauseChange}
-                >
-                  <SwitchTrack $checked={historyPaused}>
-                    <SwitchThumb $checked={historyPaused} />
-                  </SwitchTrack>
-                </SwitchButton>
-              </PauseRow>
-            </SidePanelSection>
-            <SearchInput
-              type='text'
-              placeholder='Search history'
-              value={filter}
-              onChange={handleFilterChange}
-            />
-            <HelpSection>
-              <HelpToggle>What's all this?</HelpToggle>
-              <HelpContent>
-                <HelpBlock>
-                  <span>
-                    <strong>Local</strong> browser watch history, tracked
-                    automatically as you watch.
-                  </span>
-                </HelpBlock>
-                <HelpBlock>
-                  <span>
-                    Use the dropdown to sort by{' '}
-                    <strong>last watched</strong>, <strong>A-Z</strong>,{' '}
-                    <strong>progress</strong>, or <strong>air date</strong>.
-                  </span>
-                  <span>
-                    <IoArrowUp />
-                    <IoArrowDown /> Toggle between ascending and descending
-                    order.
-                  </span>
-                </HelpBlock>
-                <HelpBlock>
-                  <span>
-                    <strong>Pause history</strong> temporarily stops recording
-                    local watch history.
-                  </span>
-                </HelpBlock>
-                <HelpBlock>
-                  <span>
-                    <strong>Search history</strong> by anime title.
-                  </span>
-                </HelpBlock>
-                <HelpBlock>
-                  <span>
-                    Tick a card's checkbox (or <strong>Select all</strong>)
-                    to pick entries, then <strong>Remove selected</strong> or{' '}
-                    <strong>Clear History</strong> — both ask once more
-                    before doing anything, and offer <strong>Undo</strong>{' '}
-                    right after.
-                  </span>
-                </HelpBlock>
-              </HelpContent>
-            </HelpSection>
-          </SidePanel>
-        </SideColumn>
       </TwoColumnLayout>
       {toast ? (
         <Toast key={toast.id} role='status'>

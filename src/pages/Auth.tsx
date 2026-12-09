@@ -627,7 +627,13 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
       const message = err?.message
         ? (typeof err.message === 'string' ? err.message : JSON.stringify(err.message))
         : err?.error_description || err?.error || 'Something went wrong. Please try again.';
-      setError(message);
+      if (/legacy api keys are disabled/i.test(message)) {
+        setError(
+          'Sign-in is not available in this environment yet. The Supabase project still has a legacy key; replace VITE_SUPABASE_ANON_KEY with the project’s current publishable key.',
+        );
+      } else {
+        setError(message);
+      }
     } finally {
       setLoading(false);
     }

@@ -90,21 +90,24 @@ const GenreChip = styled(Link)`
   flex-shrink: 0;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.5rem 1.75rem;
+  padding: 0.45rem 1.5rem;
   margin: 0;
   overflow: hidden;
-  font-size: 0.8rem;
-  font-weight: 500;
-  color: var(--global-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--global-text-muted-strong);
   text-decoration: none;
   cursor: pointer;
   background: var(--global-div);
-  border: none;
-  border-radius: var(--global-border-radius);
-  transition: color 0.3s ease-in-out;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  transition: color 0.3s ease-in-out, border-color 0.3s ease-in-out;
 
-  &:hover {
-    color: var(--genre-hover-color, var(--global-text));
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--genre-hover-color, var(--global-text));
+      border-color: var(--global-border-color);
+    }
   }
   &:active {
     color: var(--primary-accent);

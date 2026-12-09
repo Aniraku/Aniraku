@@ -22,10 +22,8 @@ import {
   SkeletonCard,
 } from '../components/Skeletons/Skeletons';
 import { EpisodeCard } from '../components/Home/EpisodeCard';
-import { GenreRail } from '../components/Home/GenreRail';
-import { HomeBanner } from '../components/Home/HomeBanner';
+import { BrowseStrip } from '../components/Home/BrowseStrip';
 import { HomeTabs } from '../components/Home/HomeTabs';
-import { MiniSchedule } from '../components/Home/MiniSchedule';
 import { SidePanel } from '../components/Home/SidePanels';
 
 import { useSeo } from '../utils/seo';
@@ -36,15 +34,18 @@ import { filterAdult, useNsfw } from '../hooks/useNsfw';
 //   sr-only h1 → simpleLayout [hero, genre rail, continue watching,
 //   contentSidebarLayout [mainContent: tabs block (banner + tabs + grid),
 //   sidelist row (JUST FINISHED / TOP MOVIES); side: TOP AIRING, ad slot,
-//   UPCOMING (megaphone), schedule slot (MiniSchedule)]]
+//   UPCOMING (megaphone)]]
 
 const SimpleLayout = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 2.5rem;
   width: 100%;
   margin: 0 auto;
-  border-radius: var(--global-border-radius);
+
+  @media (max-width: 500px) {
+    gap: 2rem;
+  }
 `;
 
 // Uses class `vh` (visually-hidden h1); can't edit shared CSS.
@@ -63,29 +64,24 @@ const VisuallyHidden = styled.h1`
 const TabsRoot = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
 `;
 
 const GridSection = styled.section`
   padding: 0;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-md);
 `;
 
+/* Full-width single-column rail stack — no side rail, every section gets
+   the page's whole width (cinema rails). */
 const ContentSidebarLayout = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 2rem;
+  gap: 2.5rem;
   width: 100%;
 
-  @media (max-width: 1450px) {
-    gap: 1.5rem;
-  }
-  @media (max-width: 1199px) {
-    gap: 1rem;
-  }
-  @media (min-width: 1200px) {
-    flex-direction: row;
-    justify-content: space-between;
+  @media (max-width: 500px) {
+    gap: 2rem;
   }
 `;
 
@@ -93,64 +89,30 @@ const MainContent = styled.div`
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.5rem;
   min-width: 0;
 `;
 
-// JUST FINISHED / TOP MOVIES: row of equal panels ≥1200, hidden below.
+/* Just Finished / Top Movies: full-width stacked rails. */
 const SideListRow = styled.div`
   display: flex;
-  flex-flow: row wrap;
-  gap: 1rem;
+  flex-direction: column;
+  gap: 2.5rem;
   width: 100%;
-
-  & > * {
-    flex: 1;
-    min-width: 22rem;
-  }
-
-  @media (max-width: 1199px) {
-    display: none;
-  }
+  /* Skip off-screen rail layout/paint on low-power phones. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 680px;
 `;
 
+/* Top Airing / Upcoming / Schedule: full-width stacked rails. */
 const Side = styled.aside`
   display: flex;
   flex-direction: column;
-  flex-shrink: 0;
-  gap: 1rem;
-  width: 100%;
-
-  @media (max-width: 1199px) {
-    flex-flow: row wrap;
-    width: 100%;
-    min-width: 0;
-
-    & > * {
-      flex: 1;
-      order: 0;
-      /* mobile pass: min(22rem, 100%) — the fixed 22rem (352px) clipped the
-         side-rail panels below ~368px viewports (body padding eats 16px);
-         identical rendering at ≥375px */
-      min-width: min(22rem, 100%);
-    }
-  }
-  @media (min-width: 1200px) {
-    width: 24rem;
-  }
-`;
-
-// Full-width, first row when the side becomes a wrapped row (≤1199).
-const ScheduleSlot = styled.div`
+  gap: 2.5rem;
   width: 100%;
   min-width: 0;
-
-  @media (max-width: 1199px) {
-    flex: 0 0 100%;
-    max-width: 100%;
-    min-width: 0;
-    order: -2;
-  }
+  content-visibility: auto;
+  contain-intrinsic-size: auto 720px;
 `;
 
 const MegaPhone = styled(FaBullhorn)`
@@ -459,14 +421,13 @@ const Home = () => {
     setPage(1);
   }, []);
 
-  const heroLoading =
-    topAiringLoading || (topAiringError && topAiring.length === 0);
-  const upcomingPanelLoading =
-    upcomingLoading || (upcomingError && upcoming.length === 0);
-  const moviesPanelLoading =
-    topMoviesLoading || (topMoviesError && topMovies.length === 0);
-  const finishedPanelLoading =
-    finishedLoading || (finishedError && justFinished.length === 0);
+  // A failed request must not masquerade as "still loading": there is no
+  // retry surface behind an endless skeleton. SidePanel hides empty rails;
+  // the hero keeps its skeleton only until the request settles.
+  const heroLoading = topAiringLoading;
+  const upcomingPanelLoading = upcomingLoading;
+  const moviesPanelLoading = topMoviesLoading;
+  const finishedPanelLoading = finishedLoading;
 
   // NSFW-derived views (filterAdult per row and for the carousel): Hentai
   // titles drop out while the preference is OFF (default).
@@ -494,23 +455,43 @@ const Home = () => {
   return (
     <>
       <VisuallyHidden>Aniraku - Watch Anime Online Free</VisuallyHidden>
-      <SimpleLayout>
+      {/* One container entrance (same utility Trending/Schedule use) so the
+          skeleton→content swap isn't a hard cut on the most-visited page. */}
+      <SimpleLayout className='animFadeIn'>
         {heroLoading ? (
           <SkeletonSlide />
         ) : (
           <HomeCarousel data={heroList} loading={heroLoading} />
         )}
 
-        <GenreRail />
+        <BrowseStrip />
 
         {/* Live gates this on settings.watchOnHome === 'Show' (setting not
             available locally — always rendered, reported). */}
         <EpisodeCard />
 
         <ContentSidebarLayout>
+          <Side>
+            <SidePanel
+              title='Top Airing'
+              animeData={heroList}
+              loading={heroLoading}
+              listPath='/search?status=RELEASING&sort=POPULARITY_DESC'
+            />
+            <SidePanel
+              title='Upcoming'
+              animeData={upcomingList}
+              loading={upcomingPanelLoading}
+              icon={<MegaPhone />}
+              listPath={upcomingPath}
+            />
+          </Side>
+
           <MainContent>
             <TabsRoot>
-              <HomeBanner />
+              <div className='railHeader'>
+                <h2 className='railTitle'>Explore the catalog</h2>
+              </div>
               <HomeTabs
                 activeTab={activeTab}
                 onTabChange={handleTabChange}
@@ -530,6 +511,8 @@ const Home = () => {
                     animeData={tabList}
                     hasNextPage={hasNextPage}
                     onLoadMore={() => {}}
+                    posterOnly
+                    showSummary
                   />
                 ) : null}
               </GridSection>
@@ -537,40 +520,19 @@ const Home = () => {
 
             <SideListRow>
               <SidePanel
-                title='JUST FINISHED'
+                title='Just Finished'
                 animeData={finishedList}
                 loading={finishedPanelLoading}
                 listPath={justFinishedPath}
               />
               <SidePanel
-                title='TOP MOVIES'
+                title='Top Movies'
                 animeData={moviesList}
                 loading={moviesPanelLoading}
                 listPath='/search?format=MOVIE&sort=SCORE_DESC'
               />
             </SideListRow>
           </MainContent>
-
-          <Side>
-            <SidePanel
-              title='TOP AIRING'
-              animeData={heroList}
-              loading={heroLoading}
-              listPath='/search?status=RELEASING&sort=POPULARITY_DESC'
-            />
-            {/* Live renders a "monkey" ad component here — no local ad
-                component (reported). */}
-            <SidePanel
-              title='UPCOMING'
-              animeData={upcomingList}
-              loading={upcomingPanelLoading}
-              icon={<MegaPhone />}
-              listPath={upcomingPath}
-            />
-            <ScheduleSlot>
-              <MiniSchedule />
-            </ScheduleSlot>
-          </Side>
         </ContentSidebarLayout>
       </SimpleLayout>
     </>

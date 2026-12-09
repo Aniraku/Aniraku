@@ -39,26 +39,34 @@ const Root = styled.div<{ $fullWidth: boolean }>`
 
 const Trigger = styled.button`
   display: inline-flex;
-  gap: 0.4rem;
+  gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
   width: 100%;
   min-height: 2.25rem;
-  padding: 0.4rem 0.6rem;
-  font-family: inherit;
-  font-size: 0.8rem;
+  padding: 0.4rem 0.85rem;
+  font-family: var(--app-font-family);
+  font-size: 0.85rem;
+  font-weight: 500;
   color: var(--global-text);
   text-align: left;
   cursor: pointer;
   background-color: var(--global-div);
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-pill);
   transition:
     background-color 0.15s ease,
-    border-color 0.15s ease;
+    border-color 0.15s ease,
+    color 0.15s ease;
 
-  &:hover:not(:disabled) {
-    border-color: var(--global-text);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      color: var(--global-text);
+      border-color: var(--global-text-muted);
+    }
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.98);
   }
   &:disabled {
     cursor: not-allowed;
@@ -72,11 +80,13 @@ const TriggerLabel = styled.span`
   white-space: nowrap;
 `;
 
-const Caret = styled.span`
+const Caret = styled.span<{ $open: boolean }>`
   display: inline-flex;
   flex-shrink: 0;
-  font-size: 0.7rem;
-  opacity: 0.65;
+  font-size: 0.65rem;
+  opacity: 0.7;
+  transition: transform 0.18s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  transform: rotate(${({ $open }) => ($open ? '180deg' : '0deg')});
 `;
 
 const Menu = styled.div<{ $open: boolean; $align: 'left' | 'right' }>`
@@ -93,12 +103,12 @@ const Menu = styled.div<{ $open: boolean; $align: 'left' | 'right' }>`
   overflow-y: auto;
   overscroll-behavior: contain;
   pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
-  background-color: var(--global-primary-bg, var(--global-div));
+  background-color: var(--global-card-bg);
   border: 1px solid var(--global-border-color);
-  border-radius: 0.65rem;
+  border-radius: var(--radius-lg);
   box-shadow:
     0 4px 6px -1px rgba(0, 0, 0, 0.2),
-    0 10px 25px -5px rgba(0, 0, 0, 0.35);
+    0 18px 44px -8px rgba(0, 0, 0, 0.5);
   opacity: ${({ $open }) => ($open ? 1 : 0)};
   transform: ${({ $open }) =>
     $open ? 'translateY(0) scale(1)' : 'translateY(-4px) scale(0.96)'};
@@ -106,8 +116,8 @@ const Menu = styled.div<{ $open: boolean; $align: 'left' | 'right' }>`
     $align === 'left' ? 'top left' : 'top right'};
   transition: ${({ $open }) =>
     $open
-      ? 'opacity .16s cubic-bezier(.16,1,.3,1), transform .16s cubic-bezier(.16,1,.3,1)'
-      : 'opacity .12s ease-in, transform .12s ease-in'};
+      ? 'opacity .16s var(--ease-out), transform .16s var(--ease-out)'
+      : 'opacity .12s var(--ease-out), transform .12s var(--ease-out)'};
 `;
 
 const MenuItem = styled.button`
@@ -127,10 +137,15 @@ const MenuItem = styled.button`
   cursor: pointer;
   background: none;
   border: none;
-  border-radius: 0.4rem;
+  border-radius: var(--radius-sm);
 
-  &:hover:not(:disabled) {
-    background-color: var(--global-button-hover-bg);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      background-color: var(--global-button-hover-bg);
+    }
+  }
+  &:active:not(:disabled) {
+    background-color: var(--primary-accent-dk-tr);
   }
   &:disabled {
     cursor: not-allowed;
@@ -202,7 +217,7 @@ export const ThemedSelect: React.FC<ThemedSelectProps> = ({
         aria-label={ariaLabel}
       >
         <TriggerLabel>{selected?.label ?? value}</TriggerLabel>
-        <Caret>
+        <Caret $open={open}>
           <FaChevronDown />
         </Caret>
       </Trigger>

@@ -83,3 +83,4 @@ lerna-debug.log*
 
 # Local agent/session state
 .zcode/
+.design-recon/

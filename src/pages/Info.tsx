@@ -23,18 +23,22 @@ import {
   FaRegBookmark,
   FaCheck,
   FaStar,
+  FaInfoCircle,
+  FaUndo,
 } from 'react-icons/fa';
 import { SiAnilist, SiMyanimelist } from 'react-icons/si';
+import { useWatchHistory } from '../hooks/useWatchHistory';
 import {
   fetchAnimeData,
   fetchAnimeEpisodes,
+  fetchAnimeExtras,
   Episode,
   Anime,
   Character,
   Tag,
   ExternalLink,
 } from '../index';
-import { SkeletonPlayer, SkeletonCard } from '../components/Skeletons/Skeletons';
+import { InfoSkeleton, SkeletonCard } from '../components/Skeletons/Skeletons';
 import { StyledCardGrid } from '../components/Cards/CardGrid';
 import CardItem from '../components/Cards/CardItem';
 import InfoComments from '../components/Info/Comments';
@@ -63,12 +67,13 @@ import {
 // Runtime SEO through the shared helper: title, description, keywords,
 // og/twitter, canonical, JSON-LD, and cleanup.
 import { SITE_URL, useSeo } from '../utils/seo';
-import { ANILIST_GRAPHQL, infoPath } from '../hooks/useApi';
+import { anilistQuery, infoPath } from '../hooks/useApi';
 import { infoPathFor } from '../utils/animePaths';
 import {
   resolveCharacterName,
   resolveDisplayTitle,
 } from '../lib/displayLanguage';
+import { useTitleLogo } from '../lib/titleLogo';
 
 // Info page: hydrated tabbed rebuild.
 //
@@ -620,21 +625,12 @@ const fetchSupplementary = async (
   id: string,
 ): Promise<SupplementaryInfo | null> => {
   try {
-    const res = await fetch(ANILIST_GRAPHQL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        query: SUPPLEMENTARY_QUERY,
-        variables: { id: parseInt(id, 10) },
-      }),
-    });
-    if (!res.ok) return null;
-    const json = await res.json();
-    if (json?.errors?.length) return null;
-    const media = json?.data?.Media;
+    const data = await anilistQuery(
+      SUPPLEMENTARY_QUERY,
+      { id: parseInt(id, 10) },
+      'low',
+    );
+    const media = data?.Media;
     if (!media) return null;
     return {
       tags: Array.isArray(media.tags)
@@ -742,130 +738,318 @@ const InfoContainer = styled.div.attrs({ className: 'animFadeIn' })`
   --animation-timing: ease-in-out;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  max-width: 125rem;
+  gap: clamp(1.75rem, 3.5vw, 3rem);
+  width: 100%;
+  max-width: 112rem;
   margin: 0 auto;
 `;
 
-const BannerImg = styled.img`
-  display: block;
-  width: 100%;
-  height: 20rem;
-  object-fit: cover;
-  background-color: var(--global-div-tr);
-  border-radius: var(--global-border-radius);
-  -webkit-mask-image: linear-gradient(to bottom, #000, #0000);
-  mask-image: linear-gradient(to bottom, #000, #0000);
-  transition: opacity 0.3s ease-in-out;
+/* Cinematic full-bleed stage: the backdrop runs to the viewport edges and
+   under the fixed nav, with the poster/title composition sitting on its
+   lower half. The stage owns the scrim so text never sits on raw artwork. */
+const HeroStage = styled.section`
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: 100vw;
+  min-height: clamp(34rem, 80svh, 47rem);
+  margin-top: calc(-1 * var(--shell-top));
+  margin-left: calc((100% - 100vw) / 2);
+  overflow: hidden;
+  background: var(--surface-2);
 
   @media (max-width: 950px) {
-    height: 15rem;
-  }
-  @media (min-width: 951px) {
-    margin-bottom: -11rem;
+    min-height: 0;
   }
 `;
 
-// gradient hero panel (<=950px) — banner overlaps upward on desktop
-const HeroPanel = styled.div`
-  @media (max-width: 950px) {
-    width: 100%;
-    box-sizing: border-box;
-    background: linear-gradient(
-      to bottom,
-      transparent 0%,
-      var(--global-div-tr) 50%
+const BannerImg = styled.img`
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 26%;
+  background-color: var(--surface-2);
+  transition: opacity 0.3s ease-in-out;
+`;
+
+const HeroScrim = styled.div`
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(7, 9, 8, 0.82) 0%,
+      rgba(7, 9, 8, 0.28) 24%,
+      rgba(7, 9, 8, 0.1) 44%,
+      rgba(7, 9, 8, 0.62) 78%,
+      var(--global-primary-bg) 100%
+    ),
+    linear-gradient(
+      90deg,
+      rgba(7, 9, 8, 0.88) 0%,
+      rgba(7, 9, 8, 0.52) 36%,
+      rgba(7, 9, 8, 0.04) 72%
     );
-    border: 1px solid var(--global-border-color);
-    border-top: none;
-    border-radius: var(--global-border-radius);
+
+  @media (max-width: 950px) {
+    background:
+      linear-gradient(
+        180deg,
+        rgba(7, 9, 8, 0.7) 0%,
+        rgba(7, 9, 8, 0.16) 22%,
+        rgba(7, 9, 8, 0.7) 66%,
+        var(--global-primary-bg) 100%
+      ),
+      linear-gradient(180deg, rgba(7, 9, 8, 0.4) 0%, transparent 55%);
   }
+`;
+
+const HeroInner = styled.div`
+  position: relative;
+  z-index: 2;
+  box-sizing: border-box;
+  width: min(100%, var(--page-max));
+  margin: 0 auto;
+  padding: calc(var(--shell-top) + clamp(2rem, 5vw, 4.5rem))
+    var(--page-gutter) clamp(1.5rem, 3vw, 2.75rem);
 `;
 
 const HeroRow = styled.div`
   display: flex;
-  flex-direction: row;
-  gap: 0.5rem;
-  align-items: flex-start;
-  transition: transform 0.2s ease-in-out;
+  gap: clamp(1.5rem, 3vw, 3rem);
+  align-items: flex-end;
 
   @media (max-width: 950px) {
-    margin-top: -10rem;
-    padding-left: 1rem;
-  }
-  @media (max-width: 500px) {
-    padding-left: 0.75rem;
+    flex-direction: column;
+    gap: 1.35rem;
+    align-items: stretch;
   }
 `;
 
 const PosterCol = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  width: 14rem;
+  gap: 0.75rem;
+  width: clamp(10rem, 15vw, 14rem);
   flex-shrink: 0;
   min-width: 0;
 
   @media (max-width: 950px) {
-    width: 12rem;
-  }
-  @media (max-width: 500px) {
-    width: 10rem;
+    flex-direction: row;
+    width: 100%;
+    align-items: flex-end;
+    gap: 0.9rem;
   }
 `;
 
 const CoverCard = styled.div`
   overflow: hidden;
-  background-color: var(--global-div-tr);
-  border-radius: var(--global-border-radius);
-  box-shadow: 0 0 10px var(--global-shadow);
+  background-color: var(--surface-3);
+  border: 1px solid var(--line-strong);
+  border-radius: 1rem;
+  box-shadow:
+    0 30px 70px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(0, 0, 0, 0.2);
+
+  @media (max-width: 950px) {
+    width: clamp(8.5rem, 30vw, 11rem);
+    flex-shrink: 0;
+  }
 `;
 
 const Poster = styled.img`
   display: block;
   width: 100%;
-  background-color: var(--global-div-tr);
-  border-radius: var(--global-border-radius);
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background-color: var(--surface-3);
   transition:
     opacity 0.3s ease-in-out,
     filter 0.3s ease-in-out;
 `;
 
-// (+ search trailer shares it)
-const watchNowCss = css`
+const HeroInfo = styled.div`
   display: flex;
-  gap: 0.5rem;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: clamp(0.85rem, 1.5vw, 1.15rem);
+  min-width: 0;
+  padding-bottom: 0.15rem;
+`;
+
+// Genre links under the title — quiet, dot-separated, Cinejoy-style.
+const GenreLine = styled.nav`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  max-width: 60ch;
+  font-size: 0.85rem;
+  font-weight: 550;
+  line-height: 1.5;
+  color: var(--global-text-muted);
+
+  a {
+    color: var(--ink-soft);
+    text-decoration: none;
+    transition: color 160ms ease;
+  }
+  a:hover {
+    color: var(--primary-accent);
+  }
+  a:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 3px;
+    border-radius: 0.25rem;
+  }
+  span[aria-hidden='true'] {
+    color: var(--global-text-muted);
+    opacity: 0.6;
+  }
+`;
+
+// Primary action pill — Play leads, then the list split control, both on the
+// same 44px+ rhythm as the nav island.
+const watchNowCss = css`
+  display: inline-flex;
+  gap: 0.55rem;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  width: 100%;
-  padding: 0.45rem 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 700;
+  min-height: 2.9rem;
+  padding: 0 1.6rem;
+  font-size: 0.88rem;
+  font-weight: 750;
+  letter-spacing: 0.01em;
   white-space: nowrap;
-  color: var(--global-text);
+  color: #0b0d0b;
   text-decoration: none;
   cursor: pointer;
-  background-color: var(--global-div);
-  border: none;
-  border-radius: var(--global-border-radius);
-  outline: 1px solid var(--global-border-color);
+  background: var(--global-text);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 
   &:hover {
-    color: var(--primary-accent);
-    background-color: var(--primary-accent-tr);
-    outline: 1px solid var(--primary-accent);
+    color: #0b0d0b;
+    background: #fffdf8;
+    transform: translateY(-1px);
+    box-shadow: 0 16px 36px rgba(0, 0, 0, 0.42);
   }
   &:active {
-    transform: scale(0.95);
+    transform: scale(0.97);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 3px;
   }
   @media (max-width: 500px) {
-    font-size: 0.8rem;
+    width: 100%;
+    font-size: 0.85rem;
   }
 `;
 
 const WatchNow = styled(Link)`
   ${watchNowCss}
+`;
+
+const ContinueWatching = styled(Link)`
+  ${watchNowCss}
+  gap: 0.7rem;
+  padding: 0 1rem 0 1.15rem;
+  color: #160604;
+  background: var(--primary-accent, #ff5c3d);
+  box-shadow: 0 12px 30px rgba(255, 92, 61, 0.28);
+
+  &:hover {
+    color: #160604;
+    background: #ff7a5f;
+    box-shadow: 0 16px 36px rgba(255, 92, 61, 0.34);
+    transform: translateY(-1px);
+  }
+
+  .continueText {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.08rem;
+    line-height: 1.08;
+  }
+
+  .continueKicker {
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    opacity: 0.72;
+  }
+
+  .continueLabel {
+    font-size: 0.82rem;
+    font-weight: 750;
+  }
+
+  .continueProgress {
+    width: 3.2rem;
+    height: 3px;
+    overflow: hidden;
+    background: rgba(11, 13, 11, 0.24);
+    border-radius: 999px;
+  }
+
+  .continueProgress > span {
+    display: block;
+    height: 100%;
+    background: #0b0d0b;
+    border-radius: inherit;
+  }
+
+  @media (max-width: 500px) {
+    width: 100%;
+  }
+`;
+
+const StartOverLink = styled(Link)`
+  box-sizing: border-box;
+  display: inline-flex;
+  gap: 0.42rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.9rem;
+  padding: 0 1.05rem;
+  color: var(--global-text-muted-strong);
+  font-size: 0.78rem;
+  font-weight: 650;
+  text-decoration: none;
+  background: rgba(244, 241, 234, 0.04);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+
+  &:hover {
+    color: var(--global-text);
+    background: rgba(244, 241, 234, 0.09);
+  }
+
+  @media (max-width: 500px) {
+    width: 100%;
+  }
 `;
 
 // main action + caret that opens the list-status menu. In Aniraku the
@@ -875,36 +1059,57 @@ const WatchNow = styled(Link)`
 const ListSplit = styled.div`
   position: relative;
   display: flex;
-  width: 100%;
+  align-items: stretch;
+  width: auto;
+  min-width: 11.5rem;
   /* Lift the whole split button (and its absolutely-positioned menu) into a
      stacking context above the poster/hero siblings so the dropdown never
      gets painted over by the image section below it. */
   z-index: 30;
+  overflow: visible;
+  background: rgba(13, 18, 16, 0.55);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+
+  @media (max-width: 500px) {
+    width: 100%;
+  }
 `;
 
 // chrome, split across main + caret so the pair
 // reads as one button (shared radius, divider between the halves).
 const listHalfCss = css`
   display: flex;
-  gap: 0.5rem;
+  gap: 0.45rem;
   align-items: center;
   justify-content: center;
   box-sizing: border-box;
-  padding: 0.45rem 0.5rem;
-  font-size: 0.8rem;
-  font-weight: 700;
+  min-height: 2.85rem;
+  padding: 0 1.15rem;
+  font-size: 0.84rem;
+  font-weight: 650;
   white-space: nowrap;
   color: var(--global-text);
   cursor: pointer;
-  background-color: var(--global-div);
+  background: transparent;
   border: none;
-  outline: 1px solid var(--global-border-color);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
 
   &:active {
     transform: scale(0.97);
   }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 2px;
+  }
   @media (max-width: 500px) {
-    font-size: 0.8rem;
+    font-size: 0.82rem;
   }
 `;
 
@@ -912,7 +1117,7 @@ const ListMain = styled.button<{ $active?: boolean }>`
   ${listHalfCss}
   flex: 1 1 auto;
   min-width: 0;
-  border-radius: var(--global-border-radius) 0 0 var(--global-border-radius);
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
   color: ${({ $active }) =>
     $active ? 'var(--primary-accent)' : 'var(--global-text)'};
 
@@ -923,22 +1128,23 @@ const ListMain = styled.button<{ $active?: boolean }>`
   }
 
   &:hover {
-    color: var(--primary-accent);
-    background-color: var(--primary-accent-tr);
-    outline: 1px solid var(--primary-accent);
+    color: ${({ $active }) =>
+      $active ? 'var(--primary-accent)' : 'var(--global-text)'};
+    background-color: ${({ $active }) =>
+      $active ? 'var(--primary-accent-dk-tr)' : 'rgba(244, 241, 234, 0.08)'};
   }
 `;
 
 const ListCaret = styled.button`
   ${listHalfCss}
   flex: 0 0 auto;
-  width: 1.9rem;
-  padding: 0.45rem 0;
-  border-left: 1px solid var(--global-border-color);
-  border-radius: 0 var(--global-border-radius) var(--global-border-radius) 0;
+  width: 2.85rem;
+  padding: 0;
+  border-left: 1px solid var(--line-soft);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
 
   svg {
-    font-size: 0.6rem;
+    font-size: 0.62rem;
     transition: transform 0.15s ease;
   }
   &[aria-expanded='true'] svg {
@@ -946,9 +1152,8 @@ const ListCaret = styled.button`
   }
 
   &:hover {
-    color: var(--primary-accent);
-    background-color: var(--primary-accent-tr);
-    outline: 1px solid var(--primary-accent);
+    color: var(--global-text);
+    background-color: rgba(244, 241, 234, 0.08);
   }
 `;
 
@@ -1045,6 +1250,17 @@ const ListMenuDivider = styled.div`
 const SearchTrailerBtn = styled.a`
   ${watchNowCss}
   width: auto;
+  min-height: 2.75rem;
+  color: var(--global-text);
+  background: rgba(244, 241, 234, 0.08);
+  border: 1px solid var(--line-strong);
+  box-shadow: none;
+
+  &:hover {
+    color: var(--global-text);
+    background: rgba(244, 241, 234, 0.14);
+    box-shadow: none;
+  }
 `;
 
 const WatchLabelWide = styled.span``;
@@ -1067,12 +1283,14 @@ const BookmarkLabelNarrow = styled.span`
 // taller poster column no longer squeezes it. display:contents on larger
 // screens keeps the existing stacked full-width layout untouched.
 const PosterActions = styled.div`
-  display: contents;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
 
   @media (max-width: 500px) {
-    display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    align-items: stretch;
 
     > * {
       width: 100%;
@@ -1082,96 +1300,147 @@ const PosterActions = styled.div`
 
 const StatsRow = styled.div`
   display: flex;
-  gap: 0.5rem;
+  gap: 0.45rem;
 `;
 
 const StatsLink = styled.a`
-  display: flex;
-  flex: 1;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 2rem;
-  color: var(--global-text);
-  background-color: var(--global-div);
-  border: none;
-  border-radius: var(--global-border-radius);
-  outline: 1px solid var(--global-border-color);
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--global-text-muted-strong);
+  background: rgba(13, 18, 16, 0.5);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease;
 
   &:hover {
-    color: var(--primary-accent);
-    background-color: var(--primary-accent-tr);
-    outline: 1px solid var(--primary-accent);
+    color: var(--global-text);
+    background-color: rgba(244, 241, 234, 0.1);
+    border-color: var(--line-strong);
   }
   &:active {
     transform: scale(0.95);
   }
-  @media (max-width: 500px) {
-    width: 4rem;
-    height: 2rem;
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 3px;
   }
 `;
 
-// Two-column data wrapper
-
-// row of side + main column, stacked on mobile
+// Data + details: the tabbed sections own the main column and the facts
+// rail sits beside them on wide screens (below them on narrow ones).
 const DataWrapper = styled.div`
-  --info-desktop-side-column-width: 14rem;
-  --info-desktop-side-column-inset: 1rem;
-  --info-desktop-side-column-outer-width: calc(
-    var(--info-desktop-side-column-width) +
-      (var(--info-desktop-side-column-inset) * 2)
-  );
-
-  /* P0 (unclickable tabs): BannerImg's inline filter: grayscale(...)
-     (both branches — any non-none filter) and the opacity: .2 fallback
-     unconditionally create a stacking context, so the banner paints in the
-     z-index:0 group (CSS 2.1 App. E step 8) — ABOVE the normal-flow content
-     that its ≥951px margin-bottom: -11rem pulls into its 20rem box: the
-     title, chips and the ENTIRE tab strip. Its border box then hit-tests
-     every click over the strip (mask/opacity never affect hit-testing), so
-     the Tab buttons never receive them. Live zt avoids this with
-     zIndex:-1 on the banner, which we can't use here (it would resolve at
-     the root stacking context, behind body's opaque background). Isolating
-     this wrapper puts it in the same z-index:0 painting group as the banner
-     but LATER in tree order → content (and clicks) sit above the banner
-     again; the lightbox stays outside this wrapper, so its root-level
-     z-index still clears the navbar. */
   isolation: isolate;
-
-  display: flex;
-  flex-direction: row;
-  gap: 1rem;
-  // Equal-height columns: the sidebar details panel is JS-capped to the
-  // main column height (internal scroll), so both columns end together —
-  // no blank void beside a long sidebar.
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  align-items: start;
+  width: 100%;
   min-width: 0;
 
-  @media (max-width: 950px) {
-    flex-direction: column;
-    align-items: stretch;
+  @media (max-width: 1100px) {
+    grid-template-columns: minmax(0, 1fr);
   }
 `;
 
-// Poster + details sidebar. The wrappers are inset by `side-column-inset`
-// margin plus padding (content 2rem…16rem inside the 16rem basis); one
-// `border-box` padding reproduces it.
+// Facts rail: secondary details, never allowed to squeeze the tab body.
 const SideColumn = styled.div`
   box-sizing: border-box;
   display: flex;
-  flex: 0 0 var(--info-desktop-side-column-outer-width);
+  flex-direction: column;
+  gap: 1rem;
+  order: 2;
+  width: 100%;
+  min-width: 0;
+
+  @media (max-width: 950px) {
+    display: none;
+  }
+`;
+
+const FactRail = styled.aside`
+  display: flex;
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
-  min-height: 0;
 
-  @media (min-width: 951px) {
-    padding-left: calc(var(--info-desktop-side-column-inset) * 2);
-  }
-  @media (max-width: 950px) {
-    flex: 1 1 auto;
+  .infoFactStrip {
     width: 100%;
+    padding: 0;
+  }
+
+  .infoFactPanel {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+    max-width: 100%;
+    padding: 0.35rem 1rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--global-text);
+    background: var(--surface-1);
+    border: 1px solid var(--line-soft);
+    border-radius: 1rem;
+    overflow: visible;
+  }
+
+  .infoFactRow {
+    display: flex;
+    flex: 1 1 100%;
+    flex-direction: row;
+    gap: 1rem;
+    align-items: baseline;
+    justify-content: space-between;
+    width: auto;
+    max-width: 100%;
+    padding: 0.6rem 0;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    border-bottom: 1px solid var(--line-soft);
+  }
+
+  .infoFactRow:last-child {
+    border-bottom: none;
+  }
+
+  .infoFactRow > *:first-child {
+    color: var(--global-text-muted);
+    font-weight: 500;
+  }
+
+  .infoFactRow span,
+  .infoFactRow strong,
+  .infoFactRow b {
+    min-width: 0;
+    font-weight: 600;
+    color: var(--global-text);
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .infoFactRow a {
+    color: var(--global-text);
+    text-decoration: none;
+  }
+
+  .infoFactRow a:hover {
+    color: var(--primary-accent);
+  }
+
+  @media (max-width: 950px) {
+    /* On phones the compact hero details accordion below owns the facts. */
+    .infoFactStrip {
+      display: none;
+    }
   }
 `;
 
@@ -1182,7 +1451,8 @@ const MainColumn = styled.div`
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.35rem;
+  order: 1;
   min-width: 0;
   min-height: 0;
 
@@ -1191,34 +1461,32 @@ const MainColumn = styled.div`
   }
 `;
 
-// Title block. The desktop title lives in the main column (hidden ≤950) and
-// the mobile one sits beside the poster (hidden ≥951). The padding-right
-// (1rem desktop / .5rem mobile) and mobile `overflow: hidden` chip-clip sit
-// on the h1 itself; our h1 and chips share TitleBlock, so those declarations
-// live there for identical widths and clipping.
+// Title block. The desktop title lives in the hero's info column (hidden
+// ≤950) and the mobile one follows the poster (hidden ≥951).
 const Title = styled.h1<{ $mobile?: boolean }>`
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.6rem;
-  /* Long single-word titles (no spaces) wrap instead of clipping under the
-     mobile title block's overflow: hidden — mobile polish pass. */
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+  text-wrap: balance;
+  text-shadow:
+    0 2px 20px rgba(0, 0, 0, 0.5),
+    0 12px 44px rgba(0, 0, 0, 0.45);
+  /* Long single-word titles (no spaces) wrap instead of overflow. */
   overflow-wrap: anywhere;
 
-  @media (max-width: 950px) {
-    font-size: 1.25rem;
-  }
-  @media (max-width: 500px) {
-    font-size: 1.1rem;
-  }
   ${({ $mobile }) =>
     $mobile
-      ? '@media (min-width: 951px) { display: none; }'
-      : '@media (max-width: 950px) { display: none; }'}
+      ? `font-size: clamp(1.9rem, 8vw, 2.9rem);
+         max-width: 20ch;
+         @media (min-width: 951px) { display: none; }`
+      : `font-size: clamp(2.6rem, 4.8vw, 4.9rem);
+         max-width: 19ch;
+         @media (max-width: 950px) { display: none; }`}
 `;
 
 // h1 + stat chips (+ mobile description) wrapper — one instance per
@@ -1226,22 +1494,12 @@ const Title = styled.h1<{ $mobile?: boolean }>`
 const TitleBlock = styled.div<{ $mobile?: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.8rem;
   min-width: 0;
   ${({ $mobile }) =>
     $mobile
-      ? `
-    position: relative;
-    top: 0;
-    padding-right: 0.5rem;
-    overflow: visible;
-    flex: 1;
-    min-width: 0;
-    width: auto;
-    @media (min-width: 951px) { display: none; }`
-      : `
-    padding-right: 1rem;
-    @media (max-width: 950px) { display: none; }`}
+      ? `@media (min-width: 951px) { display: none; }`
+      : `@media (max-width: 950px) { display: none; }`}
 `;
 
 // Chip row. Links are direct children of a div; the original clips with
@@ -1250,85 +1508,126 @@ const TitleBlock = styled.div<{ $mobile?: boolean }>`
 const ChipList = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  line-height: 1.1rem;
-
-  @media (max-width: 500px) {
-    line-height: unset;
-  }
+  gap: 0.4rem 0.5rem;
+  line-height: 1;
 `;
 
 const Chip = styled(Link)`
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.6rem;
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--genre-tag-color);
+  gap: 0.3rem;
+  min-height: 1.55rem;
+  padding: 0.18rem 0.55rem;
+  font-size: 0.66rem;
+  font-weight: 620;
+  letter-spacing: 0.01em;
+  color: var(--global-text-muted-strong);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  background-color: var(--genre-tag-bg);
-  border-radius: 0.8rem;
+  background: rgba(13, 18, 16, 0.5);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
 
   &:hover {
-    color: var(--genre-tag-hover-color);
-    transform: scale(0.95);
+    color: var(--global-text);
+    background: rgba(244, 241, 234, 0.09);
+    border-color: var(--line-strong);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 3px;
   }
 `;
 
-const StatChip = styled(Chip)`
-  padding: 0.15rem 0.4rem;
-  font-size: 0.8rem;
-  border-radius: var(--global-border-radius);
+const StatChip = styled(Chip)<{ $score?: boolean }>`
+  min-height: 2rem;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.76rem;
+  color: ${({ $score }) =>
+    $score ? 'var(--global-text)' : 'var(--global-text-muted-strong)'};
+  background: ${({ $score }) =>
+    $score ? 'var(--primary-accent-dk-tr)' : 'rgba(13, 18, 16, 0.5)'};
+  border-color: ${({ $score }) =>
+    $score ? 'var(--primary-accent-tr)' : 'var(--line-soft)'};
+
+  svg {
+    flex-shrink: 0;
+    font-size: 0.7rem;
+    color: var(--primary-accent);
+  }
+
+  &:hover {
+    color: var(--global-text);
+    background: ${({ $score }) =>
+      $score ? 'var(--primary-accent-tr)' : 'rgba(244, 241, 234, 0.09)'};
+    border-color: ${({ $score }) =>
+      $score ? 'var(--primary-accent)' : 'var(--line-strong)'};
+  }
 
   @media (max-width: 500px) {
-    font-size: 0.65rem;
+    font-size: 0.7rem;
   }
 `;
 
 const TrailerBox = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  padding: 0.75rem;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  gap: 1rem;
+  min-width: 0;
+`;
+
+const OverviewSection = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-width: 0;
 `;
 
 // `$desktopOnly` = (hidden ≤950 — the mobile
-// breakpoint renders its own description inside the poster-side title block).
+// breakpoint renders its own description inside the hero).
 const DescriptionText = styled.div<{
   $expanded: boolean;
   $desktopOnly?: boolean;
 }>`
   position: relative;
-  max-height: 10rem;
+  max-width: 72ch;
+  max-height: 11rem;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: clamp(0.93rem, 1vw, 1.02rem);
   font-weight: 400;
-  line-height: 1.3rem;
-  color: var(--global-text-muted);
+  line-height: 1.75;
+  color: var(--ink-soft);
+  cursor: pointer;
+  border-radius: 0.35rem;
+  transition: max-height 0.25s ease;
 
   ${({ $expanded }) =>
     $expanded ? 'overflow-y: auto;' : 'overflow: hidden;'}
   ${({ $desktopOnly }) =>
     $desktopOnly ? '@media (max-width: 950px) { display: none; }' : ''}
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 4px;
+  }
 `;
 
-// _infoTrailerIframe_1vmn8 — 16/9 (<=950) → 21/9 (>=951)
+// _infoTrailerIframe_1vmn8 — a wide cinema frame at every breakpoint.
 const TrailerFrame = styled.iframe`
   position: relative;
   width: 100%;
-  max-height: 35rem;
+  max-width: 64rem;
+  max-height: 36rem;
   aspect-ratio: 16 / 9;
-  border: none;
-  border-radius: var(--global-border-radius);
-
-  @media (min-width: 951px) {
-    aspect-ratio: 21 / 9;
-  }
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: 1rem;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
 `;
 
 // No show-more on the description; the only "show more" control lives in
@@ -1370,30 +1669,72 @@ const EpisodeListContainer = styled.div`
   max-height: 100%;
   overflow: hidden;
   color: var(--global-text);
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 1rem;
 
   @media (max-width: 1199px) {
     min-width: 100%;
+  }
+  @media (max-width: 950px) {
+    height: auto;
+    max-height: none;
+  }
+`;
+
+// Episodes section heading inside the list surface.
+const EpisodesHeader = styled.div`
+  display: flex;
+  flex-shrink: 0;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0.9rem 1rem 0.75rem;
+  border-bottom: 1px solid var(--line-soft);
+
+  h2 {
+    display: flex;
+    gap: 0.55rem;
+    align-items: center;
+    margin: 0;
+    font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+  }
+  h2 svg {
+    color: var(--primary-accent);
+    font-size: 0.95em;
+  }
+  span {
+    color: var(--global-text-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+    white-space: nowrap;
   }
 `;
 
 const EpisodeGrid = styled.div<{ $mode: EpisodeMode }>`
   display: grid;
   flex-grow: 1;
-  gap: 0.24rem;
+  gap: 0.35rem;
   align-content: start;
   min-height: 0;
-  padding: 0.4rem;
+  max-height: min(62vh, 46rem);
+  padding: 0.65rem;
   overflow-y: auto;
+  scrollbar-width: thin;
   /* min(20rem,100%): a fixed 20rem track overflowed the panel below ~344px
      of content width — body clips horizontal scroll ≤768, so the right edge
      of episode rows just looked cut off ("overflowing"). */
   grid-template-columns: ${({ $mode }) =>
     $mode === 'grid'
-      ? 'repeat(auto-fill, minmax(4rem, 1fr))'
+      ? 'repeat(auto-fill, minmax(4.5rem, 1fr))'
       : 'repeat(auto-fill, minmax(min(20rem, 100%), 1fr))'};
+
+  @media (max-width: 950px) {
+    max-height: none;
+    overflow-y: visible;
+  }
 `;
 
 // Row via $row (justify space-between + svg -0.15rem). State colors/outline/
@@ -1408,6 +1749,7 @@ const EpisodeButton = styled(Link).attrs({ className: 'animFadeIn' })<{
   display: flex;
   align-items: center;
   justify-content: center;
+  min-height: 2.75rem;
   max-height: 100px;
   padding: var(--episode-item-padding);
   color: var(--episode-item-color);
@@ -1416,10 +1758,9 @@ const EpisodeButton = styled(Link).attrs({ className: 'animFadeIn' })<{
   text-decoration: none;
   background-color: var(--episode-item-background);
   border: none;
-  border-radius: var(--global-border-radius);
+  border-radius: 0.6rem;
   outline: var(--episode-item-outline);
   transition:
-    padding 0.25s ease-in-out,
     background-color 0.25s ease-in-out,
     box-shadow 0.25s ease-in-out,
     transform 0.25s ease-in-out,
@@ -1436,11 +1777,15 @@ const EpisodeButton = styled(Link).attrs({ className: 'animFadeIn' })<{
       : ''}
 
   &:hover,
-  &:active,
-  &:focus {
+  &:active {
     filter: var(--episode-item-hover-filter);
-    outline: 1px solid rgb(255 255 255 / 100%);
-    box-shadow: 0 0 5px var(--global-shadow);
+    outline: 1px solid var(--primary-accent);
+    box-shadow: 0 0 0 1px var(--primary-accent-tr);
+    transform: scale(1);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 2px;
     transform: scale(1);
   }
   @media (max-width: 500px) {
@@ -1646,9 +1991,9 @@ const EpRangeNav = styled.div`
   flex-shrink: 0;
   align-items: stretch;
   overflow: hidden;
-  background-color: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
 `;
 
 const EpRangeBtn = styled.button`
@@ -1656,7 +2001,8 @@ const EpRangeBtn = styled.button`
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
+  width: 2.75rem;
+  min-height: 2.75rem;
   color: var(--global-text);
   cursor: pointer;
   background: none;
@@ -1669,6 +2015,10 @@ const EpRangeBtn = styled.button`
     color: var(--primary-accent);
     background-color: var(--global-button-hover-bg);
   }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: -2px;
+  }
   &:disabled {
     cursor: default;
     opacity: 0.35;
@@ -1680,13 +2030,13 @@ const EpRangeLabel = styled.span`
   gap: 0.3rem;
   align-items: baseline;
   justify-content: center;
-  padding: 0.5rem 0.6rem;
+  padding: 0.5rem 0.7rem;
   font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
   color: var(--global-text);
-  border-right: 1px solid var(--global-border-color);
-  border-left: 1px solid var(--global-border-color);
+  border-right: 1px solid var(--line-soft);
+  border-left: 1px solid var(--line-soft);
 `;
 
 const EpRangeTotal = styled.span`
@@ -1696,11 +2046,12 @@ const EpRangeTotal = styled.span`
 
 // single-interval fallback: `{...Gt, alignContent: 'center'}`
 const EpIntervalBox = styled.div`
-  padding: 0.5rem;
+  padding: 0.5rem 0.85rem;
+  font-size: 0.8rem;
   color: var(--global-text);
-  background-color: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
   text-align: center;
   align-content: center;
 `;
@@ -1718,58 +2069,78 @@ const ErrorBox = styled.div`
 
 const TabBar = styled.div`
   box-sizing: border-box;
-  display: flex;
-  gap: 0.25rem;
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 0.2rem;
   align-items: stretch;
-  min-height: 2.6rem;
-  padding: 0.25rem;
+  min-height: 3.05rem;
+  max-width: 100%;
+  padding: 0.28rem;
   overflow-x: auto;
   white-space: nowrap;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background: rgba(13, 18, 16, 0.62);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   scrollbar-width: none;
   -ms-overflow-style: none;
 
   &::-webkit-scrollbar {
     display: none;
   }
-  @media (max-width: 950px) {
-    width: auto;
-    max-width: 100%;
+  @media (max-width: 550px) {
+    display: flex;
+    width: 100%;
   }
 `;
 
+/* Section tabs — segmented pills, the active tab is the white block. */
 const Tab = styled.button<{ $active?: boolean }>`
   display: flex;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   align-items: center;
   justify-content: center;
-  min-height: 2rem;
-  padding: 0.6rem 2rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
   line-height: 1.2;
+  font-size: 0.84rem;
+  font-weight: 650;
   color: ${({ $active }) =>
-    $active ? 'var(--primary-accent)' : 'var(--global-text-muted)'};
+    $active ? 'var(--primary-accent-contrast)' : 'var(--global-text-muted)'};
   cursor: pointer;
   background-color: ${({ $active }) =>
-    $active ? 'var(--primary-accent-tr)' : 'var(--global-div)'};
-  border: none;
-  border-radius: var(--global-border-radius);
+    $active ? 'var(--global-text)' : 'transparent'};
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+  -webkit-tap-highlight-color: transparent;
 
   &:hover {
-    color: var(--primary-accent);
-    background: var(--primary-accent-tr);
+    color: ${({ $active }) =>
+      $active ? 'var(--primary-accent-contrast)' : 'var(--global-text)'};
+    background-color: ${({ $active }) =>
+      $active ? 'var(--global-text)' : 'rgba(244, 241, 234, 0.08)'};
+  }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 2px;
   }
   @media (max-width: 550px) {
-    padding: 0.6rem 1rem;
+    padding: 0 0.9rem;
+    flex: 1 1 auto;
   }
 `;
 
-// Panel wrapper under the tab bar: no gap, no animation; children flex to fill.
+// Panel wrapper under the tab bar: children flex to fill.
 const TabPanel = styled.div`
   display: flex;
   flex: 1;
   flex-direction: column;
+  gap: clamp(1rem, 2vw, 1.5rem);
   min-width: 0;
   min-height: 0;
 
@@ -1784,23 +2155,14 @@ const TabPanel = styled.div`
 const OverviewBox = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: clamp(1.5rem, 3vw, 2.25rem);
   min-height: 0;
   font-size: 0.9rem;
   border-radius: var(--global-border-radius);
-
-  @media (max-width: 950px) {
-    box-sizing: border-box;
-    height: 100%;
-    min-height: 0;
-    overflow-y: auto;
-  }
 `;
 
 // Scroll box for Characters/Artwork/Episodes: base = display:flex + min-w/h0
-// + `>*` fill; ≥951 adds flex:1 1 auto + overflow:hidden (the original also
-// sets `height:0`, which needs a definite-height chain our shell lacks →
-// omitted); ≤950 = height var + overflow:hidden.
+// + `>*` fill. Desktop grids own their max-height; phones flow naturally.
 const TabScroll = styled.div`
   display: flex;
   min-width: 0;
@@ -1818,134 +2180,41 @@ const TabScroll = styled.div`
     overflow: hidden;
   }
   @media (max-width: 950px) {
-    height: var(--info-mobile-panel-height, 22.5rem);
-    overflow: hidden;
-  }
-`;
-
-const DetailsWrapper = styled.div`
-  width: 100%;
-  overflow: hidden;
-  border-radius: var(--global-border-radius);
-`;
-
-// sidebar rows; horizontal scroller ≤950px
-const DetailsPanel = styled.div`
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  align-items: flex-start;
-  padding: 1rem;
-  font-size: 0.9rem;
-  font-weight: 500;
-  color: var(--global-text);
-  background-color: var(--global-div-tr);
-  border-radius: var(--global-border-radius);
-
-  @media (min-width: 951px) {
-    flex: 1 1 auto;
     height: auto;
-    min-height: 0;
-    overflow-y: auto;
-    scrollbar-width: thin;
-    border: 1px solid var(--global-border-color);
-  }
-  @media (max-width: 950px) {
-    /* Mobile screencast complaint: the hidden x-scroller cut every row at
-       the viewport edge ("Seaso[n]", tag chips floating mid-scroll). Rows
-       now stack full-width — page length instead of cut edges
-       (the user's chosen trade-off). */
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    width: 100%;
-    max-width: 100%;
     overflow: visible;
   }
 `;
 
+/* Desktop: a full-width horizontal fact strip under the hero. */
+
+
+// sidebar rows; horizontal scroller ≤950px
+
+
 // label above value; value nowrap/scrollable
 // ≥951 only, weight-300 muted from `infoDataContainer span`
-const DetailRow = styled.div<{
-  $hideOnDesktop?: boolean;
-  $hideOnMobile?: boolean;
-}>`
-  display: flex;
-  flex-direction: column;
-  flex-shrink: 0;
-  gap: 0.5rem;
-  justify-content: space-between;
 
-  span {
-    display: block;
-    flex-shrink: 0;
-    font-weight: 300;
-    color: var(--global-text-muted);
-  }
-  strong,
-  b {
-    font-weight: 700;
-  }
-  /* Mobile: rows stack full-width (genres block, then tags block) so chip
-     groups never sit side-by-side in cramped uneven columns */
-  @media (max-width: 950px) {
-    flex: 1 1 100%;
-    min-width: 0;
-  }
 
-  a {
-    color: var(--global-text);
-    text-decoration: none;
-
-    &:hover {
-      color: var(--primary-accent);
-    }
-  }
-
-  @media (min-width: 951px) {
-    width: 100%;
-    min-width: 0;
-
-    span {
-      max-width: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-      white-space: nowrap;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-
-      &::-webkit-scrollbar {
-        display: none;
-      }
-    }
-  }
-  ${({ $hideOnDesktop }) =>
-    $hideOnDesktop ? '@media (min-width: 951px) { display: none; }' : ''}
-  ${({ $hideOnMobile }) =>
-    $hideOnMobile ? '@media (max-width: 950px) { display: none; }' : ''}
-`;
-
-// Mobile synopsis (≤950): full-width block under the poster/title row.
-// The old narrow-column synopsis (capped to the poster height, clipped
-// mid-sentence beside the buttons) read as broken — this clamps to 4 lines
-// collapsed, tap expands to full text.
+// Mobile synopsis (≤950): under the poster/title composition, 4-line clamp
+// collapsed, tap (or keyboard) expands to full text.
 const MobileSynopsis = styled.div`
   display: none;
 
   @media (max-width: 950px) {
     display: block;
-    margin: 0.5rem 0.75rem 0;
+    max-width: 62ch;
+    margin-top: 1.35rem;
   }
 `;
 
 const MobileSynopsisText = styled.p<{ $expanded: boolean }>`
   margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.35rem;
-  color: var(--global-text-muted);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--ink-soft);
   cursor: pointer;
   overflow-wrap: break-word;
+  border-radius: 0.35rem;
 
   ${({ $expanded }) =>
     $expanded
@@ -1956,40 +2225,42 @@ const MobileSynopsisText = styled.p<{ $expanded: boolean }>`
     -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
   `}
+
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 4px;
+  }
 `;
 
-// ONE details block ≤950 (double-details fix): full-width card under the
-// poster/title row (NOT squeezed into the narrow title column beside the
-// poster — that cramped layout read as messy on phones). Collapsed by
-// default; expands to natural height with page scroll. Hidden ≥951 —
-// desktop keeps its details rows in the sidebar panel only.
+// ONE details block ≤950: lives in the facts rail under the tabbed sections.
+// Collapsed by default; expands to natural height. Hidden ≥951 — desktop
+// keeps its facts in the rail copy above.
 const HeroDetailsCard = styled.div`
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 1rem;
 
   @media (min-width: 951px) {
     display: none;
   }
-  @media (max-width: 950px) {
-    margin: 0.5rem 0.75rem 0.75rem;
-  }
 `;
 
 const HeroDetailsToggle = styled.button`
+  box-sizing: border-box;
   display: flex;
   flex-shrink: 0;
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 0.6rem 0.75rem;
+  min-height: 2.9rem;
+  padding: 0.6rem 1rem;
   font: inherit;
   font-size: 0.85rem;
-  font-weight: 600;
+  font-weight: 650;
   color: var(--global-text);
   cursor: pointer;
   background: transparent;
@@ -2008,14 +2279,12 @@ const HeroDetailsToggle = styled.button`
 const HeroDetailsList = styled.div`
   display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.55rem;
   min-height: 0;
-  padding: 0 0.75rem 0.75rem;
-  overflow-y: auto;
+  padding: 0 1rem 1rem;
   font-size: 0.85rem;
-  line-height: 1.3rem;
-  scrollbar-width: thin;
+  line-height: 1.4;
 
   a {
     color: var(--global-text);
@@ -2030,10 +2299,17 @@ const HeroDetailsList = styled.div`
 // inline `Label: value` row (one column; values wrap with the text)
 const HeroDetailRow = styled.div`
   display: flex;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   gap: 0.35rem;
   align-items: baseline;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--line-soft);
 
+  &:last-child {
+    padding-bottom: 0;
+    border-bottom: none;
+  }
   > span:first-child {
     flex-shrink: 0;
     color: var(--global-text-muted);
@@ -2045,61 +2321,69 @@ const HeroDetailRow = styled.div`
   }
 `;
 
-// SEASONS strip: prequel/sequel cards under the trailer in the main column,
-// each marked with a PREQUEL/SEQUEL badge, linking to that anime's info page.
+// SEASONS strip: prequel/sequel cards under the overview, each marked with
+// a PREQUEL/SEQUEL badge, linking to that anime's info page.
 const SeasonsBox = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding: 0.75rem;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  gap: 1rem;
+  padding-top: 0.25rem;
 `;
 
 const SeasonsTitle = styled.h2`
   display: flex;
   align-items: center;
   margin: 0;
-  font-size: 1rem;
+  padding-bottom: 0.85rem;
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
   font-weight: 700;
+  letter-spacing: -0.035em;
+  border-bottom: 1px solid var(--line-soft);
 `;
 
 const SeasonsRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
+  gap: 0.75rem;
 `;
 
 const SeasonCard = styled(Link)`
   display: flex;
-  flex: 1 1 14rem;
-  gap: 0.5rem;
+  gap: 0.75rem;
   align-items: center;
   min-width: 0;
-  padding: 0.5rem;
+  min-height: 5.5rem;
+  padding: 0.6rem;
   color: inherit;
   text-decoration: none;
-  background-color: var(--global-div);
-  border-radius: var(--global-border-radius);
-  outline: 1px solid var(--global-border-color);
+  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 0.9rem;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
 
   &:hover {
-    color: var(--primary-accent);
-    outline: 1px solid var(--primary-accent);
+    background: var(--surface-2);
+    border-color: var(--line-strong);
   }
   &:active {
-    transform: scale(0.98);
+    transform: scale(0.99);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 3px;
   }
 `;
 
 const SeasonPoster = styled.img`
-  width: 3rem;
-  height: 4.25rem;
+  width: 3.4rem;
+  height: 4.8rem;
   flex-shrink: 0;
   object-fit: cover;
   background-color: var(--global-card-bg);
-  border-radius: var(--global-border-radius);
+  border-radius: 0.55rem;
 `;
 
 const SeasonMeta = styled.div`
@@ -2113,16 +2397,15 @@ const SeasonMeta = styled.div`
 const SeasonBadge = styled.span<{ $kind: 'PREQUEL' | 'SEQUEL' }>`
   display: inline-flex;
   align-items: center;
-  padding: 0.1rem 0.4rem;
+  padding: 0.15rem 0.5rem;
   font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.04rem;
+  font-weight: 700;
   white-space: nowrap;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-pill);
   ${({ $kind }) =>
     $kind === 'SEQUEL'
-      ? 'color: #7bd88a; background-color: rgba(76, 175, 80, 0.15); outline: 1px solid rgba(76, 175, 80, 0.4);'
-      : 'color: #82b4ff; background-color: rgba(76, 140, 255, 0.15); outline: 1px solid rgba(76, 140, 255, 0.4);'}
+      ? 'color: var(--ongoing); background-color: var(--primary-accent-dk-tr);'
+      : 'color: var(--global-text-muted-strong); background-color: var(--global-div);'}
 `;
 
 const SeasonTitle = styled.span`
@@ -2141,12 +2424,13 @@ const SeasonSub = styled.span`
   color: var(--global-text-muted);
 `;
 
-// Genres + Tags rows: always visible ≤950, collapsed behind the desktop
+// Compacted fact rows: always visible ≤950, collapsed behind the desktop
+// show-more toggle.
 const DetailsExtra = styled.div<{ $expanded: boolean }>`
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  align-items: flex-start;
+  gap: 0;
+  align-items: stretch;
   width: 100%;
 
   @media (min-width: 951px) {
@@ -2154,28 +2438,33 @@ const DetailsExtra = styled.div<{ $expanded: boolean }>`
   }
 `;
 
-// full-bleed footer bar (desktop only)
+// footer bar inside the facts panel (desktop only)
 const DetailsToggle = styled.button`
+  box-sizing: border-box;
   display: flex;
+  gap: 0.45rem;
   align-items: center;
   justify-content: center;
-  width: calc(100% + 2rem);
-  padding: 0.6rem;
-  margin: 0.25rem -1rem -1rem;
-  font-size: 0.9rem;
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.65rem;
+  margin: 0;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
   color: var(--global-text-muted);
   cursor: pointer;
   background-color: transparent;
   border: none;
-  border-top: 1px solid var(--global-border-color);
-  border-radius: 0 0 var(--global-border-radius) var(--global-border-radius);
+  border-top: 1px solid var(--line-soft);
+  border-radius: 0 0 1rem 1rem;
   transition:
     color 0.15s ease,
     background-color 0.15s ease;
   -webkit-tap-highlight-color: transparent;
 
   svg {
-    font-size: 1.1rem;
+    font-size: 0.95rem;
     transition: transform 0.2s ease;
   }
   &[aria-expanded='true'] svg {
@@ -2187,62 +2476,104 @@ const DetailsToggle = styled.button`
   @media (hover: hover) {
     &:hover {
       color: var(--global-text);
-      background-color: var(--global-div);
+      background-color: rgba(244, 241, 234, 0.04);
     }
   }
   &:focus-visible {
     color: var(--global-text);
-    background-color: var(--global-div);
+    background-color: rgba(244, 241, 234, 0.04);
   }
 `;
 
 // Shared tab-section shell (both variants carry `animFadeIn` and the
-// .4s/ease-in-out animation vars).
+// .4s/ease-in-out animation vars). Unboxed: headings + clean grids/rails.
 const TabSection = styled.div.attrs({ className: 'animFadeIn' })`
   --animation-duration: 0.4s;
   --animation-timing: ease-in-out;
   position: relative;
   display: flex;
   flex-direction: column;
+  gap: 1.1rem;
   flex: 1 1 auto;
   flex-shrink: 1;
   font-size: 0.9rem;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
 
   @media (min-width: 951px) {
     min-height: 0;
   }
   @media (max-width: 950px) {
     box-sizing: border-box;
-    height: 100%;
+    height: auto;
     min-height: 0;
   }
 `;
 
+/* Section header — the rail-title language: title-case, ember icon lead,
+   one hairline rule to give the section real weight. */
 const SectionBar = styled.h2`
   display: flex;
-  gap: 0.5rem;
+  gap: 0.75rem;
   align-items: center;
   justify-content: space-between;
-  width: auto;
-  padding: 0.5rem;
+  width: 100%;
+  padding: 0 0 0.85rem;
   margin: 0;
-  font-size: 1rem;
-  font-weight: 500;
-  background-color: var(--global-div-tr);
-  border-bottom: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  color: var(--global-text);
+  background-color: transparent;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
 `;
 
 const SectionBarLabel = styled.span`
   display: flex;
-  gap: 0.25rem;
+  gap: 0.55rem;
   align-items: center;
   min-width: 0;
 
   svg {
     flex-shrink: 0;
+    font-size: 0.95em;
+    color: var(--primary-accent);
+  }
+`;
+
+// Genres & tags section — its own full-width surface below the tab body.
+const TagSection = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: clamp(0.9rem, 2vw, 1.35rem);
+  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 1rem;
+`;
+
+const TagGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+`;
+
+const TagMore = styled.button`
+  align-self: flex-start;
+  margin-top: 0.1rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--global-text-muted);
+  font: inherit;
+  font-size: 0.65rem;
+  font-weight: 650;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--global-text);
+    border-color: var(--line-strong);
   }
 `;
 
@@ -2288,12 +2619,13 @@ const SectionEmpty = styled.div`
   }
 `;
 
-// related + recs below the columns
+// related + recs below the tabbed content
 const RelatedContent = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-left: 2rem;
+  gap: clamp(2rem, 4vw, 3rem);
+  margin-left: 0;
+  margin-top: clamp(0.5rem, 2vw, 1.5rem);
 
   @media (max-width: 950px) {
     margin-left: 0;
@@ -2304,24 +2636,28 @@ const RelatedContent = styled.div`
 // visibility are driven by data attributes, with a container-hover reveal.
 const DragListScrollBtn = styled.button<{ $side: 'left' | 'right' }>`
   position: absolute;
-  top: 42.5%;
+  top: 45%;
   z-index: var(--z-index-sticky);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0.5rem;
-  font-size: 1.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  font-size: 1rem;
   color: var(--global-text);
   pointer-events: none;
   cursor: pointer;
-  background: var(--global-button-shadow);
-  border: none;
+  background: rgba(7, 9, 8, 0.74);
+  border: 1px solid var(--line-strong);
   border-radius: 50%;
   opacity: 0;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   transition:
     opacity 0.3s ease-in-out,
     color 0.3s ease-in-out,
-    background 0.3s ease-in-out;
+    background-color 0.3s ease-in-out;
   transform: translateY(-50%);
   --animation-duration: 0.4s;
   --animation-timing: ease-in-out;
@@ -2331,11 +2667,15 @@ const DragListScrollBtn = styled.button<{ $side: 'left' | 'right' }>`
     pointer-events: auto;
   }
   &:hover {
-    background: var(--global-div);
-    filter: brightness(1.5);
+    background: var(--surface-2);
+    color: var(--global-text);
   }
   &:active {
     color: var(--primary-accent);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 3px;
   }
 `;
 
@@ -2349,8 +2689,9 @@ const DragListBox = styled.div`
   scrollbar-width: none;
   -ms-overflow-style: none;
   border-radius: var(--global-border-radius);
-  transition: 0.4s ease-in-out;
-  --drag-list-item-width: 12rem;
+  /* No transition: nothing on this container animates on state (the scroll
+     button has its own); the old implicit-all animated every inherited change. */
+  --drag-list-item-width: 11.5rem;
 
   &::-webkit-scrollbar {
     display: none;
@@ -2362,14 +2703,19 @@ const DragListBox = styled.div`
 
 const DragListTitle = styled.h2`
   display: flex;
+  gap: 0.5rem;
   align-items: center;
   margin: 0;
-  font-size: 1.5rem;
+  padding-bottom: 0.9rem;
+  font-size: clamp(1.3rem, 2vw, 1.65rem);
   font-weight: 700;
-  transition: 0.4s ease-in-out;
+  letter-spacing: -0.035em;
+  border-bottom: 1px solid var(--line-soft);
+  /* breakpoint font-size changes snap on purpose — animating layout on resize
+     reads as lag, and the old implicit-all also caught every color change */
 
   @media (max-width: 600px) {
-    font-size: 1.25rem;
+    font-size: 1.3rem;
   }
 `;
 
@@ -2381,14 +2727,13 @@ const DragListWrapper = styled.ul`
   position: relative;
   display: flex;
   flex-direction: row;
-  gap: 0.5rem;
+  gap: 0.75rem;
   padding: 1rem 0 0;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
   -ms-overflow-style: none;
   border-radius: var(--global-border-radius);
-  transition: 0.4s ease-in-out;
   list-style: none;
 
   &::-webkit-scrollbar {
@@ -2399,15 +2744,15 @@ const DragListWrapper = styled.ul`
 const DragListItem = styled.li`
   width: var(--drag-list-item-width);
   min-width: var(--drag-list-item-width);
-  transition: 0.5s ease-in-out;
+  /* breakpoint width changes snap on purpose — see DragListTitle */
 
   @media (max-width: 1000px) {
-    width: calc(var(--drag-list-item-width) - 2rem);
-    min-width: calc(var(--drag-list-item-width) - 2rem);
+    width: calc(var(--drag-list-item-width) - 1rem);
+    min-width: calc(var(--drag-list-item-width) - 1rem);
   }
   @media (max-width: 600px) {
-    width: calc(var(--drag-list-item-width) - 4.5rem);
-    min-width: calc(var(--drag-list-item-width) - 4.5rem);
+    width: calc(var(--drag-list-item-width) - 2.5rem);
+    min-width: calc(var(--drag-list-item-width) - 2.5rem);
   }
 `;
 
@@ -2445,32 +2790,22 @@ const EpFilterIcon = styled.span`
   }
 `;
 
-// Characters — (base 3 cols; ≤1400 → 2; ≤1100 → 1
-// ≤500 → 1fr; flex fill under ≥951 and ≤950 resets the 53rem cap)
+// Characters — a clean auto-fill grid (min 19rem) with hairline cards.
 const CharGrid = styled.div`
   position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(19rem, 100%), 1fr));
+  gap: 0.8rem;
   align-content: start;
   max-height: 53rem;
-  padding: 0.5rem;
+  padding: 0.15rem 0.15rem 0.15rem 0;
   overflow-y: auto;
+  scrollbar-width: thin;
 
-  @media (max-width: 1400px) {
-    grid-template-columns: repeat(2, 1fr);
-    padding: 0.5rem;
-  }
-  @media (max-width: 1100px) {
-    grid-template-columns: repeat(1, 1fr);
-  }
-  @media (max-width: 500px) {
-    grid-template-columns: 1fr;
-  }
   @media (min-width: 951px) {
     flex: 1;
     min-height: 0;
-    max-height: none;
+    max-height: 53rem;
   }
   @media (max-width: 950px) {
     flex: 1;
@@ -2480,56 +2815,67 @@ const CharGrid = styled.div`
 `;
 
 const CharCardWrap = styled.div`
-  height: 4.5rem;
-  transition: padding 0.2s ease-in-out;
-
-  &:hover {
-    padding-left: 0.25rem;
-  }
+  height: 5.35rem;
 `;
 
 const CharCard = styled.div`
   z-index: var(--z-index-base);
   display: flex;
-  gap: 1rem;
+  gap: 0.9rem;
   align-items: center;
   height: 100%;
   overflow: hidden;
   color: var(--global-text);
   text-decoration: none;
-  background-color: var(--global-div);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: 0.9rem;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
 
-  &:hover {
-    border-color: var(--global-text);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--surface-2);
+      border-color: var(--line-strong);
+    }
+  }
+  &:focus-within {
+    border-color: var(--primary-accent);
   }
 `;
 
 const CharImage = styled.img`
-  width: 4rem;
-  height: 4.5rem;
+  width: 4.2rem;
+  height: 5.35rem;
   object-fit: cover;
   background-color: var(--global-div);
-  box-shadow: 0 0 10px var(--global-shadow);
+  border-radius: 0.85rem 0 0 0.85rem;
 `;
 
 const CharDetails = styled.div<{ $right?: boolean }>`
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.5rem;
-  font-size: 0.9rem;
+  gap: 0.3rem;
+  min-width: 0;
+  font-size: 0.82rem;
 
   b {
-    font-size: 1rem;
+    font-size: 0.95rem;
+    line-height: 1.25;
   }
   a {
     color: var(--global-text);
     text-decoration: none;
 
     &:hover {
-      text-decoration: underline;
+      color: var(--primary-accent);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--primary-accent);
+      outline-offset: 2px;
+      border-radius: 0.2rem;
     }
   }
 
@@ -2692,12 +3038,12 @@ const EpToolbar = styled.div`
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-  padding: 0.35rem 0.5rem;
-  background-color: var(--global-div-tr);
-  border-bottom: 1px solid var(--global-border-color);
+  padding: 0.55rem 0.65rem;
+  background-color: transparent;
+  border-bottom: 1px solid var(--line-soft);
 
   @media (max-width: 500px) {
-    padding: 0.5rem;
+    padding: 0.6rem;
   }
 `;
 
@@ -2707,18 +3053,21 @@ const EpFilter = styled.div`
   flex: 1;
   gap: 0.25rem;
   align-items: center;
-  padding: 0.5rem;
-  background-color: var(--global-secondary-bg);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  min-height: 2.75rem;
+  padding: 0.5rem 0.8rem;
+  background-color: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
   transition:
     background-color 0.15s ease,
+    border-color 0.15s ease,
     color 0.15s ease;
 
   &:hover,
   &:active,
   &:focus-within {
     background-color: var(--global-button-hover-bg);
+    border-color: var(--line-strong);
   }
 `;
 
@@ -2745,25 +3094,32 @@ const EpToolBtn = styled.button`
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--global-text);
   cursor: pointer;
-  background-color: var(--global-secondary-bg);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
   transition:
     background-color 0.15s ease,
+    border-color 0.15s ease,
     color 0.15s ease;
 
   &:hover {
+    color: var(--global-text);
     background-color: var(--global-button-hover-bg);
+    border-color: var(--line-strong);
   }
   &:active {
-    transform: scale(0.9);
+    transform: scale(0.94);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 2px;
   }
   @media (max-width: 500px) {
-    padding: 0.5rem;
+    padding: 0;
   }
 `;
 
@@ -2868,6 +3224,12 @@ const Info: React.FC = () => {
   const [episodeRatings, setEpisodeRatings] = useState<Record<number, number>>(
     {},
   );
+  const [showAllTags, setShowAllTags] = useState(false);
+  const titleLogo = useTitleLogo(animeId || '');
+  const [titleLogoFailed, setTitleLogoFailed] = useState(false);
+  useEffect(() => {
+    setTitleLogoFailed(false);
+  }, [titleLogo, animeId]);
   // AniList-style "Add to List" split-button dropdown (Info poster column
   // only). Above every early return with the other hooks. Closes on outside
   // click and on Escape (shared overlay stack, so a drawer stacked above
@@ -2920,19 +3282,21 @@ const Info: React.FC = () => {
   };
   const [animeInfo, setAnimeInfo] = useState<Anime | null>(null);
   const [episodes, setEpisodes] = useState<Episode[]>([]);
+  const [episodesLoading, setEpisodesLoading] = useState(true);
+  // Last watched episode/position for this title (local + merged server
+  // history). Drives the Continue Watching CTA.
+  const { entries: watchHistoryEntries } = useWatchHistory();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Characters/voice actors arrive in the supplementary query after the
+  // core detail paints. Keep the tab in a waiting state until that request
+  // settles instead of flashing "Characters not found".
+  const [supplementaryLoading, setSupplementaryLoading] = useState(true);
   const [descExpanded, setDescExpanded] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   // Hero details card (≤950, full-width under the poster/title row):
   // collapsed by default; open state expands to natural height.
   const [heroDetailsOpen, setHeroDetailsOpen] = useState(false);
-  // Desktop (≥951px) details cap: max-height so the sidebar panel ends
-  // where the main column (trailer/tab panel) ends, with internal scroll.
-  // Null = uncapped (mobile stack, or before first measure).
-  const [detailsMaxHeight, setDetailsMaxHeight] = useState<number | null>(
-    null,
-  );
   const heroPanelRef = useRef<HTMLDivElement>(null);
   const mainColRef = useRef<HTMLDivElement>(null);
   const dataWrapperRef = useRef<HTMLDivElement>(null);
@@ -3035,18 +3399,41 @@ const Info: React.FC = () => {
       if (!animeId) return;
       setLoading(true);
       setError(null);
+      setSupplementaryLoading(true);
       setDescExpanded(false);
       try {
-        const [info, eps, supp] = await Promise.all([
-          fetchAnimeData(animeId),
-          fetchAnimeEpisodes(animeId).catch(() => []),
-          fetchSupplementary(animeId),
-        ]);
+        // Paint from the core detail alone. The backend's episode scrape can
+        // take many seconds and only the Episodes tab needs it, so it fills
+        // in asynchronously instead of gating the whole page.
+        setEpisodesLoading(true);
+        const info = await fetchAnimeData(animeId);
         if (mounted) {
-          const merged: Anime = supp ? { ...info, ...supp } : info;
-          setAnimeInfo(merged);
-          setEpisodes(Array.isArray(eps) ? eps : []);
+          setAnimeInfo(info);
+          setLoading(false);
         }
+        void fetchAnimeEpisodes(animeId)
+          .then((eps) => {
+            if (mounted) setEpisodes(Array.isArray(eps) ? eps : []);
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (mounted) setEpisodesLoading(false);
+          });
+        void fetchAnimeExtras(animeId)
+          .then((extras) => {
+            if (!mounted) return;
+            setAnimeInfo((prev) => (prev ? { ...prev, ...extras } : prev));
+          })
+          .catch(() => {});
+        void fetchSupplementary(animeId)
+          .then((supp) => {
+            if (!mounted || !supp) return;
+            setAnimeInfo((prev) => (prev ? { ...prev, ...supp } : prev));
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (mounted) setSupplementaryLoading(false);
+          });
       } catch (e) {
         console.error('Failed to load anime info:', e);
         if (mounted) {
@@ -3248,54 +3635,42 @@ const Info: React.FC = () => {
     return () => window.removeEventListener('resize', sync);
   }, [animeInfo]);
 
-  // Desktop details cap (≥951px): panel max-height = main column height
-  // minus the poster block minus the row gap, so the details END where the
-  // trailer/tab panel ends (internal scroll handles the overflow). Mobile
-  // stacks naturally → uncapped. Re-measures on content/resize changes;
-  // ResizeObservers catch late image/iframe loads.
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 951px)');
-    const compute = () => {
-      if (!mq.matches) {
-        setDetailsMaxHeight(null);
-        return;
-      }
-      const main = mainColRef.current;
-      const hero = heroPanelRef.current;
-      const wrap = dataWrapperRef.current;
-      if (!main || !hero) return;
-      const gap = wrap
-        ? parseFloat(getComputedStyle(wrap).rowGap || '0') || 0
-        : 0;
-      const cap =
-        main.getBoundingClientRect().height -
-        hero.getBoundingClientRect().height -
-        gap;
-      setDetailsMaxHeight(Math.max(128, Math.round(cap)));
+
+  // Continue Watching: last local/server history row for this title.
+  // ≥90% counts as completed → point at the next episode; otherwise resume
+  // the same episode (Watch seeks to the stored position).
+  const continueInfo = useMemo(() => {
+    if (!animeInfo) return null;
+    const entry = watchHistoryEntries.find(
+      (row) => String(row.animeId) === String(animeId),
+    );
+    if (!entry) return null;
+    const watched = Math.max(1, Math.floor(Number(entry.episode?.number) || 1));
+    const total = Number(animeInfo.totalEpisodes) || episodes.length || 0;
+    const percent = Math.max(
+      0,
+      Math.min(100, Math.round(Number(entry.playback.percentage) || 0)),
+    );
+    const completed = percent >= 90;
+    const hasNext = total <= 0 || watched < total;
+    // A finished series is no longer "continue watching"; let Watch Now
+    // own the rewatch path.
+    if (completed && !hasNext) return null;
+    const target = completed ? watched + 1 : watched;
+    return {
+      target,
+      percent,
+      completed,
+      kicker: completed ? 'Up next' : 'Continue watching',
+      label: `Episode ${target}`,
+      path: watchPathFor(animeInfo, target),
     };
-    compute();
-    window.addEventListener('resize', compute);
-    const observer =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(compute)
-        : null;
-    if (observer) {
-      if (mainColRef.current) observer.observe(mainColRef.current);
-      if (heroPanelRef.current) observer.observe(heroPanelRef.current);
-    }
-    const onMqChange = () => compute();
-    if (mq.addEventListener) mq.addEventListener('change', onMqChange);
-    return () => {
-      window.removeEventListener('resize', compute);
-      observer?.disconnect();
-      if (mq.removeEventListener) mq.removeEventListener('change', onMqChange);
-    };
-  }, [animeInfo, activeSection, descExpanded]);
+  }, [animeInfo, animeId, episodes.length, watchHistoryEntries]);
 
   if (loading) {
     return (
       <InfoContainer>
-        <SkeletonPlayer />
+        <InfoSkeleton />
         <StyledCardGrid>
           {Array.from({ length: 8 }).map((_, i) => (
             <SkeletonCard key={i} />
@@ -3350,6 +3725,7 @@ const Info: React.FC = () => {
   const statusParam = STATUS_PARAMS[animeInfo.status];
   const genres = animeInfo.genres || [];
   const tags = animeInfo.tags || [];
+  const visibleTags = showAllTags ? tags : tags.slice(0, 12);
   const characters = animeInfo.characters || [];
   const source = animeInfo.source || '';
   const searchTrailerUrl = trailerSearchUrl(animeInfo);
@@ -3368,6 +3744,7 @@ const Info: React.FC = () => {
   const hasBanner = !!bannerImage;
   // WATCH NOW / Watch free use watchPathFor with no episode param.
   const watchPath = watchPathFor(animeInfo);
+
   // Seasons strip: PREQUEL/SEQUEL anime relations only, prequels first.
   // Drives the details compaction (cut at End Date when seasons exist, at
   // Episodes otherwise) and the SEASONS strip itself.
@@ -3421,14 +3798,17 @@ const Info: React.FC = () => {
   // season, each gated by its wrapper's display rule.
   const chipList = (showSeason: boolean) => (
     <ChipList>
-      {animeInfo.type && (
+      {!!score && (
         <StatChip
-          to={`/search?format=${encodeURIComponent(
-            animeInfo.type,
+          $score
+          to={`/search?averageScoreMax=${encodeURIComponent(
+            String(score),
           )}&sort=POPULARITY_DESC&type=ANIME`}
           style={genreTagVars(accentColor)}
+          aria-label={`Rated ${score} out of 100`}
         >
-          {animeInfo.type}
+          <FaStar aria-hidden='true' />
+          {score}
         </StatChip>
       )}
       {!!animeInfo.startDate?.year && (
@@ -3441,6 +3821,16 @@ const Info: React.FC = () => {
           {animeInfo.startDate.year}
         </StatChip>
       )}
+      {animeInfo.type && (
+        <StatChip
+          to={`/search?format=${encodeURIComponent(
+            animeInfo.type,
+          )}&sort=POPULARITY_DESC&type=ANIME`}
+          style={genreTagVars(accentColor)}
+        >
+          {animeInfo.type}
+        </StatChip>
+      )}
       {statusParam && (
         <StatChip
           to={`/search?status=${encodeURIComponent(
@@ -3449,16 +3839,6 @@ const Info: React.FC = () => {
           style={genreTagVars(accentColor)}
         >
           {displayStatus(animeInfo.status)}
-        </StatChip>
-      )}
-      {!!score && (
-        <StatChip
-          to={`/search?averageScoreMax=${encodeURIComponent(
-            String(score),
-          )}&sort=POPULARITY_DESC&type=ANIME`}
-          style={genreTagVars(accentColor)}
-        >
-          {score}%
         </StatChip>
       )}
       {showSeason && !!animeInfo.season && (
@@ -3546,13 +3926,13 @@ const Info: React.FC = () => {
   // ($hideOnMobile); mobile keeps its full hero-card copy.
   const midRows = (
     <>
-      <DetailRow key='duration' $hideOnMobile>
+      <div className='infoFactRow' key='duration'>
         Duration
         <span>
           {animeInfo.duration ? `${animeInfo.duration} min` : 'Unknown'}
         </span>
-      </DetailRow>
-      <DetailRow key='season' $hideOnMobile>
+      </div>
+      <div className='infoFactRow' key='season'>
         Season
         <span>
           {animeInfo.season && animeInfo.releaseDate ? (
@@ -3571,12 +3951,12 @@ const Info: React.FC = () => {
             'Unknown'
           )}
         </span>
-      </DetailRow>
-      <DetailRow key='rating' $hideOnMobile>
+      </div>
+      <div className='infoFactRow' key='rating'>
         Rating
         <span>{score ? `${score}/100` : 'Unknown'}</span>
-      </DetailRow>
-      <DetailRow key='source' $hideOnMobile>
+      </div>
+      <div className='infoFactRow' key='source'>
         Source
         <span>
           {source ? (
@@ -3587,8 +3967,8 @@ const Info: React.FC = () => {
             'Unknown'
           )}
         </span>
-      </DetailRow>
-      <DetailRow key='start-date' $hideOnMobile>
+      </div>
+      <div className='infoFactRow' key='start-date'>
         {sameDate ? 'Release Date' : 'Start Date'}
         <span>
           {startText ? (
@@ -3603,9 +3983,9 @@ const Info: React.FC = () => {
             'Unknown'
           )}
         </span>
-      </DetailRow>
+      </div>
       {!sameDate && (
-        <DetailRow key='end-date' $hideOnMobile>
+        <div className='infoFactRow' key='end-date'>
           End Date
           <span>
             {endText ? (
@@ -3620,40 +4000,152 @@ const Info: React.FC = () => {
               'Unknown'
             )}
           </span>
-        </DetailRow>
+        </div>
       )}
     </>
   );
 
   return (
     <InfoContainer>
-      {/* live `zt`: banner sits behind (zIndex:-1), infoDataWrapper below */}
-      <BannerImg
-        src={hasBanner ? bannerImage : BANNER_PLACEHOLDER}
-        alt='Banner'
-        style={{
-          filter: hasBanner ? 'grayscale(0%)' : 'grayscale(100%)',
-          opacity: hasBanner ? 1 : 0.2,
-        }}
-      />
-      <DataWrapper ref={dataWrapperRef}>
-        {/* side column — poster block (`bt`) + details rows (`Ve > ht`) */}
-        <SideColumn>
-          <HeroPanel ref={heroPanelRef}>
-            <HeroRow>
-              <PosterCol>
-                <CoverCard>
-                  <Poster
-                    src={animeInfo.image || POSTER_PLACEHOLDER}
-                    alt='Cover'
-                  />
-                </CoverCard>
-                <PosterActions>
-                  <WatchNow to={watchPath} title={`Watch ${title} Now`}>
-                    <FaPlay />
-                    <WatchLabelWide>WATCH NOW</WatchLabelWide>
-                    <WatchLabelNarrow>WATCH</WatchLabelNarrow>
-                  </WatchNow>
+      {/* Cinematic stage: backdrop runs under the nav; poster/title/actions
+          sit on the scrim's lower half. */}
+      <HeroStage>
+        <BannerImg
+          src={hasBanner ? bannerImage : BANNER_PLACEHOLDER}
+          alt='Banner'
+          style={{
+            filter: hasBanner ? 'grayscale(0%)' : 'grayscale(100%)',
+            opacity: hasBanner ? 1 : 0.2,
+          }}
+        />
+        <HeroScrim aria-hidden='true' />
+        <HeroInner ref={heroPanelRef} className='infoHeroInner'>
+          <HeroRow className='infoHeroRow'>
+            <PosterCol className='infoPosterCol'>
+              <CoverCard className='infoCoverCard'>
+                <Poster
+                  src={animeInfo.image || POSTER_PLACEHOLDER}
+                  alt='Cover'
+                />
+              </CoverCard>
+              {(animeInfo.id || animeInfo.malId) && (
+                <StatsRow className='infoStatsRow'>
+                  {animeInfo.id && (
+                    <StatsLink
+                      href={`https://anilist.co/anime/${animeInfo.id}`}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      title='AniList'
+                    >
+                      <SiAnilist size='1.2rem' />
+                    </StatsLink>
+                  )}
+                  {animeInfo.malId && (
+                    <StatsLink
+                      href={`https://myanimelist.net/anime/${animeInfo.malId}`}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      title='MyAnimeList'
+                    >
+                      <SiMyanimelist size='1.15rem' />
+                    </StatsLink>
+                  )}
+                </StatsRow>
+              )}
+            </PosterCol>
+            <HeroInfo className='infoHeroInfo'>
+              {/* Desktop: the title + chips sit right of the poster, ON the
+                  scrim (≥951). ≤950 the mobile title shows instead. */}
+              <TitleBlock>
+                {titleLogo && !titleLogoFailed ? (
+                  <h1 className='infoTitleLogo'>
+                    <img
+                      src={titleLogo}
+                      alt={title}
+                      loading='eager'
+                      fetchPriority='high'
+                      decoding='async'
+                      onError={() => setTitleLogoFailed(true)}
+                    />
+                  </h1>
+                ) : (
+                  <Title>{title}</Title>
+                )}
+                {chipList(true)}
+              </TitleBlock>
+              {/* live `Ze` (infoMobileTitle): h1 + chips follow the poster;
+                  the synopsis lives full-width below this row
+                  (MobileSynopsis) instead of squeezed into this column */}
+              <TitleBlock $mobile className='infoTitleBlockMobile'>
+                {titleLogo && !titleLogoFailed ? (
+                  <h1 className='infoTitleLogo infoTitleLogo--mobile'>
+                    <img
+                      src={titleLogo}
+                      alt={title}
+                      loading='eager'
+                      fetchPriority='high'
+                      decoding='async'
+                      onError={() => setTitleLogoFailed(true)}
+                    />
+                  </h1>
+                ) : (
+                  <Title $mobile>{title}</Title>
+                )}
+                {chipList(false)}
+              </TitleBlock>
+              {genres.length > 0 && (
+                <GenreLine className='infoGenreLine' aria-label='Genres'>
+                  {genres.map((genre, index) => (
+                    <React.Fragment key={genre}>
+                      {index > 0 && <span aria-hidden='true'>·</span>}
+                      <Link to={`/search?genres=${plusEncode(genre)}`}>
+                        {genre}
+                      </Link>
+                    </React.Fragment>
+                  ))}
+                </GenreLine>
+              )}
+              <PosterActions className='infoActions'>
+                  {continueInfo ? (
+                    <>
+                      <ContinueWatching
+                        to={continueInfo.path}
+                        title={`${continueInfo.kicker} — Episode ${continueInfo.target}`}
+                        aria-label={`${continueInfo.kicker}, ${title}, episode ${continueInfo.target}`}
+                      >
+                        <FaPlay />
+                        <span className='continueText'>
+                          <span className='continueKicker'>
+                            {continueInfo.kicker}
+                          </span>
+                          <span className='continueLabel'>
+                            {continueInfo.label}
+                          </span>
+                        </span>
+                        {continueInfo.percent > 0 &&
+                        continueInfo.percent < 100 ? (
+                          <span className='continueProgress' aria-hidden='true'>
+                            <span
+                              style={{ width: `${continueInfo.percent}%` }}
+                            />
+                          </span>
+                        ) : null}
+                      </ContinueWatching>
+                      <StartOverLink
+                        to={watchPath}
+                        title={`Watch ${title} from the start`}
+                      >
+                        <FaUndo aria-hidden='true' />
+                        Start over
+                      </StartOverLink>
+                    </>
+                  ) : (
+                    <WatchNow to={watchPath} title={`Watch ${title} Now`}>
+                      <FaPlay />
+                      <WatchLabelWide>WATCH NOW</WatchLabelWide>
+                      <WatchLabelNarrow>WATCH</WatchLabelNarrow>
+                    </WatchNow>
+                  )}
                   {hasBookmarkId && (
                     <ListSplit ref={listMenuRef}>
                       <ListMain
@@ -3774,46 +4266,27 @@ const Info: React.FC = () => {
                     </ListSplit>
                   )}
                 </PosterActions>
-                {(animeInfo.id || animeInfo.malId) && (
-                  <StatsRow>
-                    {animeInfo.id && (
-                      <StatsLink
-                        href={`https://anilist.co/anime/${animeInfo.id}`}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                        title='AniList'
-                      >
-                        <SiAnilist size='1.2rem' />
-                      </StatsLink>
-                    )}
-                    {animeInfo.malId && (
-                      <StatsLink
-                        href={`https://myanimelist.net/anime/${animeInfo.malId}`}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                        title='MyAnimeList'
-                      >
-                        <SiMyanimelist size='2.4rem' />
-                      </StatsLink>
-                    )}
-                  </StatsRow>
-                )}
-              </PosterCol>
-              {/* live `Ze` (infoMobileTitle): h1 + chips beside the poster;
-                  the synopsis lives full-width below this row
-                  (MobileSynopsis) instead of squeezed into this column */}
-              <TitleBlock $mobile>
-                <Title $mobile>{title}</Title>
-                {chipList(false)}
-              </TitleBlock>
-            </HeroRow>
+            </HeroInfo>
+          </HeroRow>
             {/* Mobile synopsis — full-width, 4-line clamp collapsed, tap to
                 expand to full text */}
             {fullDesc && (
               <MobileSynopsis>
                 <MobileSynopsisText
                   $expanded={descExpanded}
+                  role='button'
+                  tabIndex={0}
+                  aria-expanded={descExpanded}
+                  aria-label={
+                    descExpanded ? 'Collapse overview' : 'Expand overview'
+                  }
                   onClick={() => setDescExpanded((v) => !v)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      setDescExpanded((v) => !v);
+                    }
+                  }}
                 >
                   {fullDesc}
                 </MobileSynopsisText>
@@ -3826,6 +4299,7 @@ const Info: React.FC = () => {
                 desktop keeps its details rows in the sidebar panel. */}
             <HeroDetailsCard>
                   <HeroDetailsToggle
+                    className='infoHeroDetailsToggle'
                     type='button'
                     aria-expanded={heroDetailsOpen}
                     aria-label={heroDetailsOpen ? 'Hide details' : 'Show details'}
@@ -3983,18 +4457,18 @@ const Info: React.FC = () => {
                     </HeroDetailsList>
                   )}
                 </HeroDetailsCard>
-          </HeroPanel>
+        </HeroInner>
+      </HeroStage>
 
-          <DetailsWrapper>
-            <DetailsPanel
-              style={
-                detailsMaxHeight == null
-                  ? undefined
-                  : { maxHeight: detailsMaxHeight, overflowY: 'auto' as const }
-              }
-            >
+      <DataWrapper ref={dataWrapperRef}>
+        {/* facts rail — secondary details, desktop only (phones keep the
+            compact hero details accordion). */}
+        <SideColumn>
+          <FactRail className='infoFactRail'>
+          <div className='infoFactStrip'>
+            <div className='infoFactPanel'>
               {!!officialSite && (
-                <DetailRow key='official-site' $hideOnMobile>
+                <div className='infoFactRow' key='official-site'>
                   Official Site
                   <span>
                     <strong>
@@ -4009,9 +4483,9 @@ const Info: React.FC = () => {
                       </a>
                     </strong>
                   </span>
-                </DetailRow>
+                </div>
               )}
-              <DetailRow key='format' $hideOnMobile>
+              <div className='infoFactRow' key='format'>
                 Format
                 <span>
                   {animeInfo.type ? (
@@ -4026,17 +4500,17 @@ const Info: React.FC = () => {
                     'Unknown'
                   )}
                 </span>
-              </DetailRow>
-              <DetailRow key='status' $hideOnMobile>
+              </div>
+              <div className='infoFactRow' key='status'>
                 Status
                 <span>{displayStatus(animeInfo.status)}</span>
-              </DetailRow>
-              <DetailRow key='episodes' $hideOnMobile>
+              </div>
+              <div className='infoFactRow' key='episodes'>
                 Episodes
                 <span>
                   {animeInfo.totalEpisodes || episodes.length || 'Unknown'}
                 </span>
-              </DetailRow>
+              </div>
               {/* Compact details (user spec): without prequel/sequel the
                   panel ends at Episodes; with seasons it ends at End Date
                   (midRows). Everything after lives in DetailsExtra behind
@@ -4052,7 +4526,7 @@ const Info: React.FC = () => {
                     only the rows below do. Desktop-only ($hideOnMobile);
                     mobile keeps its hero-card copy. */}
                 {!hasSeasons && midRows}
-                <DetailRow key='country' $hideOnMobile>
+                <div className='infoFactRow' key='country'>
                   Country
                   <span>
                     {animeInfo.countryOfOrigin ? (
@@ -4067,89 +4541,47 @@ const Info: React.FC = () => {
                       'Unknown'
                     )}
                   </span>
-                </DetailRow>
-                <DetailRow key='adult' $hideOnMobile>
+                </div>
+                <div className='infoFactRow' key='adult'>
                   Adult
                   <span>{animeInfo.isAdult ? 'Yes' : 'No'}</span>
-                </DetailRow>
+                </div>
                 {variantRows.map((row) => (
-                  <DetailRow key={`variant-${row.label}`} $hideOnMobile>
+                  <div className='infoFactRow' key={`variant-${row.label}`}>
                     {row.label}
                     <span>{row.value}</span>
-                  </DetailRow>
+                  </div>
                 ))}
                 {lastUpdate && (
-                  <DetailRow key='updated' $hideOnMobile>
+                  <div className='infoFactRow' key='updated'>
                     Last Update
                     <span>{lastUpdate}</span>
-                  </DetailRow>
+                  </div>
                 )}
-                <DetailRow key='studios' $hideOnMobile>
+                <div className='infoFactRow' key='studios'>
                   Studios
                   <span>{studioNames}</span>
-                </DetailRow>
-                {genres.length > 0 && (
-                  <DetailRow key='genres'>
-                    Genres
-                    <span>
-                      <nav aria-label='Genres'>
-                        <ChipList>
-                          {genres.map((genre) => (
-                            <Chip
-                              key={genre}
-                              to={`/search?genres=${plusEncode(genre)}`}
-                              style={genreTagVars(accentColor)}
-                            >
-                              {genre}
-                            </Chip>
-                          ))}
-                        </ChipList>
-                      </nav>
-                    </span>
-                  </DetailRow>
-                )}
-                {tags.length > 0 && (
-                  <DetailRow key='tags'>
-                    Tags
-                    <span>
-                      <nav aria-label='Tags'>
-                        <ChipList>
-                          {tags.map((tag) => (
-                            <Chip
-                              key={tag.id}
-                              to={`/search?tags=${plusEncode(tag.name)}`}
-                              style={genreTagVars(accentColor)}
-                            >
-                              {tag.name}
-                            </Chip>
-                          ))}
-                        </ChipList>
-                      </nav>
-                    </span>
-                  </DetailRow>
-                )}
+                </div>
               </DetailsExtra>
 
               <DetailsToggle
+                className='infoDetailsToggle'
                 type='button'
                 aria-expanded={detailsExpanded}
                 aria-label={detailsExpanded ? 'Show less' : 'Show more'}
                 onClick={() => setDetailsExpanded((v) => !v)}
               >
+                <span>{detailsExpanded ? 'Show less' : 'Show more'}</span>
                 <FaChevronDown />
               </DetailsToggle>
-            </DetailsPanel>
-          </DetailsWrapper>
+            </div>
+          </div>
+          </FactRail>
         </SideColumn>
 
-        {/* main column — h1 + chips (`Qe`) + tab bar (`Rt`) + active panel */}
-        <MainColumn ref={mainColRef}>
-          <TitleBlock>
-            <Title>{title}</Title>
-            {chipList(true)}
-          </TitleBlock>
-
-          <TabBar role='tablist' aria-label='Anime info sections'>
+        {/* main column — tab bar + active panel */}
+        <MainColumn ref={mainColRef} className='infoMainColumn'>
+          <TabBar className='infoTabBar' role='tablist' aria-label='Anime info sections'>
             {INFO_TABS.map((tab) => (
               <Tab
                 key={tab}
@@ -4177,47 +4609,77 @@ const Info: React.FC = () => {
           >
             {activeSection === 'Overview' && (
               <OverviewBox>
-                {(fullDesc || trailerId || searchTrailerUrl) && (
-                  <TrailerBox ref={trailerBoxRef}>
-                    {fullDesc && (
-                      <DescriptionText
-                        $expanded={descExpanded}
-                        $desktopOnly
-                        style={
-                          descExpanded ? { maxHeight: 'none' } : undefined
+                {fullDesc && (
+                  <OverviewSection>
+                    <SectionBar>
+                      <SectionBarLabel>
+                        <FaInfoCircle />
+                        Overview
+                      </SectionBarLabel>
+                    </SectionBar>
+                    <DescriptionText
+                      $expanded={descExpanded}
+                      $desktopOnly
+                      role='button'
+                      tabIndex={0}
+                      aria-expanded={descExpanded}
+                      aria-label={
+                        descExpanded
+                          ? 'Collapse overview'
+                          : 'Expand overview'
+                      }
+                      style={
+                        descExpanded ? { maxHeight: 'none' } : undefined
+                      }
+                      onClick={() => setDescExpanded((v) => !v)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          setDescExpanded((v) => !v);
                         }
-                        onClick={() => setDescExpanded((v) => !v)}
-                      >
-                        {fullDesc}
-                      </DescriptionText>
-                    )}
-                    {trailerId ? (
-                      <TrailerFrame
-                        ref={trailerFrameRef}
-                        src={`https://www.youtube-nocookie.com/embed/${trailerId}`}
-                        title={`${title} trailer`}
-                        referrerPolicy='strict-origin-when-cross-origin'
-                        allowFullScreen
-                      />
-                    ) : searchTrailerUrl ? (
-                      <SearchTrailerBtn
-                        href={searchTrailerUrl}
-                        target='_blank'
-                        rel='noopener noreferrer'
-                      >
-                        SEARCH TRAILER
-                      </SearchTrailerBtn>
-                    ) : null}
-                    {/* live has NO description show-more here — `yt` expands
-                        by click; the only show-more is the sidebar `$e` */}
-                  </TrailerBox>
+                      }}
+                    >
+                      {fullDesc}
+                    </DescriptionText>
+                  </OverviewSection>
+                )}
+                {(trailerId || searchTrailerUrl) && (
+                  <OverviewSection>
+                    <SectionBar>
+                      <SectionBarLabel>
+                        <FaPlay />
+                        Trailer
+                      </SectionBarLabel>
+                    </SectionBar>
+                    <TrailerBox ref={trailerBoxRef}>
+                      {trailerId ? (
+                        <TrailerFrame
+                          ref={trailerFrameRef}
+                          src={`https://www.youtube-nocookie.com/embed/${trailerId}`}
+                          title={`${title} trailer`}
+                          referrerPolicy='strict-origin-when-cross-origin'
+                          allowFullScreen
+                        />
+                      ) : searchTrailerUrl ? (
+                        <SearchTrailerBtn
+                          href={searchTrailerUrl}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                        >
+                          Search Trailer
+                        </SearchTrailerBtn>
+                      ) : null}
+                      {/* live has NO description show-more here — `yt` expands
+                          by click; the only show-more is the facts rail `$e` */}
+                    </TrailerBox>
+                  </OverviewSection>
                 )}
                 {/* SEASONS strip (user spec): prequel/sequel cards with
                     PREQUEL/SEQUEL badges under the trailer, filling the
                     main-column space freed by the compacted details */}
                 {seasonList.length > 0 && (
                   <SeasonsBox>
-                    <SeasonsTitle>SEASONS</SeasonsTitle>
+                    <SeasonsTitle>Seasons</SeasonsTitle>
                     <SeasonsRow>
                       {seasonList.map((rel) => {
                         const kind =
@@ -4366,6 +4828,12 @@ const Info: React.FC = () => {
                   </SectionScroll>
                 </TabSection>
                 </TabScroll>
+              ) : supplementaryLoading ? (
+                <TabScroll>
+                  <SectionEmpty role='status' aria-live='polite'>
+                    <p>Loading characters…</p>
+                  </SectionEmpty>
+                </TabScroll>
               ) : (
                 <TabScroll>
                   <SectionEmpty>
@@ -4432,9 +4900,25 @@ const Info: React.FC = () => {
               ))}
 
             {activeSection === 'Episodes' &&
-              (episodes.length > 0 ? (
+              (episodesLoading && episodes.length === 0 ? (
+                <TabScroll>
+                  <SectionEmpty>
+                    <p>Loading episodes…</p>
+                  </SectionEmpty>
+                </TabScroll>
+              ) : episodes.length > 0 ? (
                 <TabScroll>
                 <EpisodeListContainer>
+                  <EpisodesHeader>
+                    <h2>
+                      <FaPlay aria-hidden='true' />
+                      Episodes
+                    </h2>
+                    <span>
+                      {episodes.length}{' '}
+                      {episodes.length === 1 ? 'episode' : 'episodes'}
+                    </span>
+                  </EpisodesHeader>
                   <EpToolbar>
                     {intervalOptions.length > 1 ? (
                       <EpRangeNav>
@@ -4661,13 +5145,44 @@ const Info: React.FC = () => {
         </MainColumn>
       </DataWrapper>
 
+      {tags.length > 0 && (
+        <TagSection aria-labelledby='info-tags-heading'>
+          <SectionBar>
+            <SectionBarLabel id='info-tags-heading'>
+              Tags <span className='tagCount'>{tags.length}</span>
+            </SectionBarLabel>
+          </SectionBar>
+          <TagGroup>
+            <ChipList>
+              {visibleTags.map((tag) => (
+                <Chip
+                  key={tag.id}
+                  to={`/search?tags=${plusEncode(tag.name)}`}
+                  style={genreTagVars(accentColor)}
+                >
+                  {tag.name}
+                </Chip>
+              ))}
+            </ChipList>
+            {tags.length > 12 && (
+              <TagMore
+                type='button'
+                onClick={() => setShowAllTags((value) => !value)}
+              >
+                {showAllTags ? 'Show fewer' : `Show ${tags.length - 12} more`}
+              </TagMore>
+            )}
+          </TagGroup>
+        </TagSection>
+      )}
+
       {/* live `Et` + `Tt` — RELATED / RECOMMENDATIONS drag lists
           (`_infoRelatedContentContainer`, margin-left 2rem ≥951) */}
       {(relatedList.length > 0 || recsList.length > 0) && (
         <RelatedContent>
           {relatedList.length > 0 && (
             <DragListBox>
-              <DragListTitle>RELATED</DragListTitle>
+              <DragListTitle>Related</DragListTitle>
               <DragListRelative>
                 <DragListWrapper
                   ref={relatedScrollRef}
@@ -4681,7 +5196,7 @@ const Info: React.FC = () => {
                 >
                   {relatedList.map((rel) => (
                     <DragListItem key={`${rel.relationType}-${rel.id}`}>
-                      <CardItem anime={toCardAnime(rel)} />
+                      <CardItem anime={toCardAnime(rel)} posterOnly showSummary />
                     </DragListItem>
                   ))}
                 </DragListWrapper>
@@ -4725,7 +5240,7 @@ const Info: React.FC = () => {
 
           {recsList.length > 0 && (
             <DragListBox>
-              <DragListTitle>RECOMMENDATIONS</DragListTitle>
+              <DragListTitle>Recommendations</DragListTitle>
               <DragListRelative>
                 <DragListWrapper
                   ref={recsScrollRef}
@@ -4739,7 +5254,7 @@ const Info: React.FC = () => {
                 >
                   {recsList.map((rec) => (
                     <DragListItem key={rec.id}>
-                      <CardItem anime={toCardAnime(rec)} />
+                      <CardItem anime={toCardAnime(rec)} posterOnly showSummary />
                     </DragListItem>
                   ))}
                 </DragListWrapper>

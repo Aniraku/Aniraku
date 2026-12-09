@@ -2,13 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import { IoArrowBack } from 'react-icons/io5';
-import {
-  FaDesktop,
-  FaSun,
-  FaMoon,
-  FaLeaf,
-  FaCat,
-} from 'react-icons/fa6';
+import { FaMoon, FaLeaf, FaCat } from 'react-icons/fa6';
 import {
   FaCheck,
   FaKey,
@@ -36,7 +30,7 @@ import {
 
 // Local mirror of ThemeContext's theme union — the shared ThemeContext was
 // refactored concurrently and no longer exports its `ThemeMode`/`mode` API.
-type ThemeMode = 'system' | 'light' | 'dark' | 'anilist' | 'catppuccin';
+type ThemeMode = 'dark' | 'anilist' | 'catppuccin';
 
 interface Preferences {
   defaultLanguage: string;
@@ -65,21 +59,27 @@ interface RowConfig {
 }
 
 const Goback = styled.div`
-  border-radius: var(--global-border-radius);
   display: flex;
   cursor: pointer;
   justify-content: center;
   align-items: center;
-  background-color: var(--global-div);
-  color: var(--global-text);
-  width: 3rem;
+  width: 2.75rem;
+  height: 2.75rem;
   margin-right: 0.75rem;
+  color: var(--global-text-muted);
+  background: transparent;
   border: 1px solid var(--global-border-color);
-  &:hover {
-    background-color: var(--global-button-hover-bg);
+  border-radius: var(--radius-pill);
+  transition: color 0.15s ease, border-color 0.15s ease;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--global-text);
+      border-color: var(--global-text-muted);
+    }
   }
   &:active {
-    transform: scale(0.975);
+    transform: scale(0.95);
   }
 `;
 
@@ -93,35 +93,44 @@ const SettingsDiv = styled.div`
   margin: auto;
 `;
 
-// Settings modal title: 1.5rem / 700 / muted
+// Settings title: house header scale
 const Title = styled.h2`
   display: flex;
   align-items: center;
-  color: var(--global-text-muted);
-  font-size: 1.5rem;
-  font-weight: 700;
-  margin: 0rem;
+  color: var(--global-text);
+  font-size: 1.9rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0;
   margin-top: 1rem;
 `;
 
 const PreferencesTable = styled.div`
-  background-color: var(--global-div);
+  background-color: var(--global-card-bg);
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-lg);
   width: 100%;
-  padding: 0.5rem 1rem 1rem;
+  padding: 0.75rem 1.25rem 1.25rem;
 `;
 
-// Section heading: uppercase / 1rem / 700 / muted
+// Section heading: house rail-title language
 const SectionTitle = styled.h3`
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  color: var(--global-text-muted);
-  font-size: 1rem;
+  color: var(--global-text);
+  font-size: 1.15rem;
   font-weight: 700;
-  text-transform: uppercase;
+  letter-spacing: -0.01em;
   margin: 1rem 0 0.5rem;
+
+  &::before {
+    content: '';
+    width: 0.3rem;
+    height: 1.1rem;
+    background: var(--primary-accent);
+    border-radius: var(--radius-pill);
+  }
 `;
 
 const Row = styled.div`
@@ -260,8 +269,6 @@ const THEME_CARDS: {
   icon: React.ReactNode;
   label: string;
 }[] = [
-  { mode: 'system', icon: <FaDesktop />, label: 'System' },
-  { mode: 'light', icon: <FaSun />, label: 'Light' },
   { mode: 'dark', icon: <FaMoon />, label: 'Dark' },
   { mode: 'anilist', icon: <FaLeaf />, label: 'AniList' },
   { mode: 'catppuccin', icon: <FaCat />, label: 'Catppuccin' },
@@ -593,7 +600,7 @@ export const Settings: React.FC = () => {
       autoNext: true,
       defaultLanguage: 'sub',
     });
-    setTheme('system');
+    setTheme('dark');
     setPreferences({
       defaultLanguage: 'sub',
       titleLanguage: 'Romaji (Shingeki no Kyojin)',

@@ -10,9 +10,9 @@ const NoticeSection = styled.section`
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background-color: var(--global-div-tr);
+  background-color: var(--global-card-bg);
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-md);
 `;
 
 const NoticeRow = styled.div`
@@ -28,10 +28,9 @@ const NoticeImageWrapper = styled.div`
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: clamp(36px, 8vw, 48px);
-  height: clamp(36px, 8vw, 48px);
+  width: clamp(36px, 8vw, 44px);
+  height: clamp(36px, 8vw, 44px);
   background-color: var(--global-div);
-  border: 1px solid var(--global-border-color);
   border-radius: 50%;
 `;
 

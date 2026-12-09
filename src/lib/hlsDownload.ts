@@ -76,6 +76,9 @@ function proxyWrap(
   proxyBase?: string,
 ): string | null {
   if (proxyBase === undefined) return null;
+  // A k-link is already an Aniraku proxy URL. Wrapping it again produced
+  // `/api/v1/proxy?url=%2Fapi%2Fv1%2Fproxy%3Fk%3D…` and a guaranteed 400.
+  if (/\/api\/v1\/proxy\?/.test(url)) return null;
   // '' = same-origin (server rewrite) — must still yield a ROOTED path.
   const base = proxyBase.replace(/\/+$/, '');
   const h =

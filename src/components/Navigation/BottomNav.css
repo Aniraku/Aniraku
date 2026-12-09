@@ -117,9 +117,9 @@
   padding: 0.04rem;
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--primary-accent-bg);
+  color: var(--primary-accent-contrast);
   background-color: var(--primary-accent);
-  border: 1px solid var(--primary-accent-bg);
+  border: 1px solid var(--global-div-tr);
   border-radius: 999px;
 }
 

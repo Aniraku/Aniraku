@@ -6,7 +6,7 @@
 
 Open-source anime discovery and viewing for people who want to find something, watch it, and come back without losing their place.
 
-<a href="https://www.aniraku.tech/">Open the web app</a>
+<a href="https://test.aniraku.tech/">Open the web app</a>
 &nbsp; · &nbsp;
 <a href="https://github.com/Aniraku/Aniraku-Backend">Backend</a>
 &nbsp; · &nbsp;
@@ -29,7 +29,6 @@ Open-source anime discovery and viewing for people who want to find something, w
   <a href="https://patreon.com/ShoIslam"><img src="https://img.shields.io/badge/Support_on_Patreon-FF4D4D?style=for-the-badge&logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
 <p align="center">
-  <img src="./assets/images/binance-pay-qr.png" width="190" alt="Binance Pay QR code for UID 1098400042" /><br>
   <sub>Binance Pay UID <code>1098400042</code> · full details in <a href="./SUPPORT.md">SUPPORT.md</a></sub>
 </p>
 

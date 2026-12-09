@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-type Theme = 'light' | 'dark' | 'anilist' | 'catppuccin' | 'system';
+type Theme = 'dark' | 'anilist' | 'catppuccin';
 
 interface ThemeContextType {
   theme: Theme;
@@ -9,8 +9,7 @@ interface ThemeContextType {
 }
 
 const THEME_META_COLORS: Record<string, string> = {
-  dark: '#080808',
-  light: '#f5f5f5',
+  dark: '#070908',
   anilist: '#0b1622',
   catppuccin: '#1e1e2e',
 };
@@ -29,22 +28,14 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 //   2. legacy key                 (aniraku:settings:theme, JSON-encoded)
 //   3. legacy local key           (themePreference, {"mode": ...})
 //
-// Valid values: system | light | dark | anilist | catppuccin. 'system' is
-// resolved via prefers-color-scheme at runtime. Anything else falls back to
-// 'dark'; the pre-paint matchMedia resolution for invalid/'system' values
-// stays in index.html's bootstrap.
+// Valid values: dark | anilist | catppuccin. The old 'light' and 'system'
+// values are retired; existing profiles migrate to dark on the next load.
 
 const SETTINGS_RECORD = 'aniraku:settings';
 const LEGACY_LIVE_THEME_KEY = 'aniraku:settings:theme';
 const LEGACY_LOCAL_THEME_KEY = 'themePreference';
 const DEFAULT_THEME: Theme = 'dark';
-const VALID_THEMES: string[] = [
-  'system',
-  'light',
-  'dark',
-  'anilist',
-  'catppuccin',
-];
+const VALID_THEMES: string[] = ['dark', 'anilist', 'catppuccin'];
 
 function readRecordTheme(): string | undefined {
   try {
@@ -92,6 +83,7 @@ function readLegacyTheme(): string | undefined {
 /** Presence chain first, then the validity check with the default. */
 function resolveStoredTheme(): Theme {
   const candidate = readRecordTheme() ?? readLegacyTheme();
+  if (candidate === 'light' || candidate === 'system') return DEFAULT_THEME;
   return candidate && VALID_THEMES.includes(candidate)
     ? (candidate as Theme)
     : DEFAULT_THEME;
@@ -125,18 +117,19 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     const applyTheme = (t: Theme) => {
       const root = document.documentElement;
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      const isDark = t === 'dark' || (t === 'system' && prefersDark);
-
-      root.setAttribute('data-theme', t === 'system' ? (isDark ? 'dark' : 'light') : t);
-      root.classList.toggle('dark-mode', isDark);
-      root.classList.remove('light-mode', 'dark-mode-lit', 'anilist-mode', 'catppuccin-mode');
-      root.classList.add(`${t === 'system' ? (isDark ? 'dark' : 'light') : t}-mode`);
+      root.setAttribute('data-theme', t);
+      root.classList.toggle('dark-mode', t === 'dark');
+      root.classList.remove(
+        'light-mode',
+        'dark-mode-lit',
+        'anilist-mode',
+        'catppuccin-mode',
+      );
+      root.classList.add(`${t}-mode`);
 
       const meta = document.querySelector('meta[name="theme-color"]');
       if (meta) {
-        const key = t === 'system' ? (isDark ? 'dark' : 'light') : t;
-        meta.setAttribute('content', THEME_META_COLORS[key] || '#080808');
+        meta.setAttribute('content', THEME_META_COLORS[t] || '#070908');
       }
     };
 
@@ -145,13 +138,6 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     // (themePreference / flat keys) land in the record for the pre-paint
     // bootstrap to read next load.
     writeRecordTheme(theme);
-
-    if (theme === 'system') {
-      const mq = window.matchMedia('(prefers-color-scheme: dark)');
-      const handler = () => applyTheme('system');
-      mq.addEventListener('change', handler);
-      return () => mq.removeEventListener('change', handler);
-    }
   }, [theme]);
 
   const setTheme = (t: Theme) => {
@@ -159,7 +145,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const toggleTheme = () => {
-    const order: Theme[] = ['system', 'light', 'dark', 'anilist', 'catppuccin'];
+    const order: Theme[] = ['dark', 'anilist', 'catppuccin'];
     const next = order[(order.indexOf(theme) + 1) % order.length];
     setTheme(next);
   };

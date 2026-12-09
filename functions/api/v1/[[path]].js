@@ -53,6 +53,39 @@ function isCacheableMetadata(request, url) {
   );
 }
 
+// /servers is the one response that used to name the actual providers in
+// the browser. Generic labels keep the picker functional while the provider
+// identity stays server-side. Source URLs are already opaque k-links.
+function obscureServers(text) {
+  try {
+    const data = JSON.parse(text);
+    if (!Array.isArray(data)) return text;
+    const perLang = new Map();
+    return JSON.stringify(
+      data.map((server) => {
+        if (!server || typeof server !== 'object') return server;
+        const lang = typeof server.lang === 'string' ? server.lang : 'sub';
+        const index = (perLang.get(lang) || 0) + 1;
+        perLang.set(lang, index);
+        const { provider: _provider, ...rest } = server;
+        return {
+          ...rest,
+          name: `Server ${index}`,
+          sources: Array.isArray(rest.sources)
+            ? rest.sources.map((source) => {
+                if (!source || typeof source !== 'object') return source;
+                const { headers: _headers, ...clean } = source;
+                return clean;
+              })
+            : rest.sources,
+        };
+      }),
+    );
+  } catch {
+    return text;
+  }
+}
+
 function jsonResponse(status, code) {
   return new Response(JSON.stringify({ error: code }), {
     status,
@@ -329,7 +362,10 @@ export async function onRequest(context) {
   }
 
   // --- shielded JSON endpoints (/stream, /servers) -----------------------
-  if (shielding && SHIELDED_JSON_RE.test(url.pathname)) {
+  // /servers is always handled here (even if the k-link shield is off) so
+  // provider names never reach the browser.
+  const isServers = url.pathname === '/api/v1/servers';
+  if (isServers || (shielding && SHIELDED_JSON_RE.test(url.pathname))) {
     const response = await fetch(
       `${backendOrigin}${url.pathname}${url.search}`,
       forwarded(request, env),
@@ -348,15 +384,20 @@ export async function onRequest(context) {
     const text = await response.text();
     let body = text;
     try {
-      if (looksLikeJson(body)) body = await shieldJsonText(body, env, origin);
+      if (shielding && looksLikeJson(body)) {
+        body = await shieldJsonText(body, env, origin);
+      }
     } catch {
       body = text; // never let the shield break playback
     }
+    if (isServers) body = obscureServers(body);
     const out = new Response(body, {
       status: response.status,
       headers: rewrittenHeaders(response),
     });
-    if (cacheable) {
+    if (isServers) {
+      out.headers.set('cache-control', 'no-store');
+    } else if (cacheable) {
       out.headers.set(
         'cache-control',
         `public, max-age=${cacheTtl}, s-maxage=${cacheTtl}`,
@@ -375,7 +416,7 @@ export async function onRequest(context) {
   // the client's &headers=<json> param is sealed into the minted tokens.
   if (shielding && url.pathname.startsWith('/api/v1/proxy')) {
     const rawUrl = url.searchParams.get('url') || '';
-    let sealedHeaders = null;
+    let sealedHeaders;
     try {
       sealedHeaders = JSON.parse(url.searchParams.get('headers') || 'null');
     } catch {
