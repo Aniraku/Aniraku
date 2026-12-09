@@ -67,7 +67,19 @@ export async function onRequest(context) {
   const id = Number(match[1]);
   // Canonical = incoming path without a trailing slash (mirrors Watch.tsx
   // canonicalPath = location.pathname, which never carries a trailing slash).
-  const canonical = `${SITE_URL}/watch/${id}${url.pathname.replace(/^\/watch\/\d+/, '').replace(/\/+$/, '')}`;
+  const canonicalPath = `/watch/${id}${url.pathname
+    .replace(/^\/watch\/\d+/, '')
+    .replace(/\/+$/, '')}`;
+  const canonical = `${SITE_URL}${canonicalPath}`;
+  if (url.pathname.endsWith('/')) {
+    return new Response(null, {
+      status: 301,
+      headers: {
+        location: `${url.origin}${canonicalPath}${url.search}`,
+        'cache-control': 'public, max-age=86400',
+      },
+    });
+  }
 
   const result = await fetchAnilistMedia(QUERY, { id }, `watch-${id}`);
   const media = result.media;
@@ -111,6 +123,7 @@ export async function onRequest(context) {
     name: `${title} — Episode ${epNum}`,
     description: `Watch ${title} Episode ${epNum} online on Aniraku. Free anime streaming with subtitles and dub support.`,
     thumbnailUrl: [image],
+    embedUrl: canonical,
     uploadDate: dateFmt(media.startDate) || undefined,
     ...(media.duration ? { duration: `PT${media.duration}M` } : {}),
     interactionStatistic: {

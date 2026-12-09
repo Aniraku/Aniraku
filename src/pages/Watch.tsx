@@ -1920,6 +1920,7 @@ const WatchInner: React.FC = () => {
             name: `${watchSeoTitle} — Episode ${watchEpNum}`,
             description: `Watch ${watchSeoTitle} Episode ${watchEpNum} online on Aniraku. Free anime streaming with subtitles and dub support.`,
             thumbnailUrl: watchImage,
+            embedUrl: `${SITE_URL}${seoPathname}`,
             ...(animeInfo.duration
               ? { duration: `PT${animeInfo.duration}M` }
               : {}),
