@@ -1,19 +1,25 @@
-// Backend API base resolution — SAME-ORIGIN by default.
+// Backend API base resolution — DIRECT backend in production.
 //
-// The browser only ever calls https://<site>/api/v1/*; a server-side
-// rewrite (vercel.json on Vercel, _redirects on Cloudflare Pages) forwards
-// those paths to the real backend. The backend host exists NOWHERE the
-// browser can see: not in the bundle, not in the HTML, not in the Network
-// tab. (Server config is the only place the host lives — and that is not
-// served to clients.)
+// Cloudflare Pages Functions are intentionally NOT used for application API
+// traffic: every request to a Function counts against the Pages Functions
+// quota, and playback/metadata traffic is far too high. The production build
+// reads the base64 backend host (VITE_BACKEND_HOST_B64, falling back to
+// VITE_PLAYBACK_HOST_B64) and calls the backend directly; the backend's CORS
+// gate trusts the Aniraku origins.
 //
-// Overrides for non-proxied deploys:
-//   - VITE_BACKEND_HOST_B64: base64-encoded backend host (never a literal).
-//   - VITE_BACKEND_URL: plain URL override (last resort — it WILL be baked
-//     into the bundle by Vite and appear in the Network tab).
+// In development the Vite proxy keeps every call same-origin so localhost's
+// Origin is rewritten by the dev server.
+//
+//   - VITE_BACKEND_HOST_B64: base64-encoded backend host.
+//   - VITE_PLAYBACK_HOST_B64: base64-encoded playback host (used as the API
+//     fallback so existing deployments do not need a second variable).
 const b64 = (value: string): string => atob(value);
 const developmentApiBase =
   typeof window !== 'undefined' ? window.location.origin : '';
+
+const backendHostB64 =
+  (import.meta.env.VITE_BACKEND_HOST_B64 as string | undefined) ||
+  (import.meta.env.VITE_PLAYBACK_HOST_B64 as string | undefined);
 
 const configuredApiBase =
   (
@@ -21,8 +27,8 @@ const configuredApiBase =
     // override is for packaged builds only.
     import.meta.env.DEV
       ? ''
-      : (import.meta.env.VITE_BACKEND_HOST_B64 as string | undefined)
-        ? `https://${b64(import.meta.env.VITE_BACKEND_HOST_B64 as string)}`
+      : backendHostB64
+        ? `https://${b64(backendHostB64)}`
         : ''
   ).replace(/\/+$/, '');
 
@@ -34,25 +40,18 @@ const secureApiBase =
     : configuredApiBase;
 
 /**
- * '' = same-origin (the default: server rewrites proxy /api/v1/* to the
- * backend). Templates use `${API_BASE}/api/v1/...` — the leading slash in
- * the template makes empty-base resolve to a same-origin absolute path.
+ * '' = same-origin fallback (development or a deployment without the base64
+ * host env). Production templates use `${API_BASE}/api/v1/...`, which is an
+ * absolute backend URL when the env is present.
  */
 export const API_BASE = secureApiBase;
 
 // PLAYBACK BASE — where k-links (`/api/v1/proxy?k=...`) and proxied media
-// resolve. Same-origin by default: the Pages function serves playback like
-// every other API call. Deployments that want playback to bypass the
-// function entirely (function quota: playback is ~95% of request volume)
-// set VITE_PLAYBACK_HOST_B64 — base64 of the backend host, the same
-// never-a-literal pattern as VITE_BACKEND_HOST_B64 — and every playback URL
-// is prefixed with it. The function keeps serving the low-volume metadata
-// endpoints (servers, episodes, track, logo); the browser talks to the
-// backend directly for streams, where its Origin clears the backend gate's
-// trusted-origin check.
-const playbackHostB64 = import.meta.env.VITE_PLAYBACK_HOST_B64 as
-  | string
-  | undefined;
+// resolve. Production uses the same direct backend as API_BASE; with no
+// override it is an identity function (same-origin).
+const playbackHostB64 =
+  (import.meta.env.VITE_PLAYBACK_HOST_B64 as string | undefined) ||
+  (import.meta.env.VITE_BACKEND_HOST_B64 as string | undefined);
 const configuredPlaybackBase = (
   playbackHostB64 ? `https://${b64(playbackHostB64)}` : ''
 ).replace(/\/+$/, '');

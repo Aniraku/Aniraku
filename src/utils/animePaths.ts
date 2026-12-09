@@ -1,10 +1,10 @@
 // Shared anime path helpers — the single source for slug-bearing navigation.
 //
-// The slug MUST be byte-identical to the server:
+// The slug MUST be byte-identical to the server/sitemap:
 //   - src/hooks/useApi.ts animeSlug/infoPath (client canonical + sitemap)
-//   - functions/info/[[path]].js animeSlug
-//   - functions/watch/[[path]].js animeSlug
 //   - scripts/generate-sitemap.mjs animeSlug
+// Cloudflare Pages Functions are retired (function quota); client navigation
+// and the sitemap are the canonical URL source.
 // The old shortest-title/NFD variant here produced a second URL for the same
 // anime, which is what Search Console reported as duplicate/alternate pages.
 //

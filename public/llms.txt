@@ -49,10 +49,11 @@ the catalog is metadata from AniList (graphql.anilist.co).
 - 20K+ anime detail URLs live under /info/{id}/{slug}; use the sitemap
   rather than enumerating ids. Hentai pages are noindexed and excluded from
   the sitemap.
-- Anime detail and watch pages ship server-rendered head tags (title,
-  description, canonical, JSON-LD: TVSeries/Movie/VideoObject/BreadcrumbList)
-  so they are readable without executing JavaScript.
-- Canonical host is https://www.aniraku.tech; the apex host redirects to it.
+- Anime detail and watch pages are client-rendered; title, description,
+  canonical and JSON-LD (TVSeries/Movie/VideoObject/BreadcrumbList) are
+  applied when the app hydrates. Use the sitemap as the crawl surface.
+- Canonical host is https://www.aniraku.tech; every page carries a canonical
+  link to that host.
 - Crawlers: standard search and AI-search agents are allowed; bulk AI
   training crawlers are disallowed in robots.txt.
 
