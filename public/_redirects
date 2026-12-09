@@ -1,2 +1,5 @@
-# Retired payment QR asset — keep old links out of the edge asset cache.
+# Retired payment QR assets — keep old links out of the edge asset cache.
 /binance-pay-qr.webp / 302
+/binance-pay-qr.png / 302
+/binance-pay-qr / 302
+/assets/images/binance-pay-qr.png / 302
