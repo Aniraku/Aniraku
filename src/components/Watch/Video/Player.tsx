@@ -43,6 +43,7 @@ import styled from 'styled-components';
 import {
   fetchSkipTimes,
   fetchAnirakuStream,
+  invalidateAnirakuStream,
   proxiedMediaUrl,
 } from '../../../hooks/useApi';
 import { playbackUrl } from '../../../lib/apiBase';
@@ -1649,6 +1650,10 @@ export function Player({
   >([]);
   const candidateIndexRef = useRef(-1);
   const overrideFailedRef = useRef(false);
+  // Signed k-links expire. When every candidate dies, invalidate the
+  // /stream cache and resolve a fresh set exactly once per episode; a
+  // second total failure leaves the normal error path intact.
+  const streamRefreshedRef = useRef(false);
   const fetchFnRef = useRef<() => void>(() => {});
   // No-source UI.
   // `streamRetry` rides the discovery effect's deps so the overlay's Retry
@@ -2068,6 +2073,7 @@ export function Player({
     // Fresh fetch trigger (episode/server switch) — give an active override
     // a new chance before the /stream fallback engages.
     overrideFailedRef.current = false;
+    streamRefreshedRef.current = false;
     // New episode: clear stale skip windows before either source lands
     // (provider /stream or the AniSkip cache/refresh).
     setAnirakuSkip({});
@@ -2244,6 +2250,27 @@ export function Player({
       overrideFailedRef.current = true;
       candidatesRef.current = [];
       candidateIndexRef.current = -1;
+      // Do not reuse a cached /stream response here: its signed k-links
+      // may be the same expired URLs that killed the override.
+      invalidateAnirakuStream({
+        animeId,
+        episode: Number(episode),
+        lang,
+      });
+      fetchFnRef.current();
+      return;
+    }
+    if (!streamRefreshedRef.current) {
+      // Every candidate died. Refresh discovery once so expired k-links
+      // are replaced with freshly signed URLs instead of looping on 502s.
+      streamRefreshedRef.current = true;
+      candidatesRef.current = [];
+      candidateIndexRef.current = -1;
+      invalidateAnirakuStream({
+        animeId,
+        episode: Number(episode),
+        lang,
+      });
       fetchFnRef.current();
       return;
     }
@@ -3760,12 +3787,19 @@ export function Player({
               const hls = new HlsCtor(hlsConfig);
               let mediaRetries = 0;
               let playbackStarted = false;
+              // hls.js treats individual fragment failures as non-fatal and
+              // retries them forever. A flurry of network errors on one URL
+              // means the signed link itself is dead; escalate to the
+              // candidate/refresh path instead of spamming the console.
+              let networkErrorStreak = 0;
+              let lastNetworkErrorAt = 0;
               let forcedLevel: number | null = null;
               let forcedQualityLabel: string | null = null;
               video.addEventListener(
                 'playing',
                 () => {
                   playbackStarted = true;
+                  networkErrorStreak = 0;
                 },
                 { once: true },
               );
@@ -3775,7 +3809,18 @@ export function Player({
               };
               hls.on(HlsCtor.Events.ERROR, (_event: unknown, data: any) => {
                 if (disposed || buildIdRef.current !== myBuildId) return;
-                if (!data?.fatal) return;
+                if (!data?.fatal) {
+                  if (data?.type !== HlsCtor.ErrorTypes.NETWORK_ERROR) return;
+                  const now = Date.now();
+                  networkErrorStreak =
+                    now - lastNetworkErrorAt <= 15_000
+                      ? networkErrorStreak + 1
+                      : 1;
+                  lastNetworkErrorAt = now;
+                  // Give hls.js its own quick retries, then treat the URL as
+                  // dead rather than waiting for a fatal after minutes.
+                  if (networkErrorStreak < 4) return;
+                }
                 if (
                   data.details ===
                   HlsCtor.ErrorDetails.MANIFEST_PARSING_ERROR
