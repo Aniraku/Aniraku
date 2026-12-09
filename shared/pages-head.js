@@ -22,6 +22,113 @@
 
 export const SITE_URL = 'https://www.aniraku.tech';
 export const ANILIST_API = 'https://graphql.anilist.co';
+// Server-side SEO must never depend on one endpoint. AniList's public API is
+// rate-limited (currently 30/min) and Cloudflare's shared egress gets 429s;
+// the Aniraku mirror is the same GraphQL schema and enforces the site Origin.
+export const ANILIST_MIRROR = 'https://graphql.aniraku.tech';
+// The Aniraku mirror gates on a browser-like UA in addition to Origin; a
+// custom bot UA is rejected with 403. This is a normal metadata request, not
+// a bulk crawler, so use the same UA the web client presents.
+const SEO_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 ' +
+  '(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+const SEO_MEDIA_TTL = 6 * 60 * 60;
+const SEO_CACHE_VERSION = 'v1';
+
+const SEO_CACHE_ENABLED =
+  typeof caches !== 'undefined' && Boolean(caches.default);
+
+function seoCacheRequest(key) {
+  return new Request(
+    `${SITE_URL}/__aniraku-seo-cache/${SEO_CACHE_VERSION}/${key}`,
+    { method: 'GET' },
+  );
+}
+
+async function postAnilist(endpoint, query, variables) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 5000);
+  const isMirror = endpoint === ANILIST_MIRROR;
+  try {
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        'user-agent': SEO_UA,
+        ...(isMirror ? { origin: SITE_URL, referer: `${SITE_URL}/` } : {}),
+      },
+      body: JSON.stringify({ query, variables }),
+      signal: controller.signal,
+    });
+    if (!res.ok) return { ok: false, status: res.status, media: null };
+    const payload = await res.json();
+    return {
+      ok: true,
+      status: res.status,
+      media: payload?.data?.Media ?? null,
+    };
+  } catch {
+    return { ok: false, status: 0, media: null };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Fetch one AniList Media object for a SEO page, with a 6h Cache API layer
+ * and the Aniraku mirror as transport fallback. Returns:
+ *   { media, source }        media may be null for a genuinely missing id
+ *   { media: null, failed: true, source: 'degraded' } on a total outage
+ * `cacheKey` separates the info/watch field shapes (e.g. `info-159042`).
+ */
+export async function fetchAnilistMedia(query, variables, cacheKey) {
+  const request = seoCacheRequest(cacheKey);
+  if (SEO_CACHE_ENABLED) {
+    try {
+      const cached = await caches.default.match(request);
+      if (cached) {
+        return { media: await cached.json(), source: 'cache' };
+      }
+    } catch {
+      // Cache API unavailable in local preview — continue to the network.
+    }
+  }
+
+  for (const endpoint of [ANILIST_API, ANILIST_MIRROR]) {
+    const result = await postAnilist(endpoint, query, variables);
+    if (result.ok) {
+      const media = result.media;
+      if (SEO_CACHE_ENABLED) {
+        try {
+          await caches.default.put(
+            request,
+            new Response(JSON.stringify(media), {
+              headers: {
+                'content-type': 'application/json',
+                'cache-control': `public, max-age=${SEO_MEDIA_TTL}`,
+              },
+            }),
+          );
+        } catch {
+          // Non-fatal: the page still renders without the shared cache.
+        }
+      }
+      return {
+        media,
+        source: endpoint === ANILIST_API ? 'official' : 'mirror',
+      };
+    }
+    // A real 404 is definitive (id does not exist); an outage/429 is not.
+    if (result.status === 404) {
+      return {
+        media: null,
+        source: endpoint === ANILIST_API ? 'official' : 'mirror',
+      };
+    }
+  }
+  return { media: null, failed: true, source: 'degraded' };
+}
 
 // GraphQL Int upper bound — larger ids can never exist.
 export const MAX_INT = 2147483647;
@@ -100,6 +207,39 @@ export function notFoundPage() {
 
 export function htmlPage(html, status = 200, source = null) {
   return new Response(html, { status, headers: htmlHeaders(source) });
+}
+
+// Diagnostic header (non-sensitive): which metadata source served the head.
+export function tagSeoResponse(response, source) {
+  try {
+    response.headers.set('x-aniraku-seo', source);
+  } catch {
+    // Immutable response headers — the page itself is still valid.
+  }
+  return response;
+}
+
+// AniList outage path: keep the SPA usable for humans, but never let a
+// crawler cache or index the generic homepage head under a detail URL.
+export function degradedPage(template) {
+  let html = template.html;
+  // Never leave the template's homepage canonical on a detail URL.
+  html = html.replace(/<link\s+rel="canonical"[^>]*\/?>/, '');
+  html = upsert(
+    html,
+    /<meta\s+name="robots"[\s\S]*?\/>/,
+    '<meta name="robots" content="noindex, nofollow" />',
+  );
+  html = upsert(
+    html,
+    /<meta\s+name="googlebot"[\s\S]*?\/>/,
+    '<meta name="googlebot" content="noindex, nofollow" />',
+  );
+  const response = htmlPage(html, 503, template.headers);
+  response.headers.set('cache-control', 'no-store, max-age=0');
+  response.headers.set('retry-after', '600');
+  response.headers.set('x-robots-tag', 'noindex, nofollow');
+  return tagSeoResponse(response, 'degraded');
 }
 
 // The SPA template's head, fetched from the deploy's own assets. Null when

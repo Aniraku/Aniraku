@@ -13,11 +13,14 @@ the catalog is metadata from AniList (graphql.anilist.co).
 ## Key pages
 
 - Home: anime discovery hub — featured banner, latest episodes, top airing, upcoming: https://www.aniraku.tech/
+- Shows: ongoing and complete series, sorted by popularity, score, or newest: https://www.aniraku.tech/series
+- Movies: anime films from the catalog: https://www.aniraku.tech/movies
 - Trending: what is being watched right now: https://www.aniraku.tech/trending
 - Schedule: weekly airing schedule with per-day grouping: https://www.aniraku.tech/schedule
+- Shorts: vertical anime trailer feed: https://www.aniraku.tech/shorts
 - Anime detail pages: synopsis, episodes, characters, related anime at /info/{anilist-id}/{slug} (e.g. https://www.aniraku.tech/info/16498/attack-on-titan)
 - Watch pages: the streaming player for an episode at /watch/{anilist-id} (e.g. https://www.aniraku.tech/watch/16498)
-- Search: /search?query={term} — text search across the AniList catalog
+- Search: /search?query={term} — text search across the AniList catalog (search-result URLs are noindex)
 - FAQ: how the site works: https://www.aniraku.tech/faq
 - About: project background and contacts: https://www.aniraku.tech/about
 - Terms: https://www.aniraku.tech/terms
@@ -28,18 +31,27 @@ the catalog is metadata from AniList (graphql.anilist.co).
 
 ## Content facts
 
-- Streaming is free; no paid tier exists and no payment is accepted.
+- Streaming is free; there is no subscription or paid tier. Voluntary support
+  (Patreon or USDT on BSC/BEP20) funds hosting and development and never
+  unlocks features.
 - Accounts are optional and exist only for cross-device sync of bookmarks,
   watch history, and ratings.
-- Sub and dub sources are listed per episode when available.
-- Themes: dark (default), light, AniList, Catppuccin.
+- Sub and dub sources are listed per episode when available; availability
+  differs by title and episode.
+- Themes: Dark (default), AniList, Catppuccin.
 - Installable as a PWA on Android, iOS, and desktop Chrome.
+- The site is an independent media client and is not affiliated with AniList,
+  TMDB, or any anime studio.
 
 ## For machines
 
 - Sitemap index: https://www.aniraku.tech/sitemap.xml
-- 23K+ anime detail URLs live under /info/{id}/{slug}; use the sitemap
+- 22K+ anime detail URLs live under /info/{id}/{slug}; use the sitemap
   rather than enumerating ids.
 - Anime detail and watch pages ship server-rendered head tags (title,
   description, canonical, JSON-LD: TVSeries/Movie/VideoObject/BreadcrumbList)
   so they are readable without executing JavaScript.
+- Canonical host is https://www.aniraku.tech; the apex host redirects to it.
+- Crawlers: standard search and AI-search agents are allowed; bulk AI
+  training crawlers are disallowed in robots.txt.
+

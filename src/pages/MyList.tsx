@@ -22,6 +22,8 @@ const MyList = () => {
     description:
       'Your saved anime, films and series on Aniraku. Keep a watchlist and pick up where you left off.',
     canonicalPath: '/lists',
+    // Personal saved-list state — no unique content for crawlers.
+    noindex: true,
     jsonLd: breadcrumbLd('My List', '/lists'),
   });
 

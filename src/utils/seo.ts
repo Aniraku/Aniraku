@@ -100,6 +100,12 @@ function clearStructuredData(): void {
   document
     .querySelectorAll(`script[id^="${JSON_LD_ID_PREFIX}"]`)
     .forEach((el) => el.remove());
+  // Pages Functions inject the first-load page schema with data-seo="server".
+  // It is correct for the server URL but stale after client-side navigation;
+  // the hook always replaces it with the current route's own nodes.
+  document
+    .querySelectorAll('script[type="application/ld+json"][data-seo="server"]')
+    .forEach((el) => el.remove());
 }
 
 /** Replace injected JSON-LD wholesale — never leaves duplicates behind. */

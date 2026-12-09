@@ -82,14 +82,17 @@ const MAX_ATTEMPTS_PER_PAGE = 8           // per-page attempt ceiling, then fail
 //   schedule  -> weekly / 0.7  (reference: '/schedule')
 //   legal     -> monthly / 0.3 (reference: '/privacy', '/terms', '/dmca')
 //   license   -> yearly / 0.2  (reference: '/license')
-// NOT included: /history, /profile, /settings, /login, /signup, /auth/*, /callback,
-// /sync/callback (private/auth), /home + /airing-schedule (redirects), and every
-// Aniraku-only route we lack (/catalog, /random, /top-airing, /most-popular,
-// /movies, /tv-series, /anime/, genre/filter query URLs).
+// NOT included: /history, /profile, /settings, /lists, /login, /signup,
+// /auth/*, /callback, /sync/callback (private/auth), /home + /airing-schedule
+// (redirects), and query URLs (thin duplicates).
 const STATIC_URLS = [
   { loc: '/', freq: 'daily', priority: '1.0' },
   { loc: '/trending', freq: 'daily', priority: '0.8' },
+  // Primary browse surfaces — both routes exist and are linked from the nav.
+  { loc: '/series', freq: 'daily', priority: '0.8' },
+  { loc: '/movies', freq: 'daily', priority: '0.8' },
   { loc: '/schedule', freq: 'weekly', priority: '0.7' },
+  { loc: '/shorts', freq: 'weekly', priority: '0.5' },
   // /search intentionally omitted: query-less utility page (thin content in
   // Search Console terms); crawlers reach it via the SearchAction target and
   // internal links instead.

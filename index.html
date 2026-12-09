@@ -28,9 +28,10 @@
     <meta name="format-detection" content="telephone=no, email=no, address=no" />
     <meta name="google-site-verification" content="TDZR-G7WY51G5GXyVRg7sJLdrO3mASOSFP7gADbgC90" />
 
-    <!-- Canonical: set per-route by src/utils/seo.ts (useSeo). A static
-         homepage canonical on every SPA route made Google flag the site as
-         "Duplicate, Google chose different canonical than user". -->
+    <!-- Canonical: the homepage default. Functions replace this tag for
+         /info, /watch and one-segment routes; useSeo keeps it in sync after
+         client-side navigation. -->
+    <link rel="canonical" href="https://www.aniraku.tech/" id="canonical-link" />
 
     <!-- Open Graph — ported verbatim from Aniraku (absolute URLs on aniraku.tech) -->
     <meta property="og:type" content="website" />
@@ -236,21 +237,7 @@
     }
     </script>
 
-    <!-- BreadcrumbList for Homepage -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "BreadcrumbList",
-      "itemListElement": [
-        {
-          "@type": "ListItem",
-          "position": 1,
-          "name": "Home",
-          "item": "https://www.aniraku.tech/"
-        }
-      ]
-    }
-    </script>
+    <!-- BreadcrumbList is added per route by the Pages Functions and useSeo. -->
 
     <!-- Speculative navigation for info/watch -->
     <script type="speculationrules">
