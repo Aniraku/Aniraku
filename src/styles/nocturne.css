@@ -1654,9 +1654,18 @@ body {
 }
 
 .supportUid code {
+  min-width: 0;
   color: var(--global-text-muted);
   font-size: 0.7rem;
+  line-height: 1.45;
   letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+
+.supportWarning {
+  color: var(--not-yet-aired-indicator-color);
+  font-size: 0.7rem;
+  line-height: 1.5;
 }
 
 .supportUid button {

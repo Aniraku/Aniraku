@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { FaCheckCircle, FaCopy } from 'react-icons/fa';
 import {
-  BINANCE_PAY_LABEL,
-  BINANCE_PAY_UID,
-  BINANCE_PAY_USERNAME,
   PATREON_URL,
+  USDT_BSC_ADDRESS,
+  USDT_BSC_NETWORK,
 } from '../lib/support';
 import { useSeo, breadcrumbLd } from '../utils/seo';
 
@@ -40,7 +39,7 @@ function DonateBlock() {
   const copy = async () => {
     try {
       if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(BINANCE_PAY_UID);
+        await navigator.clipboard.writeText(USDT_BSC_ADDRESS);
       }
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
@@ -52,22 +51,25 @@ function DonateBlock() {
   return (
     <div className='supportPanel'>
       <div className='supportCopy'>
-        <p className='supportMethod'>
-          {BINANCE_PAY_LABEL} · {BINANCE_PAY_USERNAME}
-        </p>
-        <div className='supportUid'>
-          <code>UID {BINANCE_PAY_UID}</code>
-          <button type='button' onClick={() => void copy()}>
-            <FaCopy aria-hidden='true' />
-            {copied ? 'Copied' : 'Copy UID'}
-          </button>
-        </div>
+        <p className='supportMethod'>Patreon</p>
         <p>
-          Send the UID in Binance Pay, or support on{' '}
+          Support ongoing hosting and development on{' '}
           <a href={PATREON_URL} target='_blank' rel='noreferrer'>
             Patreon
           </a>
           .
+        </p>
+        <p className='supportMethod'>{USDT_BSC_NETWORK}</p>
+        <div className='supportUid'>
+          <code>{USDT_BSC_ADDRESS}</code>
+          <button type='button' onClick={() => void copy()}>
+            <FaCopy aria-hidden='true' />
+            {copied ? 'Copied' : 'Copy address'}
+          </button>
+        </div>
+        <p className='supportWarning'>
+          Send USDT on BSC (BEP20) only. Any other coin or network can be lost
+          permanently.
         </p>
         <p>
           Want a title added?{' '}

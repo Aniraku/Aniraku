@@ -39,7 +39,7 @@ const Footer = () => {
       </nav>
 
       <div className='footerMeta'>
-        <span>© 2026 Aniraku Contributors · AGPL-3.0 · v2.0.1</span>
+        <span>© 2026 Aniraku Contributors · AGPL-3.0 · v2.1.0</span>
         <a href='mailto:sho.islam0311@proton.me'>Contact</a>
         <a
           href='https://discord.com/invite/kFajq9R9Ft'
