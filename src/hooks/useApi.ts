@@ -1101,19 +1101,18 @@ export async function fetchAnirakuServers(
   // /servers is NOT cached: server pools and their k-links expire quickly,
   // and a stale cached pool pushes playback into the fallback path (picking
   // another server). Always fetch fresh.
-  const params = new URLSearchParams({
+  const params: Record<string, string> = {
     animeId: String(animeId),
     episode: String(episode),
     lang,
-  });
-  if (genres) params.set('genres', genres);
-  // ONLY this endpoint goes through the same-origin function: it strips
-  // provider names before the browser sees them. Everything else (stream,
-  // media segments, metadata) stays on the direct playback base so the
-  // Pages Function quota is not consumed by per-segment traffic.
+  };
+  if (genres) params.genres = genres;
+  // Direct backend in production (API_BASE is the base64-resolved host), so
+  // this no longer spends a Cloudflare Pages Function invocation. No custom
+  // request headers: they would force a CORS preflight the backend rejects.
   const { data } = await anirakuLongAxios.get(
-    `/api/v1/servers?${params.toString()}`,
-    { headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } },
+    `${ANIRAKU_BASE}/api/v1/servers`,
+    { params },
   );
   return data;
 }

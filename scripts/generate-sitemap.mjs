@@ -113,7 +113,7 @@ const STATIC_URLS = [
 const today = new Date().toISOString().slice(0, 10)
 
 function pageQuery(job, page) {
-  // Hentai detail pages are deliberately noindexed by functions/info; keeping
+  // Hentai detail pages are noindexed by the client's NSFW gate; keeping
   // them in the sitemap is contradictory and burns crawl budget.
   const filters = ['type: ANIME', 'genre_not_in: ["Hentai"]']
   if (job.gt != null) filters.push(`startDate_greater: ${job.gt}`)

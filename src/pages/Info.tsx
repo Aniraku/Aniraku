@@ -3461,7 +3461,8 @@ const Info: React.FC = () => {
   // Canonical must equal the sitemap URL form (useApi animeSlug —
   // english||romaji, [^a-z0-9]+→'-'). The old no-slug /info/{id} form is
   // what GSC flagged as "Alternate page with proper canonical tag";
-  // wrong-slug variants consolidate via functions/info 301s.
+  // The canonical tag always uses this slug form; legacy wrong-slug URLs
+  // resolve through the SPA route and receive the canonical signal here.
   const seoPath =
     animeId && animeInfo ? infoPath(animeId, animeInfo.title) : undefined;
   const seoPlot = animeInfo
@@ -3486,8 +3487,7 @@ const Info: React.FC = () => {
       : undefined,
     ogDescription: seoPlot,
     canonicalPath: seoPath,
-    // Soft-404 backstop (server function 404s first) + noindex while the
-    // mature-content gate is showing (server function noindexes too).
+    // Soft-404 backstop + noindex while the mature-content gate is showing.
     noindex: !!error || (!!animeInfo && isNsfw(animeInfo) && !nsfwEnabled),
     image: seoImage,
     ogType: seoFormat === 'MOVIE' ? 'video.movie' : 'video.tv_show',
