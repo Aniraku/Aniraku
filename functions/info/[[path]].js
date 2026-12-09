@@ -87,11 +87,11 @@ export async function onRequest(context) {
   // Wrong, missing, or trailing-slash slug → consolidate onto the
   // sitemap-form URL. Client-side SPA navigation is unaffected; only
   // direct URL loads (Googlebot) are redirected.
-  if (slugIn !== slug) {
+  if (slugIn !== slug || url.pathname.endsWith('/')) {
     return new Response(null, {
       status: 301,
       headers: {
-        location: `${url.origin}/info/${media.id}/${slug}`,
+        location: `${url.origin}/info/${media.id}/${slug}${url.search}`,
         'cache-control': 'public, max-age=86400',
       },
     });
@@ -99,6 +99,7 @@ export async function onRequest(context) {
 
   const canonical = `${SITE_URL}/info/${media.id}/${slug}`;
   const format = media.format || 'TV';
+  const ogType = format === 'MOVIE' ? 'video.movie' : 'video.tv_show';
   const image = `https://img.anili.st/media/${media.id}`;
   const plot = metaDescription(media.description);
   const docTitle = `${title} — Watch ${format} Online Free | Aniraku`;
@@ -147,7 +148,7 @@ export async function onRequest(context) {
     html = upsert(html, /<meta\s+name="googlebot"[\s\S]*?\/>/, `<meta name="googlebot" content="noindex, nofollow" />`);
   }
 
-  html = upsert(html, /<meta\s+property="og:type"[\s\S]*?\/>/, `<meta property="og:type" content="video.tv_show" />`);
+  html = upsert(html, /<meta\s+property="og:type"[\s\S]*?\/>/, `<meta property="og:type" content="${ogType}" />`);
   html = upsert(html, /<meta\s+property="og:title"[\s\S]*?\/>/, `<meta property="og:title" content="${esc(title)}" />`);
   html = upsert(html, /<meta\s+property="og:description"[\s\S]*?\/>/, `<meta property="og:description" content="${esc(plot || desc)}" />`);
   html = upsert(html, /<meta\s+property="og:image"[\s\S]*?\/>/, `<meta property="og:image" content="${esc(image)}" />`);
