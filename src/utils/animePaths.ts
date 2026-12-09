@@ -1,17 +1,18 @@
 // Shared anime path helpers — the single source for slug-bearing navigation.
 //
-// Copies of the link helpers proven in src/pages/Info.tsx
-// (`Q/$/kt/At` = slugify/pickTitle/infoPathFor/watchPathFor). Info.tsx keeps
-// its internal copies; every other emitter routes through this module
-// instead of the legacy useApi `animeSlug/infoPath` (different algorithm) or
-// hand-rolled `/watch/{id}` strings.
+// The slug MUST be byte-identical to the server:
+//   - src/hooks/useApi.ts animeSlug/infoPath (client canonical + sitemap)
+//   - functions/info/[[path]].js animeSlug
+//   - functions/watch/[[path]].js animeSlug
+//   - scripts/generate-sitemap.mjs animeSlug
+// The old shortest-title/NFD variant here produced a second URL for the same
+// anime, which is what Search Console reported as duplicate/alternate pages.
 //
-// Spec: NFD-normalize → strip combining marks → lowercase → drop
-// `[^a-z0-9\s-]` → trim → collapse spaces/dashes; pick shortest of
-// english||romaji, else native, else String(id); emit the slug only when it
-// is non-empty AND !== String(id), else the bare id path.
+// Spec: english || romaji || 'anime' → lowercase → every non-alphanumeric run
+// becomes '-', trim edge dashes. Always emit /info|watch/{id}/{slug}; never
+// the bare id form.
 
-// Slugify (NFD-strip → lowercase → strip non-slug → spaces to '-').
+// Legacy display slug (kept for callers that only need a filename/label).
 export const slugify = (value: string): string =>
   value
     .normalize('NFD')
@@ -29,8 +30,7 @@ export interface LinkableTitle {
   userPreferred?: string | null;
 }
 
-// Shortest of trimmed [english, romaji], else native,
-// else String(id).
+// Legacy shortest-title display helper (kept for callers that need it).
 export const pickTitle = (title: LinkableTitle | undefined, fallbackId: string): string => {
   const candidates = [title?.english, title?.romaji]
     .map((s) => s?.trim())
@@ -46,22 +46,28 @@ export interface Linkable {
   title?: LinkableTitle;
 }
 
-// /info/{id}/{slug}, dropping the slug when empty / equal id.
+// Canonical slug — exact port of useApi.animeSlug().
+export const canonicalAnimeSlug = (
+  title?: { english?: string | null; romaji?: string | null } | null,
+  fallback = 'anime',
+): string => {
+  const raw = title?.english || title?.romaji || fallback;
+  const slug = raw
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || fallback;
+};
+
+// /info/{id}/{slug} — always slug-bearing, matching the sitemap/canonical.
 export const infoPathFor = (item: Linkable): string => {
-  const id = String(item.id);
-  const slug = slugify(pickTitle(item.title, id));
-  return slug && slug !== id
-    ? `/info/${item.id}/${slug}`
-    : `/info/${item.id}`;
+  const slug = canonicalAnimeSlug(item.title, 'anime');
+  return `/info/${item.id}/${slug}`;
 };
 
 // /watch/{id}/{slug} (+ ?ep= only when ep != null).
 export const watchPathFor = (item: Linkable, episode?: number | null): string => {
-  const id = String(item.id);
-  const slug = slugify(pickTitle(item.title, id));
-  const base =
-    slug && slug !== id
-      ? `/watch/${item.id}/${slug}`
-      : `/watch/${item.id}`;
+  const slug = canonicalAnimeSlug(item.title, 'anime');
+  const base = `/watch/${item.id}/${slug}`;
   return episode == null ? base : `${base}?ep=${episode}`;
 };

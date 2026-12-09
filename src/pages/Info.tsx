@@ -68,7 +68,7 @@ import {
 // og/twitter, canonical, JSON-LD, and cleanup.
 import { SITE_URL, useSeo } from '../utils/seo';
 import { anilistQuery, infoPath } from '../hooks/useApi';
-import { infoPathFor } from '../utils/animePaths';
+import { infoPathFor, watchPathFor } from '../utils/animePaths';
 import {
   resolveCharacterName,
   resolveDisplayTitle,
@@ -94,23 +94,10 @@ import { useTitleLogo } from '../lib/titleLogo';
 // always-on drag lists below the two-column block. Characters/Artwork/
 // Episodes are the tab bodies.
 //
-// Link targets use the links chunk (`slugify`/`pickTitle`/
-// `watchPathFor` = Q/$/At). Supplementary AniList GraphQL
-// fills tags / source / bannerImage / characters + voiceActors that
-// MEDIA_DETAIL_QUERY drops.
-
-// Link helpers — behavior
-
-// Slugify (NFD-strip → lowercase → strip non-slug → spaces to '-').
-const slugify = (value: string): string =>
-  value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
+// Link targets use the shared canonical path helpers in utils/animePaths —
+// byte-identical to the sitemap and server-rendered canonicals.
+// Supplementary AniList GraphQL fills tags / source / bannerImage /
+// characters + voiceActors that MEDIA_DETAIL_QUERY drops.
 
 interface LinkableTitle {
   english?: string | null;
@@ -118,34 +105,6 @@ interface LinkableTitle {
   native?: string | null;
   userPreferred?: string | null;
 }
-
-// Shortest of trimmed [english, romaji], else native,
-// else String(id).
-const pickTitle = (title: LinkableTitle | undefined, fallbackId: string): string => {
-  const candidates = [title?.english, title?.romaji]
-    .map((s) => s?.trim())
-    .filter((s): s is string => Boolean(s));
-  if (candidates.length > 0) {
-    return [...candidates].sort((a, b) => a.length - b.length)[0];
-  }
-  return title?.native ?? String(fallbackId);
-};
-
-interface Linkable {
-  id: string | number;
-  title?: LinkableTitle;
-}
-
-// /watch/{id}/{slug} (+ ?ep= only when ep != null).
-const watchPathFor = (item: Linkable, episode?: number | null): string => {
-  const id = String(item.id);
-  const slug = slugify(pickTitle(item.title, id));
-  const base =
-    slug && slug !== id
-      ? `/watch/${item.id}/${slug}`
-      : `/watch/${item.id}`;
-  return episode == null ? base : `${base}?ep=${episode}`;
-};
 
 // SSR query values space-encode as '+' (e.g. ?genres=Slice+of+Life).
 const plusEncode = (value: string): string =>
