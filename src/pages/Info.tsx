@@ -4029,7 +4029,7 @@ const Info: React.FC = () => {
                 />
               </CoverCard>
               {(animeInfo.id || animeInfo.malId) && (
-                <StatsRow>
+                <StatsRow className='infoStatsRow'>
                   {animeInfo.id && (
                     <StatsLink
                       href={`https://anilist.co/anime/${animeInfo.id}`}
@@ -4076,7 +4076,7 @@ const Info: React.FC = () => {
               {/* live `Ze` (infoMobileTitle): h1 + chips follow the poster;
                   the synopsis lives full-width below this row
                   (MobileSynopsis) instead of squeezed into this column */}
-              <TitleBlock $mobile>
+              <TitleBlock $mobile className='infoTitleBlockMobile'>
                 {titleLogo && !titleLogoFailed ? (
                   <h1 className='infoTitleLogo infoTitleLogo--mobile'>
                     <img
@@ -4094,7 +4094,7 @@ const Info: React.FC = () => {
                 {chipList(false)}
               </TitleBlock>
               {genres.length > 0 && (
-                <GenreLine aria-label='Genres'>
+                <GenreLine className='infoGenreLine' aria-label='Genres'>
                   {genres.map((genre, index) => (
                     <React.Fragment key={genre}>
                       {index > 0 && <span aria-hidden='true'>·</span>}

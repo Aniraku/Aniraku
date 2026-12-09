@@ -320,7 +320,7 @@ const Dash = styled.span<{ $active: boolean }>`
   width: ${({ $active }) => ($active ? '1.4rem' : '0.42rem')};
   height: 0.42rem;
   background: ${({ $active }) =>
-    $active ? 'var(--global-text)' : 'rgb(255 255 255 / 40%)'};
+    $active ? '#f4f1ea' : 'rgb(255 255 255 / 40%)'};
   border-radius: var(--radius-pill);
   transition:
     width 0.25s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
@@ -376,7 +376,7 @@ const SlideDetails: FC<{ anime: Anime }> = ({ anime }) => {
     : undefined;
 
   return (
-    <ContentDetails style={{ transform, opacity }}>
+    <ContentDetails className='heroContentDetails' style={{ transform, opacity }}>
       {/* Logo wordmark first, the small info row directly BELOW it */}
       {showLogo ? (
         <TitleImage
@@ -505,7 +505,7 @@ export const HomeCarousel: FC<HomeCarouselProps> = ({ data = [] }) => {
                 <ContentContainer>
                   <SlideDetails anime={anime} />
                 </ContentContainer>
-                <DarkOverlay />
+                <DarkOverlay className='heroDarkOverlay' />
               </ImageContainer>
             </Slide>
           );
@@ -513,7 +513,7 @@ export const HomeCarousel: FC<HomeCarouselProps> = ({ data = [] }) => {
       </HeroSwiper>
 
       {active && (
-        <ActionButtons>
+        <ActionButtons className='heroActionButtons'>
           {/* Primary watch CTA first (cinema Play), details as the quiet
               ghost beside it — both slug-bearing per the shared helper. */}
           <ActionButton
@@ -534,7 +534,7 @@ export const HomeCarousel: FC<HomeCarouselProps> = ({ data = [] }) => {
         </ActionButtons>
       )}
 
-      <Pagination>
+      <Pagination className='heroPagination'>
         {/* Dot indicators — clickable, the active dot stretches. */}
         <Dashes role='tablist' aria-label='Hero slides'>
           {slides.map((anime, idx) => (

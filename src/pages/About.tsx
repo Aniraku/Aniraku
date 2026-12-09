@@ -4,7 +4,6 @@ import {
   BINANCE_PAY_LABEL,
   BINANCE_PAY_UID,
   BINANCE_PAY_USERNAME,
-  BINANCE_QR_SRC,
   PATREON_URL,
 } from '../lib/support';
 import { useSeo, breadcrumbLd } from '../utils/seo';
@@ -38,7 +37,6 @@ const FEATURES = [
 
 function DonateBlock() {
   const [copied, setCopied] = useState(false);
-  const [qrOk, setQrOk] = useState(true);
   const copy = async () => {
     try {
       if (navigator.clipboard?.writeText) {
@@ -53,17 +51,6 @@ function DonateBlock() {
 
   return (
     <div className='supportPanel'>
-      <div className='supportQr'>
-        {qrOk ? (
-          <img
-            src={BINANCE_QR_SRC}
-            alt='Binance Pay QR code'
-            loading='lazy'
-            decoding='async'
-            onError={() => setQrOk(false)}
-          />
-        ) : null}
-      </div>
       <div className='supportCopy'>
         <p className='supportMethod'>
           {BINANCE_PAY_LABEL} · {BINANCE_PAY_USERNAME}
@@ -76,7 +63,7 @@ function DonateBlock() {
           </button>
         </div>
         <p>
-          Scan the QR in Binance Pay, or support on{' '}
+          Send the UID in Binance Pay, or support on{' '}
           <a href={PATREON_URL} target='_blank' rel='noreferrer'>
             Patreon
           </a>
