@@ -33,10 +33,7 @@ Disallow: /callback
 Disallow: /sync/callback
 Disallow: /history
 
-# Metadata/API endpoints are needed for Googlebot to render the SPA (server
-# pools, episode data, search). Media bytes stay blocked to save crawl budget.
-Allow: /api/v1/
-Disallow: /api/v1/proxy
+# Same-origin /api/* is retired (the app talks to the backend directly).
 Disallow: /api/
 
 # =============================================================
