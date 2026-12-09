@@ -119,11 +119,14 @@ export async function onRequest(context) {
       description: plot || `Watch ${title} online for free on Aniraku.`,
       image,
       genre: media.genres || [],
-      startDate: dateFmt(media.startDate),
-      endDate: dateFmt(media.endDate),
-      numberOfEpisodes: media.episodes || 0,
+      ...(dateFmt(media.startDate)
+        ? { startDate: dateFmt(media.startDate) }
+        : {}),
+      ...(dateFmt(media.endDate) ? { endDate: dateFmt(media.endDate) } : {}),
+      ...(media.episodes && format !== 'MOVIE'
+        ? { numberOfEpisodes: media.episodes }
+        : {}),
       inLanguage: 'Japanese',
-      contentRating: 'PG-13',
       provider: { '@type': 'Organization', name: 'Aniraku', url: SITE_URL },
       isPartOf: { '@type': 'WebSite', name: 'Aniraku', url: SITE_URL },
     },
