@@ -2,13 +2,7 @@ import React, { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { useNavigate } from 'react-router-dom';
 import { IoArrowBack } from 'react-icons/io5';
-import {
-  FaDesktop,
-  FaSun,
-  FaMoon,
-  FaLeaf,
-  FaCat,
-} from 'react-icons/fa6';
+import { FaMoon, FaLeaf, FaCat } from 'react-icons/fa6';
 import {
   FaCheck,
   FaKey,
@@ -36,7 +30,7 @@ import {
 
 // Local mirror of ThemeContext's theme union — the shared ThemeContext was
 // refactored concurrently and no longer exports its `ThemeMode`/`mode` API.
-type ThemeMode = 'system' | 'light' | 'dark' | 'anilist' | 'catppuccin';
+type ThemeMode = 'dark' | 'anilist' | 'catppuccin';
 
 interface Preferences {
   defaultLanguage: string;
@@ -275,8 +269,6 @@ const THEME_CARDS: {
   icon: React.ReactNode;
   label: string;
 }[] = [
-  { mode: 'system', icon: <FaDesktop />, label: 'System' },
-  { mode: 'light', icon: <FaSun />, label: 'Light' },
   { mode: 'dark', icon: <FaMoon />, label: 'Dark' },
   { mode: 'anilist', icon: <FaLeaf />, label: 'AniList' },
   { mode: 'catppuccin', icon: <FaCat />, label: 'Catppuccin' },
@@ -608,7 +600,7 @@ export const Settings: React.FC = () => {
       autoNext: true,
       defaultLanguage: 'sub',
     });
-    setTheme('system');
+    setTheme('dark');
     setPreferences({
       defaultLanguage: 'sub',
       titleLanguage: 'Romaji (Shingeki no Kyojin)',

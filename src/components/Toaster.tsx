@@ -1,5 +1,4 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { useTheme } from './ThemeContext';
 import './toaster.css';
 
 // Sonner-compatible toast host + imperative API.
@@ -223,7 +222,6 @@ const ICONS = {
 } as const;
 
 export function Toaster() {
-  const { theme } = useTheme();
   const items = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 
   // sonner mounts each toast closed (data-mounted=false) then flips it for
@@ -238,10 +236,8 @@ export function Toaster() {
     return () => cancelAnimationFrame(frame);
   }, [items]);
 
-  // Map the app theme to sonner's data-sonner-theme:
-  // system → system, light → light, dark/anilist/catppuccin → dark
-  const sonnerTheme =
-    theme === 'system' ? 'system' : theme === 'light' ? 'light' : 'dark';
+  // All remaining themes are dark variants for sonner.
+  const sonnerTheme = 'dark';
 
   const toasterStyle: CSSVars = {
     '--width': '356px',
