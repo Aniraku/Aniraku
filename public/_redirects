@@ -3,3 +3,6 @@
 /binance-pay-qr.png / 302
 /binance-pay-qr / 302
 /assets/images/binance-pay-qr.png / 302
+
+# SPA fallback — static only, no Pages Functions (zero function invocations).
+/* /index.html 200
