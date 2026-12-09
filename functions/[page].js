@@ -75,6 +75,76 @@ const PAGES = {
     description:
       'Community guidelines for Aniraku — how to take part in comments, replies, profiles, and ratings, what is not allowed, and how reports work.',
   },
+  '/series': {
+    name: 'Shows',
+    title: 'Shows — Watch Anime Films & Series | Aniraku',
+    description:
+      'Ongoing and complete series, ordered by what people are watching now.',
+  },
+  '/movies': {
+    name: 'Movies',
+    title: 'Movies — Watch Anime Films & Series | Aniraku',
+    description:
+      'Feature films from the Aniraku catalog — hand-picked worlds, long-form stories, one sitting.',
+  },
+  '/shorts': {
+    name: 'Shorts',
+    title: 'Shorts — Anime Trailers | Aniraku',
+    description:
+      'Watch anime trailers and teasers in a fast vertical feed on Aniraku.',
+  },
+  '/search': {
+    name: 'Search',
+    title: 'Search Anime — Browse the Catalog | Aniraku',
+    description:
+      'Search the Aniraku anime catalog by title, genre, season, and year. Watch anime online for free in HD with subtitles and dubs.',
+  },
+  '/lists': {
+    name: 'My List',
+    title: 'My List — Saved Anime | Aniraku',
+    description:
+      'Your saved anime, films and series on Aniraku. Keep a watchlist and pick up where you left off.',
+    noindex: true,
+  },
+  '/settings': {
+    name: 'Settings',
+    title: 'Settings — Aniraku',
+    description:
+      'Customize Aniraku playback, subtitles, appearance, language and account preferences.',
+    noindex: true,
+  },
+  '/profile': {
+    name: 'Profile',
+    title: 'Profile — Aniraku',
+    description:
+      'Your Aniraku profile, ratings, comments and synced watch activity.',
+    noindex: true,
+  },
+  '/history': {
+    name: 'Watch History',
+    title: 'Watch History — Aniraku',
+    description:
+      'Your private Aniraku watch history and resume points.',
+    noindex: true,
+  },
+  '/login': {
+    name: 'Log In',
+    title: 'Log In — Aniraku',
+    description: 'Sign in to sync your Aniraku bookmarks, history and ratings.',
+    noindex: true,
+  },
+  '/signup': {
+    name: 'Sign Up',
+    title: 'Sign Up — Aniraku',
+    description: 'Create a free Aniraku account for cross-device sync.',
+    noindex: true,
+  },
+  '/callback': {
+    name: 'Signing In',
+    title: 'Signing In — Aniraku',
+    description: 'Completing your Aniraku sign-in.',
+    noindex: true,
+  },
 };
 
 export async function onRequest(context) {
@@ -123,6 +193,65 @@ export async function onRequest(context) {
     },
   ];
 
+  // GEO: answer engines fetch the HTML without executing React. Ship the
+  // FAQPage JSON-LD on first byte for the page built to be quoted.
+  if (path === '/faq') {
+    pageLd.push({
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: [
+        {
+          '@type': 'Question',
+          name: 'What is Aniraku?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Aniraku is a free, open-source anime streaming website where you can watch subtitled and dubbed anime online in HD. It uses AniList for titles, cover art, scores and airing schedules, and its client source code is public on GitHub under the GNU AGPL-3.0 license.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Is Aniraku free to use?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. Aniraku is completely free — there is no subscription and no payment required to browse the catalog or watch episodes. An optional free account only exists for syncing watch history, bookmarks, ratings and comments across devices.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Do I need an account to watch anime on Aniraku?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'No. You can search the catalog, open any title and play episodes as a guest. An account is only needed for account-backed features such as cloud sync, ratings, comments and your profile.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Does Aniraku have English subtitles and English dubs?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. Aniraku lists both subtitled and English-dubbed versions whenever a source provides them, and Settings lets you choose your preferred title and character language. Availability still differs between titles and between episodes of the same title.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Does Aniraku host the video files itself?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'No. Aniraku is an open-source discovery and playback client: it does not intentionally host or maintain a permanent library of episode files on its own servers.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Is Aniraku safe?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Aniraku does not ask for payment details or identity documents, browsing works without signing in, and the site runs no advertising. It stays free because the community supports it voluntarily through Patreon or USDT on BSC (BEP20).',
+          },
+        },
+      ],
+    });
+  }
+
   html = upsert(html, /<title>[\s\S]*?<\/title>/, `<title>${esc(title)}</title>`);
   html = upsert(html, /<meta\s+name="title"\s+content="[^"]*"\s*\/?>/, `<meta name="title" content="${esc(title)}" />`);
   html = upsert(html, /<meta\s+name="description"[\s\S]*?\/>/, `<meta name="description" content="${esc(meta.description)}" />`);
@@ -132,16 +261,41 @@ export async function onRequest(context) {
   html = upsert(html, /<meta\s+name="twitter:title"[\s\S]*?\/>/, `<meta name="twitter:title" content="${esc(title)}" />`);
   html = upsert(html, /<meta\s+name="twitter:description"[\s\S]*?\/>/, `<meta name="twitter:description" content="${esc(meta.description)}" />`);
 
-  // Canonical + og:url + JSON-LD appended (the template never carries
-  // per-route values).
+  // Personal/utility pages stay out of the index; search-result URLs are
+  // thin duplicates of the catalog, so only the clean /search landing page
+  // is indexable.
+  const noindex =
+    meta.noindex === true ||
+    (path === '/search' && Boolean(url.searchParams.get('query')));
+  if (noindex) {
+    html = upsert(
+      html,
+      /<meta\s+name="robots"[\s\S]*?\/>/,
+      '<meta name="robots" content="noindex, nofollow" />',
+    );
+    html = upsert(
+      html,
+      /<meta\s+name="googlebot"[\s\S]*?\/>/,
+      '<meta name="googlebot" content="noindex, nofollow" />',
+    );
+  }
+
+  // Replace the template's homepage canonical instead of appending a second
+  // one; keep per-page og:url + JSON-LD below.
+  html = upsert(
+    html,
+    /<link\s+rel="canonical"[^>]*\/?>/,
+    `<link rel="canonical" href="${esc(`${SITE_URL}${path}`)}" id="canonical-link" />`,
+  );
   const inject =
-    `  <link rel="canonical" href="${esc(`${SITE_URL}${path}`)}" />\n` +
     `  <meta property="og:url" content="${esc(`${SITE_URL}${path}`)}" />\n` +
     pageLd
-      .map((j) => `  <script type="application/ld+json">\n  ${ld(j)}\n  </script>`)
+      .map((j) => `  <script type="application/ld+json" data-seo="server">\n  ${ld(j)}\n  </script>`)
       .join('\n') +
     `\n  </head>`;
   html = html.replace('</head>', () => inject);
 
-  return new Response(html, { status: 200, headers: htmlHeaders(templateHeaders) });
+  const headers = htmlHeaders(templateHeaders);
+  if (noindex) headers.set('x-robots-tag', 'noindex, nofollow');
+  return new Response(html, { status: 200, headers });
 }
