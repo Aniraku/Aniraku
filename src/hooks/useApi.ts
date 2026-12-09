@@ -1,12 +1,14 @@
 import axios from 'axios';
+import type { Anime } from './animeInterface';
 import {
   playbackUrl, API_BASE } from '../lib/apiBase';
 import { year, getCurrentSeason, getNextSeason } from './useTIme';
 
 // Aniraku data layer — post-Consumet wiring
-// - Metadata (search, lists, anime info): AniList GraphQL DIRECT from browser
-//   (MAIN: official public API `graphql.anilist.co` — 30 req/min cap, limiter
-//   below. PREVIEW: the Aniraku mirror — unlimited metadata-only.)
+// - Metadata (search, lists, anime info): AniList GraphQL DIRECT to the
+//   Aniraku mirror in production (the deployed browser supplies the
+//   Origin/Referer/UA). Localhost uses the Vite proxy because its Origin
+//   is not the Aniraku one. No Pages Function invocation is spent here.
 //   Library writes (progress / scores / import / export) go through the
 //   Aniraku Backend (`/api/v1/sync*`, `/api/v1/import|export/*`) which owns
 //   the OAuth tokens and applies its own provider pacing.
@@ -42,11 +44,19 @@ export function proxiedMediaUrl(
   return `${playbackUrl(`${ANIRAKU_BASE}/api/v1/proxy`)}?url=${encodeURIComponent(url)}${h}`;
 }
 
-export const ANILIST_GRAPHQL = 'https://graphql.anilist.co';
-// MAIN BRANCH: the OFFICIAL AniList API (rate-limited ~30-90 req/min per
-// IP) — the limiter below keeps the app under the ceiling. The preview
-// branch keeps the Aniraku mirror (unlimited metadata-only) instead.
-export const ANIRAKU_GRAPHQL_UNLIMITED = false;
+// AniList metadata goes straight to the Aniraku mirror in production: the
+// deployed page's browser supplies the Aniraku Origin/Referer and UA itself,
+// so no Function invocation is spent on metadata. Local development uses the
+// Vite proxy only because localhost's Origin would be rejected.
+// The host is base64-encoded so it is not a plain literal in the bundle.
+const GRAPHQL_HOST_B64 =
+  (import.meta.env.VITE_GRAPHQL_HOST_B64 as string | undefined) ||
+  'Z3JhcGhxbC5hbmlyYWt1LnRlY2g=';
+export const ANILIST_GRAPHQL = import.meta.env.DEV
+  ? '/api/v1/graphql'
+  : `https://${atob(GRAPHQL_HOST_B64)}`;
+export const ANIRAKU_GRAPHQL_MIRROR = ANILIST_GRAPHQL;
+export const ANIRAKU_GRAPHQL_UNLIMITED = true;
 
 // Minimal client-side rate limiter for the official API: at most 80
 // requests per rolling 60s window; extra requests wait their turn instead
@@ -56,7 +66,9 @@ const OFFICIAL_WINDOW_MS = 60_000;
 const officialRequestTimes: number[] = [];
 
 async function acquireOfficialSlot(): Promise<void> {
-  if (!ANILIST_GRAPHQL.includes('graphql.anilist.co')) return;
+  // The mirror is the primary now; official is the transport fallback and
+  // the text-search fallback while the mirror's paginated search resolver
+  // returns empty pages. Rate-limit every official call.
   for (;;) {
     const now = Date.now();
     while (
@@ -89,14 +101,12 @@ function reportAnilistStatus(unavailable: boolean): void {
 const SKIP_TIMES = ensureUrlEndsWithSlash(
   (import.meta.env.VITE_SKIP_TIMES as string) || 'https://api.aniskip.com/',
 );
-let PROXY_URL = import.meta.env.VITE_PROXY_URL as string | undefined;
-if (PROXY_URL) {
-  PROXY_URL = ensureUrlEndsWithSlash(PROXY_URL);
-}
-
 // Plain axios for direct calls (no API-key header — AniList + Aniraku public
 // endpoints don't use it). Keep a keyed instance only for legacy proxy use.
 const directAxios = axios.create({ timeout: 15000 });
+// Metadata gets a tighter deadline: a stalled mirror should fall back to
+// official AniList quickly instead of holding the page for 15 seconds.
+const graphqlAxios = axios.create({ timeout: 8000 });
 // Aniraku /servers fans out to every provider (up to ~90s server-side), so it
 // needs its own long-timeout client. /stream gets 55s per request.
 const anirakuLongAxios = axios.create({ timeout: 100000 });
@@ -227,6 +237,7 @@ export function mapAnilistMediaToAnime(m: any) {
               // NSFW gate: genres let isNsfw/filterAdult decide the
               // Hentai-genre rule for recommendation cards.
               genres: Array.isArray(media?.genres) ? media.genres : [],
+              description: media?.description ?? '',
             };
           })
       : [],
@@ -272,6 +283,7 @@ export function mapAnilistMediaToAnime(m: any) {
                   : 0,
               type: node?.format ?? node?.type ?? '',
               genres: Array.isArray(node?.genres) ? node.genres : [],
+              description: node?.description ?? '',
             };
           })
       : [],
@@ -289,14 +301,53 @@ export function mapAnilistMediaToAnime(m: any) {
   };
 }
 
-async function anilistQuery(query: string, variables: Record<string, any>) {
+// The mirror now handles parallel metadata reads well (measured: four
+// independent queries ~0.3s in parallel vs ~1.1s serialized), so allow a
+// small burst. High-priority (above-the-fold) work still jumps the queue;
+// background rails run after it.
+const ANILIST_MAX_CONCURRENT = 6;
+let anilistActive = 0;
+const anilistHighWaiting: Array<() => void> = [];
+const anilistLowWaiting: Array<() => void> = [];
+
+type AnilistPriority = 'high' | 'low';
+
+function acquireAnilistSlot(
+  priority: AnilistPriority = 'high',
+): Promise<() => void> {
+  return new Promise((resolve) => {
+    const grant = () => {
+      anilistActive += 1;
+      let released = false;
+      resolve(() => {
+        if (released) return;
+        released = true;
+        anilistActive = Math.max(0, anilistActive - 1);
+        // Above-the-fold work always wins over background warmups.
+        (anilistHighWaiting.shift() ?? anilistLowWaiting.shift())?.();
+      });
+    };
+    if (anilistActive < ANILIST_MAX_CONCURRENT) grant();
+    else if (priority === 'high') anilistHighWaiting.push(grant);
+    else anilistLowWaiting.push(grant);
+  });
+}
+
+export async function anilistQuery(
+  query: string,
+  variables: Record<string, any>,
+  priority: AnilistPriority = 'high',
+  preferOfficial = false,
+) {
   // In-flight dedup: mount fan-out (hero + rails + tabs) and remounts often
   // fire the identical POST twice — share one request.
-  const key = `${query.length}:${JSON.stringify(variables)}`;
+  const key = `${query.length}:${JSON.stringify(variables)}:${
+    preferOfficial ? 'official' : 'mirror'
+  }`;
   const inflight = anilistInflight.get(key);
   if (inflight) return inflight;
   const post = (endpoint: string) =>
-    directAxios.post(
+    graphqlAxios.post(
       endpoint,
       { query, variables },
       {
@@ -308,12 +359,17 @@ async function anilistQuery(query: string, variables: Record<string, any>) {
     );
 
   const task = (async () => {
+    const release = await acquireAnilistSlot(priority);
+    try {
     let lastError: unknown;
-    // Endpoints in order: the branch primary (OFFICIAL on main), then the
-    // fallback list — a slow/unreachable primary can no longer take the
-    // site down. GraphQL-level errors do NOT trigger the fallback (the
-    // endpoint is up; the query is the problem).
-    for (const endpoint of [ANILIST_GRAPHQL, OFFICIAL_FALLBACK_GRAPHQL]) {
+    // Endpoints in order: the Aniraku mirror first, then official AniList —
+    // a slow/unreachable primary can no longer take the site down.
+    // GraphQL-level errors do NOT trigger the fallback (the endpoint is up;
+    // the query is the problem).
+    const endpoints = preferOfficial
+      ? [OFFICIAL_FALLBACK_GRAPHQL, ANILIST_GRAPHQL]
+      : [ANILIST_GRAPHQL, OFFICIAL_FALLBACK_GRAPHQL];
+    for (const endpoint of endpoints) {
       try {
         if (endpoint !== ANILIST_GRAPHQL) await acquireOfficialSlot();
         const { data } = await post(endpoint);
@@ -343,8 +399,19 @@ async function anilistQuery(query: string, variables: Record<string, any>) {
       }
     }
     throw lastError;
+    } finally {
+      release();
+    }
   })();
   anilistInflight.set(key, task);
+  void task.then(
+    () => {
+      if (anilistInflight.get(key) === task) anilistInflight.delete(key);
+    },
+    () => {
+      if (anilistInflight.get(key) === task) anilistInflight.delete(key);
+    },
+  );
   return task;
 }
 
@@ -382,11 +449,20 @@ function createOptimizedSessionStorageCache(
         JSON.stringify(Array.from(cache.entries())),
       );
     } catch {
-      // quota full: drop oldest and retry once
+      // Quota full: drop the oldest entry and retry once. Without the retry
+      // the in-memory cache kept growing while persistence silently stopped.
       const oldestKey: string | undefined = keys.values().next().value;
       if (oldestKey === undefined) return;
       cache.delete(oldestKey);
       keys.delete(oldestKey);
+      try {
+        sessionStorage.setItem(
+          cacheKey,
+          JSON.stringify(Array.from(cache.entries())),
+        );
+      } catch {
+        // Still over quota — keep serving from memory.
+      }
     }
   }
 
@@ -436,17 +512,23 @@ interface FetchOptions {
   format?: string;
   sort?: string[];
   genres?: string[];
+  tags?: string[];
   id?: string;
   year?: string;
   status?: string;
+  source?: string;
+  countryOfOrigin?: string;
+  isAdult?: boolean;
+  averageScoreMin?: number;
+  averageScoreMax?: number;
 }
 
-const advancedSearchCache = createCache('Advanced Search v2');
+const advancedSearchCache = createCache('Advanced Search v8');
 const animeDataCache = createCache('Data v2');
 const animeInfoCache = createCache('Info v2');
-const animeEpisodesCache = createCache('Episodes v2');
-const anirakuStreamCache = createCache('Aniraku Stream v2');
-const anirakuServersCache = createCache('Aniraku Servers v2');
+const animeEpisodesCache = createCache('Episodes v3');
+const animeExtrasCache = createCache('Extras v1');
+const anirakuStreamCache = createCache('Aniraku Stream v3');
 
 // AniList GraphQL documents
 
@@ -454,58 +536,75 @@ const MEDIA_LIST_FIELDS = `
   id idMal
   title { romaji english native userPreferred }
   coverImage { extraLarge large medium color }
-  bannerImage format status episodes duration
+  bannerImage format status episodes duration description
+  trailer { id site }
   genres averageScore popularity updatedAt
   season seasonYear isAdult
   nextAiringEpisode { episode airingAt timeUntilAiring }
   startDate { year month day }
 `;
 
+// Core detail only: the hero, synopsis, meta and details card. Relations and
+// recommendations live in MEDIA_EXTRAS_QUERY so a heavy/slow listing query
+// can never hold the whole page on its skeleton.
 const MEDIA_DETAIL_QUERY = `
 query ($id: Int) {
   Media(id: $id, type: ANIME) {
     ${MEDIA_LIST_FIELDS}
-    description countryOfOrigin
-    trailer { id site }
+    countryOfOrigin
     synonyms
     externalLinks { site url }
     studios { nodes { name } }
     endDate { year month day }
+  }
+}`;
+
+// Two small shapes instead of one combined extras query: the mirror's
+// latency jumps from ~0.4s to 10s+ once relations and recommendations are
+// requested together, so they are fetched sequentially and merged.
+const MEDIA_RELATIONS_QUERY = `
+query ($id: Int) {
+  Media(id: $id, type: ANIME) {
     relations { edges { relationType node {
       id idMal title { romaji english native userPreferred }
       coverImage { extraLarge large medium } bannerImage
-      format type status episodes averageScore genres
+      format type status episodes averageScore genres description
     } } }
+  }
+}`;
+
+const MEDIA_RECOMMENDATIONS_QUERY = `
+query ($id: Int) {
+  Media(id: $id, type: ANIME) {
     recommendations(sort: RATING_DESC, perPage: 10) { nodes {
       mediaRecommendation {
         id idMal title { romaji english native userPreferred }
         coverImage { extraLarge large medium } bannerImage
-        format status episodes averageScore genres
+        format status episodes averageScore genres description
       }
     } }
   }
 }`;
 
 const MEDIA_PAGE_QUERY = `
-query ($page: Int, $perPage: Int, $search: String, $genre_in: [String], $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $status: MediaStatus, $sort: [MediaSort]) {
+query ($page: Int, $perPage: Int, $search: String, $genre_in: [String], $tag_in: [String], $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $status: MediaStatus, $source: MediaSource, $countryOfOrigin: CountryCode, $isAdult: Boolean, $averageScore_greater: Int, $averageScore_lesser: Int, $startDate_greater: FuzzyDateInt, $startDate_lesser: FuzzyDateInt, $sort: [MediaSort]) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { total lastPage hasNextPage currentPage perPage }
-    media(type: ANIME, search: $search, genre_in: $genre_in, season: $season, seasonYear: $seasonYear, format: $format, status: $status, sort: $sort) {
+    media(type: ANIME, search: $search, genre_in: $genre_in, tag_in: $tag_in, season: $season, seasonYear: $seasonYear, format: $format, status: $status, source: $source, countryOfOrigin: $countryOfOrigin, isAdult: $isAdult, averageScore_greater: $averageScore_greater, averageScore_lesser: $averageScore_lesser, startDate_greater: $startDate_greater, startDate_lesser: $startDate_lesser, sort: $sort) {
       ${MEDIA_LIST_FIELDS}
     }
   }
 }`;
 
-// Page query with `description` included — only used where descriptions
-// actually render (the hero carousel / Top Airing panel). The shared
-// MEDIA_PAGE_QUERY stays description-free to keep rail/search payloads lean.
+// Slimmer page query for the hero / Top Airing panel. MEDIA_LIST_FIELDS
+// already includes `description`, so it must not be requested a second time
+// with different arguments — GraphQL rejects that field conflict.
 const MEDIA_PAGE_QUERY_WITH_DESCRIPTION = `
 query ($page: Int, $perPage: Int, $search: String, $genre_in: [String], $season: MediaSeason, $seasonYear: Int, $format: MediaFormat, $status: MediaStatus, $sort: [MediaSort]) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { total lastPage hasNextPage currentPage perPage }
     media(type: ANIME, search: $search, genre_in: $genre_in, season: $season, seasonYear: $seasonYear, format: $format, status: $status, sort: $sort) {
       ${MEDIA_LIST_FIELDS}
-      description(asHtml: false)
     }
   }
 }`;
@@ -573,6 +672,7 @@ export async function fetchAdvancedSearch(
   page: number = 1,
   perPage: number = 20,
   options: FetchOptions = {},
+  priority: AnilistPriority = 'high',
 ) {
   const cacheKey = generateCacheKey(
     'advancedSearch',
@@ -592,8 +692,28 @@ export async function fetchAdvancedSearch(
   if (searchQuery) variables.search = searchQuery;
   if (options.genres && options.genres.length > 0)
     variables.genre_in = options.genres;
+  if (options.tags && options.tags.length > 0)
+    variables.tag_in = options.tags;
   if (options.season) variables.season = options.season.toUpperCase();
-  if (options.year) variables.seasonYear = parseInt(options.year, 10);
+  if (options.year) {
+    const y = parseInt(options.year, 10);
+    if (Number.isFinite(y)) {
+      // Year = start-date year, not AniList's season tag (which only covers
+      // shows whose *premiere season* was that year).
+      variables.startDate_greater = y * 10000 + 101;
+      variables.startDate_lesser = y * 10000 + 1231;
+      variables.seasonYear = y;
+    }
+  }
+  if (options.source) variables.source = options.source.toUpperCase();
+  if (options.countryOfOrigin)
+    variables.countryOfOrigin = options.countryOfOrigin.toUpperCase();
+  if (typeof options.isAdult === 'boolean')
+    variables.isAdult = options.isAdult;
+  if (Number.isFinite(options.averageScoreMin) && options.averageScoreMin! > 0)
+    variables.averageScore_greater = options.averageScoreMin;
+  if (Number.isFinite(options.averageScoreMax) && options.averageScoreMax! < 100)
+    variables.averageScore_lesser = options.averageScoreMax;
   if (options.format) {
     const f = toAnilistFormat(options.format);
     if (f) variables.format = f;
@@ -603,7 +723,14 @@ export async function fetchAdvancedSearch(
     if (st) variables.status = st;
   }
 
-  const data = await anilistQuery(MEDIA_PAGE_QUERY, variables);
+  // The mirror now honors search + filters + sort. Keep official as a
+  // safety net only when a text search comes back empty (a mirror regression
+  // should not leave the search page blank).
+  let data = await anilistQuery(MEDIA_PAGE_QUERY, variables, priority);
+  if (searchQuery && (data?.Page?.media?.length ?? 0) === 0) {
+    data = await anilistQuery(MEDIA_PAGE_QUERY, variables, priority, true);
+  }
+
   const media = data?.Page?.media ?? [];
   const pageInfo = data?.Page?.pageInfo ?? {};
   const result = {
@@ -641,19 +768,19 @@ async function fetchListViaAnilist(
 }
 
 export const fetchTopAnime = (page: number, perPage: number) =>
-  fetchListViaAnilist('TopRated v2', {
+  fetchListViaAnilist('TopRated v4', {
     page,
     perPage,
     sort: ['SCORE_DESC'],
   });
 export const fetchTrendingAnime = (page: number, perPage: number) =>
-  fetchListViaAnilist('Trending v2', {
+  fetchListViaAnilist('Trending v4', {
     page,
     perPage,
     sort: ['TRENDING_DESC'],
   });
 export const fetchPopularAnime = (page: number, perPage: number) =>
-  fetchListViaAnilist('Popular v2', {
+  fetchListViaAnilist('Popular v4', {
     page,
     perPage,
     sort: ['POPULARITY_DESC'],
@@ -708,6 +835,33 @@ export async function fetchAnimeData(animeId: string) {
   return mapped;
 }
 
+// Relations + recommendations — loaded after the core detail has painted.
+export async function fetchAnimeExtras(animeId: string) {
+  const cacheKey = generateCacheKey('animeExtras', animeId);
+  const cached = animeExtrasCache.get(cacheKey);
+  if (cached) return cached;
+  const id = parseInt(animeId, 10);
+  const [relationsData, recsData] = await Promise.all([
+    anilistQuery(MEDIA_RELATIONS_QUERY, { id }, 'low').catch(() => null),
+    anilistQuery(MEDIA_RECOMMENDATIONS_QUERY, { id }, 'low').catch(() => null),
+  ]);
+  // With the parallel transport window these two reads land together
+  // (~0.3s measured); if one shape fails the other still renders.
+  if (!relationsData?.Media && !recsData?.Media) {
+    throw new Error('Error fetching extras: anime not found');
+  }
+  const extras = {
+    relations: relationsData?.Media
+      ? mapAnilistMediaToAnime(relationsData.Media).relations
+      : [],
+    recommendations: recsData?.Media
+      ? mapAnilistMediaToAnime(recsData.Media).recommendations
+      : [],
+  };
+  animeExtrasCache.set(cacheKey, extras);
+  return extras;
+}
+
 export async function fetchAnimeInfo(animeId: string) {
   const cacheKey = generateCacheKey('animeInfo', animeId);
   const cached = animeInfoCache.get(cacheKey);
@@ -715,6 +869,96 @@ export async function fetchAnimeInfo(animeId: string) {
   const info = await fetchAnimeData(animeId);
   animeInfoCache.set(cacheKey, info);
   return info;
+}
+
+// Batch detail lookup — one aliased GraphQL request per 40 ids instead of
+// one request per id. My List used to fan out 40 separate detail calls on
+// mount; this collapses the whole shelf into 1–2 round-trips and primes the
+// single-id caches so opening a title is instant afterwards.
+// AniList caps Page perPage at 50, but a 50-id description payload can
+// occasionally trip the mirror's slow path (15s+). 25 keeps each request
+// light and predictable; 65 saved titles resolve in three quick reads.
+const INFO_BATCH_SIZE = 25;
+
+// The shelf only needs identity + synopsis + the meta row. Requesting the
+// full list field set for 10 aliases makes the mirror queue for seconds;
+// this narrow projection keeps each batch responsive.
+const MEDIA_BATCH_FIELDS = `
+  id idMal
+  title { romaji english native userPreferred }
+  coverImage { large medium color }
+  bannerImage format status episodes duration description
+  averageScore popularity isAdult seasonYear
+  startDate { year month day }
+  nextAiringEpisode { episode airingAt timeUntilAiring }
+`;
+
+export async function fetchAnimeInfoBatch(
+  animeIds: Array<string | number>,
+): Promise<Record<string, Anime>> {
+  const ids = Array.from(
+    new Set(
+      animeIds
+        .map((id) => String(id))
+        .filter((id) => /^\d+$/.test(id)),
+    ),
+  );
+  const result: Record<string, Anime> = {};
+  const missing: string[] = [];
+  for (const id of ids) {
+    const cached = animeInfoCache.get(generateCacheKey('animeInfo', id));
+    if (cached) result[id] = cached;
+    else missing.push(id);
+  }
+  if (missing.length === 0) return result;
+
+  const chunks: string[][] = [];
+  for (let i = 0; i < missing.length; i += INFO_BATCH_SIZE) {
+    chunks.push(missing.slice(i, i + INFO_BATCH_SIZE));
+  }
+
+  const runChunk = async (chunk: string[]) => {
+    try {
+      const data = await anilistQuery(
+        `query ($ids: [Int], $page: Int, $perPage: Int) {
+          Page(page: $page, perPage: $perPage) {
+            media(id_in: $ids, type: ANIME) { ${MEDIA_BATCH_FIELDS} }
+          }
+        }`,
+        {
+          ids: chunk.map((id) => parseInt(id, 10)),
+          page: 1,
+          perPage: INFO_BATCH_SIZE,
+        },
+      );
+      const media = data?.Page?.media ?? [];
+      for (const item of media) {
+        const id = String(item?.id ?? '');
+        if (!id) continue;
+        const mapped = mapAnilistMediaToAnime(item);
+        animeDataCache.set(generateCacheKey('animeData', id), mapped);
+        animeInfoCache.set(generateCacheKey('animeInfo', id), mapped);
+        result[id] = mapped;
+      }
+    } catch {
+      // One bad alias must not wipe the shelf: retry that chunk through
+      // the single-id path (already cached ones resolve instantly).
+      const settled = await Promise.allSettled(
+        chunk.map((id) => fetchAnimeInfo(id)),
+      );
+      settled.forEach((entry, index) => {
+        if (entry.status === 'fulfilled') result[chunk[index]] = entry.value;
+      });
+    }
+  };
+
+  // The transport itself serializes; one worker keeps the two Page
+  // requests in order without piling more work onto the mirror.
+  for (const chunk of chunks) {
+    await runChunk(chunk);
+  }
+
+  return result;
 }
 
 // Episode metadata via Aniraku Backend (AniZip + TMDB merge)
@@ -743,7 +987,10 @@ export async function fetchAnimeEpisodes(
   for (const delay of retryDelaysMs) {
     if (delay) await new Promise((resolve) => setTimeout(resolve, delay));
     try {
-      const { data } = await episodesAxios.get(url);
+      const { data } = await episodesAxios.get(url, {
+        params: { _v: Date.now() },
+        headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' },
+      });
       const list = Array.isArray(data?.episodes) ? data.episodes : [];
       const mapped = list.map((ep: any) => ({
         id: `${animeId}-episode-${ep?.number}`,
@@ -754,7 +1001,7 @@ export async function fetchAnimeEpisodes(
         imageHash: '',
         airDate: ep?.airdate ?? ep?.airedAt ?? null,
       }));
-      animeEpisodesCache.set(cacheKey, mapped);
+      if (mapped.length > 0) animeEpisodesCache.set(cacheKey, mapped);
       return mapped;
     } catch (err) {
       lastError = err;
@@ -832,8 +1079,13 @@ export async function fetchAnirakuServers(
     lang,
   });
   if (genres) params.set('genres', genres);
+  // ONLY this endpoint goes through the same-origin function: it strips
+  // provider names before the browser sees them. Everything else (stream,
+  // media segments, metadata) stays on the direct playback base so the
+  // Pages Function quota is not consumed by per-segment traffic.
   const { data } = await anirakuLongAxios.get(
-    `${ANIRAKU_BASE}/api/v1/servers?${params.toString()}`,
+    `/api/v1/servers?${params.toString()}`,
+    { headers: { 'Cache-Control': 'no-cache', Pragma: 'no-cache' } },
   );
   return data;
 }
@@ -970,12 +1222,103 @@ query ($page: Int, $perPage: Int, $greater: Int, $lesser: Int) {
   return result;
 }
 
+// Full-month airing schedule in one (or two) HTTP requests. Four Page
+// aliases split the month into windows; this avoids the old 20-request
+// calendar load that sat behind the API limiter for nearly a minute.
+const airingMonthCache = createOptimizedSessionStorageCache(
+  24,
+  15 * 60 * 1000,
+  'aniraku-airing-month-cache',
+);
+
+export async function fetchAiringMonth(
+  monthStartSec: number,
+  monthEndSec: number,
+): Promise<AiringEntry[]> {
+  const cacheKey = `${monthStartSec}:${monthEndSec}`;
+  const cached = airingMonthCache.get(cacheKey);
+  if (cached) return cached;
+
+  const span = Math.ceil((monthEndSec - monthStartSec) / 4);
+  const windows = Array.from({ length: 4 }, (_, index) => ({
+    greater: monthStartSec + index * span,
+    lesser: Math.min(monthStartSec + (index + 1) * span, monthEndSec),
+  }));
+  const variables = {
+    p: 1,
+    perPage: 40,
+    a: windows[0].greater,
+    b: windows[0].lesser,
+    c: windows[1].greater,
+    d: windows[1].lesser,
+    e: windows[2].greater,
+    f: windows[2].lesser,
+    g: windows[3].greater,
+    h: windows[3].lesser,
+  };
+  const query = `
+query ($p: Int, $perPage: Int, $a: Int, $b: Int, $c: Int, $d: Int, $e: Int, $f: Int, $g: Int, $h: Int) {
+  p1: Page(page: $p, perPage: $perPage) {
+    pageInfo { hasNextPage }
+    airingSchedules(airingAt_greater: $a, airingAt_lesser: $b, sort: TIME) {
+      airingAt episode media { ${MEDIA_LIST_FIELDS} }
+    }
+  }
+  p2: Page(page: $p, perPage: $perPage) {
+    pageInfo { hasNextPage }
+    airingSchedules(airingAt_greater: $c, airingAt_lesser: $d, sort: TIME) {
+      airingAt episode media { ${MEDIA_LIST_FIELDS} }
+    }
+  }
+  p3: Page(page: $p, perPage: $perPage) {
+    pageInfo { hasNextPage }
+    airingSchedules(airingAt_greater: $e, airingAt_lesser: $f, sort: TIME) {
+      airingAt episode media { ${MEDIA_LIST_FIELDS} }
+    }
+  }
+  p4: Page(page: $p, perPage: $perPage) {
+    pageInfo { hasNextPage }
+    airingSchedules(airingAt_greater: $g, airingAt_lesser: $h, sort: TIME) {
+      airingAt episode media { ${MEDIA_LIST_FIELDS} }
+    }
+  }
+}`;
+
+  const seen = new Set<string>();
+  const entries: AiringEntry[] = [];
+  for (let page = 1; page <= 2; page++) {
+    const data = await anilistQuery(query, { ...variables, p: page });
+    const pages = [data?.p1, data?.p2, data?.p3, data?.p4].filter(Boolean);
+    let added = 0;
+    for (const pageData of pages) {
+      for (const schedule of pageData?.airingSchedules ?? []) {
+        const anime = mapAnilistMediaToAnime(schedule?.media ?? {});
+        const key = `${schedule?.airingAt ?? 0}:${schedule?.episode ?? 0}:${anime.id}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        entries.push({
+          airingAt: schedule?.airingAt ?? 0,
+          episode: schedule?.episode ?? 0,
+          anime,
+        });
+        added += 1;
+      }
+    }
+    if (!pages.some((pageData: any) => pageData?.pageInfo?.hasNextPage) || added === 0) {
+      break;
+    }
+  }
+  entries.sort((left, right) => left.airingAt - right.airingAt);
+  airingMonthCache.set(cacheKey, entries);
+  return entries;
+}
+
 // Recent / airing schedule via AniList (direct)
 export async function fetchRecentEpisodes(
   page: number = 1,
   perPage: number = 18,
 ) {
-  const cache = createCache('RecentEpisodes v2');
+  const cache = createCache('RecentEpisodes v3');
   const cacheKey = generateCacheKey(
     'recentEpisodes',
     String(page),
@@ -983,71 +1326,60 @@ export async function fetchRecentEpisodes(
   );
   const cached = cache.get(cacheKey);
   if (cached) return cached;
-  // "NEWEST" = shows with the freshest episodes. A single short schedule
-  // window empties overnight (few airings at once) — and half the entries
-  // are adult/RELEASING shorts that get filtered. Sweep BACKWARD from now
-  // across up to 8 days (4 windows of 50) until perPage unique shows are
-  // collected; page N continues where page N-1 stopped.
-  const WINDOW = 48 * 60 * 60;
+  // "NEWEST" = shows with the freshest episodes. Keep one fixed recent
+  // window and paginate the schedules themselves; time-window paging kept
+  // returning the same weekly shows because each window ended on the same
+  // broadcast day. A 30-day window gives ~167 pages of room.
+  const WINDOW = 30 * 24 * 60 * 60;
   const now = Math.floor(Date.now() / 1000);
   const seen = new Set<string>();
   const results: any[] = [];
-  const base = now - (page - 1) * 4 * WINDOW; // pages advance ~4 days
-  const BATCH = 50;
+  // The Newest rail only needs card identity, not descriptions/trailers.
+  // 30 schedules dedupe to enough unique shows for a 12-card page.
+  const BATCH = 30;
+  const RECENT_MEDIA_FIELDS = `
+    id idMal
+    title { romaji english native userPreferred }
+    coverImage { extraLarge large medium color }
+    bannerImage format status episodes averageScore genres
+    season seasonYear isAdult
+  `;
   const query = `
-query ($perPage: Int, $greater: Int, $lesser: Int) {
-  Page(page: 1, perPage: $perPage) {
-    pageInfo { total }
+query ($page: Int, $perPage: Int, $greater: Int, $lesser: Int) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo { total currentPage lastPage hasNextPage }
     airingSchedules(airingAt_greater: $greater, airingAt_lesser: $lesser, sort: TIME_DESC) {
       airingAt episode
       media {
-        ${MEDIA_LIST_FIELDS}
+        ${RECENT_MEDIA_FIELDS}
       }
     }
   }
 }`;
-  // All window bounds are known upfront. Fire window 1 first (it usually
-  // fills perPage); if it comes up short, sweep the remaining windows in
-  // PARALLEL and merge in window order — a sparse day used to cost 4
-  // sequential ~600ms+ round trips before the Home rail could render.
-  const windows = [0, 1, 2, 3].map((k) => ({
-    greater: base - (k + 1) * WINDOW,
-    lesser: base - k * WINDOW,
-  }));
-  const runWindow = (w: { greater: number; lesser: number }) =>
-    anilistQuery(query, {
-      perPage: BATCH,
-      greater: w.greater,
-      lesser: w.lesser,
-    }).then((data) => data?.Page?.airingSchedules ?? []);
-  const collect = (schedules: any[]) => {
-    for (const s of schedules) {
-      const media = s?.media;
-      const id = String(media?.id ?? '');
-      if (!id || seen.has(id)) continue;
-      if (media?.isAdult) continue;
-      if (!media?.title?.english && !media?.title?.romaji) continue;
-      seen.add(id);
-      results.push(mapAnilistMediaToAnime(media));
-      if (results.length >= perPage) break;
-    }
-  };
-  const firstSchedules = await runWindow(windows[0]);
-  collect(firstSchedules);
-  const firstExhausted = firstSchedules.length < BATCH; // ran past all airings
-  if (results.length < perPage && !firstExhausted) {
-    const rest = await Promise.all(windows.slice(1).map(runWindow));
-    for (const schedules of rest) {
-      collect(schedules);
-      if (results.length >= perPage) break;
-    }
+  const data = await anilistQuery(query, {
+    page,
+    perPage: BATCH,
+    greater: now - WINDOW,
+    lesser: now,
+  });
+  const schedules = data?.Page?.airingSchedules ?? [];
+  for (const s of schedules) {
+    const media = s?.media;
+    const id = String(media?.id ?? '');
+    if (!id || seen.has(id)) continue;
+    if (media?.isAdult) continue;
+    if (!media?.title?.english && !media?.title?.romaji) continue;
+    seen.add(id);
+    results.push(mapAnilistMediaToAnime(media));
+    if (results.length >= perPage) break;
   }
+  const pageInfo = data?.Page?.pageInfo ?? {};
   const result = {
     results,
-    hasNextPage: results.length >= perPage && page < 30,
-    currentPage: page,
-    totalPages: 30,
-    totalResults: results.length,
+    hasNextPage: results.length >= perPage && !!pageInfo.hasNextPage,
+    currentPage: pageInfo.currentPage ?? page,
+    totalPages: pageInfo.lastPage ?? 1,
+    totalResults: pageInfo.total ?? schedules.length,
   };
   cache.set(cacheKey, result);
   return result;

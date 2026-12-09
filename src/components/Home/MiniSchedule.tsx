@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
 import { Link } from 'react-router-dom';
+import { IoIosArrowForward } from 'react-icons/io';
 import { fetchAiringDay } from '../../hooks/useApi';
 import type { AiringEntry } from '../../hooks/useApi';
 import { infoPathFor } from '../../utils/animePaths';
 import { resolveDisplayTitle } from '../../lib/displayLanguage';
 
-// MiniSchedule — "Estimated Airing Schedule" widget in the
-// home side rail: big Sun–Sat day selector with date under the selection,
-// fixed-height list with progress bar, hover poster, max 10 rows + View More.
+// MiniSchedule — home airing-schedule rail: compact Sun–Sat pill selector,
+// quiet time-row list with progress, hover poster, max 10 rows + View More.
 
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MAX_ROWS = 10;
@@ -23,39 +23,41 @@ const TitleBlock = styled.div`
   width: max-content;
 `;
 
-const Subtitle = styled.span`
-  display: inline-block;
-  width: 100%;
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 400;
-  color: var(--global-text-muted);
-`;
-
+/* Rail header — same language as the other home rails. */
 const HeaderLink = styled(Link)`
   position: relative;
   display: flex;
+  gap: 0.5rem;
   align-items: center;
   max-width: max-content;
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--global-text);
   text-decoration: none;
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
   transition: color 0.2s ease-out, transform 0.2s ease-out;
 
-  &:hover {
-    transform: translateX(0.25rem);
+  svg {
     color: var(--primary-accent);
+    flex-shrink: 0;
+  }
+
+  /* Touch fires phantom hovers on tap — gate the slide behind hover-capable
+     pointers; press feedback stays on :active for every input. */
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      transform: translateX(2px);
+    }
   }
 `;
 
+/* Day selector — compact pill chips, the white block marks the active day. */
 const DayScroll = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
-  align-items: center;
   /* mobile pass: the Sun–Sat row is wider than ~375px and scrolls (swipe).
        Centered + overflowing would park half of "Sun" LEFT of the scroll
        origin (unreachable in LTR); safe center start-aligns on overflow
@@ -74,47 +76,51 @@ const DayScroll = styled.div`
 
 const DayWrapper = styled.div`
   display: flex;
-  gap: 1rem;
+  gap: 0.375rem;
   align-items: center;
   justify-content: center;
   width: auto;
   margin: 0 auto;
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--global-text);
-  text-align: center;
   user-select: none;
 `;
 
-const DayItem = styled.div`
-  display: flex;
+const WeekDay = styled.button<{ $active: boolean }>`
+  display: inline-flex;
   flex-direction: column;
+  gap: 0.1rem;
   align-items: center;
-  width: max-content;
-`;
-
-const WeekDay = styled.p<{ $active: boolean }>`
-  margin: 0;
-  font-size: 2.5rem;
+  padding: 0.4rem 0.85rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: var(--app-font-family);
   color: ${({ $active }) =>
-    $active ? 'var(--global-text)' : 'var(--global-text-muted)'};
+    $active ? 'var(--primary-accent-contrast)' : 'var(--global-text-muted)'};
   cursor: pointer;
+  background: ${({ $active }) => ($active ? 'var(--global-text)' : 'var(--global-div)')};
+  border: 1px solid
+    ${({ $active }) =>
+      $active ? 'var(--global-text)' : 'var(--global-border-color)'};
+  border-radius: var(--radius-pill);
+  transition:
+    color 0.2s ease-in-out,
+    background-color 0.2s ease-in-out;
 
-  @media (max-width: 700px) {
-    font-size: 2rem;
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--global-text);
+      border-color: var(--global-text-muted);
+    }
+  }
+  &:active {
+    transform: scale(0.97);
   }
 `;
 
-const WeekDaySub = styled.p`
-  margin-top: -0.25rem;
-  font-size: 1rem;
-  font-weight: 400;
+const WeekDaySub = styled.span`
+  font-size: 0.62rem;
+  font-weight: 500;
   line-height: 1;
-  color: var(--global-text-muted);
-`;
-
-const Separator = styled.span`
-  cursor: default;
+  opacity: 0.75;
 `;
 
 const List = styled.div`
@@ -122,18 +128,19 @@ const List = styled.div`
   display: flex;
   flex-direction: column;
   height: 28.875rem;
-  background-color: var(--global-div-tr);
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  background-color: var(--global-card-bg);
+  border: none;
+  border-radius: var(--radius-md);
+  overflow: hidden;
 
   &::before {
     position: absolute;
-    top: var(--global-border-radius);
+    top: var(--radius-md);
     left: 0;
     z-index: 1;
     width: 2px;
     height: var(--progress, 0%);
-    max-height: calc(100% - 2 * var(--global-border-radius));
+    max-height: calc(100% - 2 * var(--radius-md));
     content: '';
     background-color: var(--primary-accent);
     border-radius: 0 1px 1px 0;
@@ -144,9 +151,9 @@ const Row = styled(Link)<{ $aired: boolean }>`
   position: relative;
   box-sizing: border-box;
   display: flex;
-  gap: 0.75rem;
+  gap: 0.7rem;
   align-items: center;
-  height: 2.625rem;
+  height: 4rem;
   padding: 0 0.75rem;
   text-decoration: none;
   border-bottom: 1px solid var(--global-border-color);
@@ -155,16 +162,36 @@ const Row = styled(Link)<{ $aired: boolean }>`
     $aired ? 'var(--global-text)' : 'var(--global-text-muted)'};
 
   &:first-child {
-    border-radius: var(--global-border-radius) var(--global-border-radius) 0 0;
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   }
   &:last-child {
     border-bottom: none;
-    border-radius: 0 0 var(--global-border-radius) var(--global-border-radius);
+    border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   }
-  &:hover {
-    background-color: var(--global-div);
-    --time-color: var(--primary-accent);
-    --title-color: var(--primary-accent);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--global-button-hover-bg);
+      --time-color: var(--primary-accent);
+      --title-color: var(--global-text);
+    }
+  }
+`;
+
+/* Persistent mini-poster — every row shows its title's art. */
+const RowPoster = styled.span`
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 2.6rem;
+  height: 3.4rem;
+  overflow: hidden;
+  background-color: var(--global-primary-skeleton);
+  border-radius: var(--radius-xs);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
 `;
 
@@ -181,9 +208,13 @@ const RowTitle = styled.span`
   min-width: 0;
   overflow: hidden;
   font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.3;
   color: var(--title-color, var(--global-text-muted));
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
 `;
 
 // Plain "EP n" text — no boxed chip.
@@ -256,7 +287,7 @@ export const MiniSchedule: React.FC = () => {
   const [entries, setEntries] = useState<AiringEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [hovered, setHovered] = useState<number | null>(null);
-  const selectedRef = useRef<HTMLParagraphElement>(null);
+  const selectedRef = useRef<HTMLButtonElement>(null);
 
   // Week starts Sunday.
   const weekDays = useMemo(() => {
@@ -325,35 +356,37 @@ export const MiniSchedule: React.FC = () => {
   return (
     <Section aria-label='Airing schedule'>
       <TitleBlock>
-        <Subtitle>Estimated</Subtitle>
-        <HeaderLink to='/schedule'>Airing Schedule</HeaderLink>
+        <HeaderLink to='/schedule' aria-label='Airing schedule — open the full calendar'>
+          <IoIosArrowForward aria-hidden='true' />
+          Airing Schedule
+        </HeaderLink>
       </TitleBlock>
       <DayScroll>
         <DayWrapper role='tablist' aria-label='Schedule day'>
-          {weekDays.map((d, i) => {
+          {weekDays.map((d) => {
             const active = sameDay(d.getTime() / 1000, selectedDay);
             const label = DAY_NAMES[d.getDay()];
             return (
-              <React.Fragment key={label}>
-                {i > 0 && <Separator aria-hidden='true'>/</Separator>}
-                <DayItem role='tab' aria-selected={active}>
-                  <WeekDay
-                    $active={active}
-                    ref={active ? selectedRef : undefined}
-                    onClick={() => setSelectedDay(new Date(d))}
-                  >
-                    {label}
-                  </WeekDay>
-                  {active && (
-                    <WeekDaySub>
-                      {d.toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                    </WeekDaySub>
-                  )}
-                </DayItem>
-              </React.Fragment>
+              <WeekDay
+                key={label}
+                as='button'
+                type='button'
+                role='tab'
+                aria-selected={active}
+                $active={active}
+                ref={active ? selectedRef : undefined}
+                onClick={() => setSelectedDay(new Date(d))}
+              >
+                {label}
+                {active && (
+                  <WeekDaySub>
+                    {d.toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </WeekDaySub>
+                )}
+              </WeekDay>
             );
           })}
         </DayWrapper>
@@ -388,6 +421,19 @@ export const MiniSchedule: React.FC = () => {
                     onMouseEnter={() => setHovered(i)}
                     onMouseLeave={() => setHovered(null)}
                   >
+                    <RowPoster aria-hidden='true'>
+                      <img
+                        src={
+                          e.anime.thumbnail ||
+                          e.anime.image ||
+                          e.anime.coverImage?.large ||
+                          ''
+                        }
+                        alt=''
+                        loading='lazy'
+                        decoding='async'
+                      />
+                    </RowPoster>
                     <RowTime>{time === prevTime ? '' : time}</RowTime>
                     <RowTitle>{name}</RowTitle>
                     <RowEpisode>EP {e.episode}</RowEpisode>

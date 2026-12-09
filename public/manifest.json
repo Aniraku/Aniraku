@@ -7,8 +7,8 @@
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#080808",
-  "theme_color": "#080808",
+  "background_color": "#070908",
+  "theme_color": "#070908",
   "categories": [
     "entertainment",
     "video",
@@ -19,7 +19,7 @@
     {
       "name": "Search anime",
       "short_name": "Search",
-      "url": "/catalog?search=",
+      "url": "/search",
       "icons": [
         {
           "src": "/icons/icon-192.png",
@@ -30,7 +30,7 @@
     {
       "name": "Browse catalog",
       "short_name": "Catalog",
-      "url": "/catalog",
+      "url": "/movies",
       "icons": [
         {
           "src": "/icons/icon-192.png",
@@ -75,5 +75,14 @@
     }
   ],
   "related_applications": [],
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "screenshots": [
+    {
+      "src": "/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Aniraku — anime without the noise"
+    }
+  ]
 }

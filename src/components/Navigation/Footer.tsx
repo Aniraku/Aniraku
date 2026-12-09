@@ -1,249 +1,93 @@
-// Site footer: disclaimer + logo, copyright, theme buttons, GitHub and
-// report links, and TMDB attribution.
-//
-// Structure: footerPageWrapper → footer → main block (disclaimer +
-// easter-egg logo) → sub block (copyright + theme buttons), on the existing
-// globals.css framework. The Schedule, Status, Domains, trending/search
-// redirect, and site-credit links were removed; Discord is not included.
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FaGithub } from 'react-icons/fa';
+import { FaDiscord, FaGithub } from 'react-icons/fa';
 import { BRAND_LOGO } from '../../lib/brand';
 import { useTheme } from '../ThemeContext';
-import { showToast } from '../Toaster';
 
-// Old constant — TMDB's official v4 long logo (external SVG).
-const TMDB_LOGO_URL =
-  'https://www.themoviedb.org/assets/v4/logos/v2/blue_long_2-9665a76b1ae401a510ec1e0ca40ddcb3b0cfe45f1d51b77a308fea0845885648.svg';
-
-// Old footer external links (GitHub + issues), targets.
-const GITHUB_URL = 'https://github.com/Aniraku/Aniraku';
-const GITHUB_ISSUES_URL = 'https://github.com/Aniraku/Aniraku/issues';
-
-const THEMES = ['system', 'light', 'dark', 'anilist', 'catppuccin'] as const;
+const THEMES = ['dark', 'anilist', 'catppuccin'] as const;
 type ThemeName = (typeof THEMES)[number];
 
-// Text labels are used here; every attribute — title, aria-label,
-// data-current, setTheme(name) — is preserved.
 const THEME_LABELS: Record<ThemeName, string> = {
-  system: 'System',
-  light: 'Light',
   dark: 'Dark',
   anilist: 'AniList',
   catppuccin: 'Catppuccin',
 };
 
-// Toast-type ring: ['success','error','warning','info','default']
-const TOAST_TYPES = ['success', 'error', 'warning', 'info', 'default'] as const;
-
 const Footer = () => {
   const { theme, setTheme } = useTheme();
-  const [clickCount, setClickCount] = useState(0);
-  const [isPWA] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      window.matchMedia('(display-mode: standalone)').matches
-  );
-
-  // Footer-logo easter egg, semantics: the increment
-  // is functional but the check reads the PRE-increment closure value (fires
-  // on the click AFTER the count hits a positive multiple of 50), and the
-  // toast type is TYPES[count % 5] (always 'success' at multiples of 50 —
-  // 50 % 5 === 0), message `You clicked ${count} times!`.
-  const handleLogoClick = () => {
-    setClickCount((count) => count + 1);
-    if (clickCount > 0 && clickCount % 50 === 0) {
-      const type = TOAST_TYPES[clickCount % TOAST_TYPES.length];
-      showToast(`You clicked ${clickCount} times!`, { type });
-    }
-  };
 
   return (
-    <div className="footerPageWrapper" data-is-pwa={String(isPWA)}>
-      <footer>
-        {/* live Main Footer: brand row (logo easter egg + copyright) +
-            disclaimer — one compact centered stack */}
-        <div
-          className="footerBaseContainer"
-          data-sub="false"
-          aria-label="Main Footer"
-          style={{
-            padding: '0.75rem 0 0.5rem',
-            flexDirection: 'column',
-            alignItems: 'center',
-            textAlign: 'center',
-            gap: '0.4rem',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-            }}
-          >
-            {/* plain img on purpose: the user's custom logo is a full-color
-                portrait — the old app-icon mask+tint pipeline (built for the
-                monochrome glyph) hid it */}
-            <img
-              className="footerLogoImage"
-              src={BRAND_LOGO}
-              alt=""
-              onClick={handleLogoClick}
-              style={{ width: '2rem', height: '2rem' }}
-            />
-            <p
-              className="footerText"
-              data-issub="true"
-              style={{ padding: 0, flex: '0 1 auto' }}
-            >
-              &copy; 2026 Aniraku Contributors &middot; AGPL-3.0 &middot; Not
-              affiliated with AniList or any studio
-            </p>
-          </div>
-          <p className="footerText" data-issub="false" style={{ padding: 0 }}>
-            <span style={{ maxWidth: '62ch', fontSize: '0.7rem' }}>
-              This website does not retain any files on its server. Rather, it
-              solely provides links to media content hosted by third-party
-              services.
-            </span>
-          </p>
-        </div>
+    <footer className='siteFooter'>
+      <Link to='/' className='footerBrand' aria-label='Aniraku home'>
+        <img src={BRAND_LOGO} alt='' width='40' height='40' />
+        <span>Aniraku</span>
+      </Link>
 
-        {/* live Sub Footer: verbatim Aniraku copyright + version badge +
-            theme buttons (setTheme, not toggle); site-credit line removed
-            (delta-2). RESTORED: legal nav + GitHub/issues + TMDB (user's
-            later approval). The base stylesheet flips this container to a
-            ROW ≥601px — with five children that scattered copyright into a
-            crushed word-column beside stray link groups (mobile screencast).
-            The inline rule keeps the sub block a centered STACK at every
-            width; only the single-child main block stays row-mode. */}
-        <div
-          className="footerBaseContainer"
-          data-sub="true"
-          aria-label="Sub Footer"
-          style={{
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'flex-start',
-            gap: '0.45rem',
-            textAlign: 'center',
-            marginTop: '0.25rem',
-            padding: '0.5rem 0 1rem',
-          }}
+      <p className='footerDisclaimer'>
+        Aniraku does not host, store, or distribute media files. All content is
+        linked from third-party providers. Open-source anime catalog and watch
+        client.
+      </p>
+
+      <nav className='footerNav' aria-label='Footer'>
+        <Link to='/about'>About</Link>
+        <Link to='/faq'>FAQ</Link>
+        <Link to='/privacy'>Privacy</Link>
+        <Link to='/terms'>Terms</Link>
+        <Link to='/dmca'>DMCA</Link>
+        <Link to='/license'>AGPL License</Link>
+        <Link to='/community-guidelines'>Community Guidelines</Link>
+      </nav>
+
+      <div className='footerMeta'>
+        <span>© 2026 Aniraku Contributors · AGPL-3.0 · v2.0.1</span>
+        <a href='mailto:sho.islam0311@proton.me'>Contact</a>
+        <a
+          href='https://discord.com/invite/kFajq9R9Ft'
+          target='_blank'
+          rel='noopener noreferrer'
         >
-          {/* user mandate: the legal-links block lives in the GLOBAL footer,
-              at the bottom of every page (page-level strips retired).
-              Single wrapped row: legal + project links share one line. */}
-          <div
-            style={{
-              display: 'flex',
-              flexWrap: 'wrap',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '2px 14px',
-            }}
-          >
-            <nav
-              className='footerLegalNav'
-              aria-label='Legal links'
-              style={{ padding: 0 }}
-            >
-              {/* SEO/GEO: About + FAQ lead the row — they are the entity and
-                  Q/A pages, so they get internal link equity from every page.
-                  Kept in this single wrapped row per the footer mandate. */}
-              <Link to='/about'>About</Link>
-              <Link to='/faq'>FAQ</Link>
-              <Link to='/privacy'>Privacy</Link>
-              <Link to='/terms'>Terms</Link>
-              <Link to='/dmca'>DMCA</Link>
-              <Link to='/license'>AGPL License</Link>
-              <Link to='/community-guidelines'>Community Guidelines</Link>
-            </nav>
-            {/* restored per user approval: GitHub + Report an issue (old footer
-                socials/issues links), same styling class as the legal nav */}
-            <nav
-              className='footerLegalNav'
-              aria-label='Project links'
-              style={{ padding: 0 }}
-            >
-              <a href={GITHUB_URL} target='_blank' rel='noreferrer'>
-                <FaGithub
-                  size={12}
-                  style={{ verticalAlign: '-1px', marginRight: '4px' }}
-                />
-                GitHub
-              </a>
-              <a href={GITHUB_ISSUES_URL} target='_blank' rel='noreferrer'>
-                Report an issue
-              </a>
-            </nav>
+          <FaDiscord aria-hidden='true' />
+          Discord
+        </a>
+        <a
+          href='https://github.com/Aniraku/Aniraku'
+          target='_blank'
+          rel='noreferrer'
+        >
+          <FaGithub aria-hidden='true' />
+          GitHub
+        </a>
+        <a
+          href='https://github.com/Aniraku/Aniraku/issues'
+          target='_blank'
+          rel='noreferrer'
+        >
+          Report an issue
+        </a>
+        <details className='footerTheme'>
+          <summary>Theme</summary>
+          <div className='footerThemeOptions'>
+            {THEMES.map((name) => (
+              <button
+                key={name}
+                type='button'
+                onClick={() => setTheme(name as never)}
+                data-current={theme === name}
+                aria-pressed={theme === name}
+              >
+                {THEME_LABELS[name]}
+              </button>
+            ))}
           </div>
-          <div
-            className="socialThemeContainer"
-            style={{ padding: 0, justifyContent: 'center' }}
-          >
-            {/* wrap: five theme buttons overflowed 360px screens with
-                "Catppuccin" cut at the edge (screencast); compact sizing
-                keeps the whole strip on one line at most widths */}
-            <div
-              className="footerThemeButtons"
-              style={{ flexWrap: 'wrap', justifyContent: 'center' }}
-            >
-              {THEMES.map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  className="footerThemeBtn"
-                  onClick={() => setTheme(t)}
-                  title={t.toUpperCase()}
-                  aria-label={`Switch to ${t} theme`}
-                  data-current={theme === t ? 'true' : 'false'}
-                  style={{ padding: '0.35rem 0.65rem', fontSize: '0.75rem' }}
-                >
-                  {THEME_LABELS[t]}
-                </button>
-              ))}
-            </div>
-          </div>
-          {/* restored per user approval: embedded TMDB logo + attribution —
-              compact micro-row (small logo, single short caption) */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '8px',
-              maxWidth: 'min(430px, 100%)',
-              margin: '0 auto',
-              fontSize: '0.62rem',
-              lineHeight: 1.4,
-              color: 'var(--global-text-muted)',
-              textAlign: 'left',
-            }}
-          >
-            <a
-              href='https://www.themoviedb.org/'
-              target='_blank'
-              rel='noreferrer'
-              aria-label='Visit the official TMDB website'
-              style={{ flex: '0 0 auto' }}
-            >
-              <img
-                src={TMDB_LOGO_URL}
-                alt='TMDB'
-                style={{ display: 'block', width: '72px', height: 'auto' }}
-              />
-            </a>
-            <span style={{ minWidth: 0 }}>
-              This product uses TMDB and the TMDB APIs but is not endorsed,
-              certified, or otherwise approved by TMDB.
-            </span>
-          </div>
-        </div>
-      </footer>
-    </div>
+        </details>
+      </div>
+
+      <p className='footerAttribution'>
+        This product uses TMDB and the TMDB APIs but is not endorsed, certified,
+        or otherwise approved by TMDB. Not affiliated with AniList or any
+        studio.
+      </p>
+    </footer>
   );
 };
 

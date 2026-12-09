@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PLAYBACK_BASE } from '../../../lib/apiBase';
+import { PLAYBACK_BASE, playbackUrl } from '../../../lib/apiBase';
 import styled from 'styled-components';
 import {
   FaClosedCaptioning,
@@ -26,7 +26,7 @@ const Backdrop = styled.div`
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgb(0 0 0 / 62%);
   backdrop-filter: blur(4px);
 `;
 
@@ -35,7 +35,7 @@ const Panel = styled.div`
   background-color: var(--global-secondary-bg);
   color: var(--global-text);
   border: 1px solid var(--global-border-color);
-  border-radius: calc(var(--global-border-radius) + 2px);
+  border-radius: var(--radius-lg);
   box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
   overflow: hidden;
 `;
@@ -208,7 +208,7 @@ const DownloadDialog: React.FC<DownloadDialogProps> = ({
     setSelectedHeight(null);
     if (!isVisible || !sourceUrl || qualityCount > 0) return;
     let alive = true;
-    void probeHlsVariants(sourceUrl).then((items) => {
+    void probeHlsVariants(playbackUrl(sourceUrl)).then((items) => {
       if (alive) setVariants(items);
     });
     return () => {

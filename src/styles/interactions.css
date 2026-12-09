@@ -20,6 +20,33 @@
 :root {
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --ease-snap: cubic-bezier(0.3, 0.9, 0.3, 1);
+  /* Strong ease-out for entrances and select/popover exits (the curve the
+     themed dropdowns already use — one definition, no hand-typed copies). */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Native tap/click treatments must never draw a second overlay on top of
+   our own buttons. */
+button,
+[role='button'],
+a,
+[role='link'] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+button::-moz-focus-inner {
+  padding: 0;
+  border: 0;
+}
+
+/* Mouse/touch focus must not leave a ring; keyboard focus always does. */
+:where(button, a, [role='button'], [role='link'], summary):focus:not(:focus-visible) {
+  outline: none;
 }
 
 /* Keyboard focus — visible ring in the accent, never removed. */
@@ -62,20 +89,11 @@
     transition-timing-function: var(--ease-snap);
   }
 
-  /* 2) Cards: one gentle lift (the image zoom already exists
-        upstream in globals.css). */
-  :where(.cardItem, .card):hover {
-    transform: translateY(-4px);
-  }
-
-  /* 3) Side-menu items slide toward their content. */
+  /* 2) Side-menu item motion setup (non-hover part runs on touch too). */
   :where(.navItem) {
     transition-property: transform, color, background-color;
     transition-duration: 0.3s;
     transition-timing-function: var(--ease-spring);
-  }
-  :where(.navItem):hover {
-    transform: translateX(4px);
   }
 
   /* Opt-outs: subtrees that position via transform or manage their
@@ -92,5 +110,17 @@
   }
   [data-sonner-toaster] :where(button, a, [role='button']):active {
     transform: none;
+  }
+}
+
+/* Hover-only lifts (cards, side-menu slide). Separate top-level block —
+   the hover condition can't nest inside the reduced-motion block above,
+   and touch has no hover: a stuck lift after tap reads as a bug. */
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  :where(.cardItem, .card):hover {
+    transform: translateY(-4px);
+  }
+  :where(.navItem):hover {
+    transform: translateX(4px);
   }
 }

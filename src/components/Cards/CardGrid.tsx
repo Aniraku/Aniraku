@@ -41,6 +41,10 @@ interface CardGridProps {
   onLoadMore?: () => void;
   /** Optional children (skeletons) rendered inside the grid container */
   children?: React.ReactNode;
+  /** Collection presentation with visible title/meta under the poster. */
+  posterOnly?: boolean;
+  /** Include a short synopsis under the title/meta. */
+  showSummary?: boolean;
 }
 
 /**
@@ -51,13 +55,20 @@ const CardGrid: React.FC<CardGridProps> = ({
   animeData,
   animeList,
   children,
+  posterOnly = false,
+  showSummary = false,
 }) => {
   const list = animeData ?? animeList ?? [];
 
   return (
     <StyledCardGrid>
       {list.map((anime) => (
-        <CardItem key={anime.id} anime={anime} />
+        <CardItem
+          key={anime.id}
+          anime={anime}
+          posterOnly={posterOnly}
+          showSummary={showSummary}
+        />
       ))}
       {children}
     </StyledCardGrid>

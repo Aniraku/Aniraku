@@ -56,6 +56,10 @@ const History = lazy(() => import('./pages/History'));
 const Info = lazy(() => import('./pages/Info'));
 const Watch = lazy(() => import('./pages/Watch'));
 const ProfilePage = lazy(() => import('./pages/Profile'));
+const BrowseCollection = lazy(() => import('./pages/BrowseCollection'));
+const MyList = lazy(() => import('./pages/MyList'));
+const Shorts = lazy(() => import('./pages/Shorts'));
+const SettingsPage = lazy(() => import('./pages/Settings'));
 
 // NOTE: no swiper custom-element register() — nothing renders
 // <swiper-container>; carousels use swiper/react (code-split with Home).
@@ -94,17 +98,19 @@ function RouteFallback() {
       {[0, 1, 2].map((i) => (
         <span
           key={i}
+          className="routeFallbackDot"
           style={{
             width: 8,
             height: 8,
             borderRadius: '50%',
-            background: 'var(--primary-accent, #b5a8ff)',
+            background: 'var(--primary-accent, #ff5c3d)',
             animation: 'routeFallbackPulse 1s ease-in-out infinite',
             animationDelay: `${i * 0.15}s`,
           }}
         />
       ))}
-      <style>{`@keyframes routeFallbackPulse { 0%,100% { opacity:.3; transform:scale(.85); } 50% { opacity:1; transform:scale(1); } }`}</style>
+      <style>{`@keyframes routeFallbackPulse { 0%,100% { opacity:.3; transform:scale(.85); } 50% { opacity:1; transform:scale(1); } }
+@media (prefers-reduced-motion: reduce) { .routeFallbackDot { animation: none !important; opacity: .6; } }`}</style>
     </div>
   );
 }
@@ -189,10 +195,16 @@ function App() {
               <AnnouncementModal />
               <ScrollToTop />
               <TrackPageViews />
-              <div style={{ minHeight: '35rem' }}>
+              <div className='appMain' style={{ minHeight: '35rem' }}>
               <Suspense fallback={<RouteFallback />}>
                 <Routes>
                   <Route path='/' element={<Home />} />
+                  <Route path='/movies' element={<BrowseCollection mode='movies' />} />
+                  <Route path='/series' element={<BrowseCollection mode='series' />} />
+                  <Route path='/lists' element={<MyList />} />
+                  <Route path='/shorts' element={<Shorts />} />
+                  <Route path='/settings' element={<SettingsPage />} />
+                  <Route path='/calendar' element={<Navigate to='/schedule' replace />} />
                   {/* the live site 1:1: /home redirects to / */}
                   <Route path='/home' element={<Navigate to='/' replace />} />
                   {/* the live site 1:1: /airing-schedule redirects to /schedule */}
@@ -228,15 +240,10 @@ function App() {
                     path='/watch/:animeId/:animeTitle/:episodeNumber/*'
                     element={<Navigate to='..' replace />}
                   />
-                  <Route path='/profile' element={<ProfilePage />} />
-                  {/* the live site 1:1: settings is a modal inside Profile (?settings=1) */}
+                  <Route path='/profile' element={<ProfileRoute />} />
                   <Route
                     path='/profile/settings'
-                    element={<Navigate to='/profile?settings=1' replace />}
-                  />
-                  <Route
-                    path='/settings'
-                    element={<Navigate to='/profile?settings=1' replace />}
+                    element={<Navigate to='/settings' replace />}
                   />
                   {/* Wave C — Library Sync OAuth return (Aniraku
                       /sync/callback, App.jsx:187) */}
@@ -285,10 +292,18 @@ function App() {
   );
 }
 
+// Legacy /profile?settings=1 deep links move to the real settings page.
+function ProfileRoute() {
+  const location = useLocation();
+  if (new URLSearchParams(location.search).get('settings') === '1') {
+    return <Navigate to='/settings' replace />;
+  }
+  return <ProfilePage />;
+}
+
 // The global shortcut hook lives inside the navbar shell; here it needs
-// router access so ⌃/⌘/⇧+, can toggle Profile's settings modal (?settings=1)
-// — the same route App already uses for /settings and /profile/settings.
-// Navigating to /profile?settings=1 closes it; any other navigation opens it.
+// router access so ⌃/⌘/⇧+, can open the dedicated settings page.
+// Any other navigation leaves the page.
 function GlobalShortcutsBridge() {
   useGlobalShortcuts();
   const navigate = useNavigate();
@@ -296,15 +311,13 @@ function GlobalShortcutsBridge() {
 
   useEffect(() => {
     const toggleSettings = () => {
-      const settingsOpen =
-        location.pathname === '/profile' &&
-        new URLSearchParams(location.search).get('settings') === '1';
-      navigate(settingsOpen ? '/profile' : '/profile?settings=1');
+      if (location.pathname === '/settings') navigate(-1);
+      else navigate('/settings');
     };
     window.addEventListener('global-shortcuts:toggle-settings', toggleSettings);
     return () =>
       window.removeEventListener('global-shortcuts:toggle-settings', toggleSettings);
-  }, [navigate, location]);
+  }, [navigate, location.pathname]);
 
   return null;
 }

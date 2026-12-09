@@ -15,16 +15,16 @@ import {
   fetchAnimeEpisodes,
   fetchAnimeData,
   fetchAnimeInfo,
+  fetchAnimeExtras,
   useCountdown,
   ANIRAKU_API_BASE,
 } from '../index';
 import { EpisodeList } from '../components/Watch/EpisodeList';
 import { Player } from '../components/Watch/Video/Player';
-import { WatchAnimeData as AnimeData } from '../components/Watch/WatchAnimeData';
+import { PlayerLoading } from '../components/Watch/Video/PlayerLoading';
 import { AnimeDataList } from '../components/Watch/AnimeDataList';
 import { MediaSource } from '../components/Watch/Video/MediaSource';
-import { Seasons } from '../components/Watch/Seasons';
-import { SkeletonPlayer } from '../components/Skeletons/Skeletons';
+import { EpisodeListSkeleton } from '../components/Skeletons/Skeletons';
 import { Episode } from '../index';
 import { Comments } from '../components/Watch/Comments';
 // Immediate history upload after the first-playback record: a thin wrapper
@@ -55,6 +55,7 @@ import {
 } from '../lib/episodeRatings';
 import { syncAverageScore } from '../lib/providerSync';
 import { resolveDisplayTitle } from '../lib/displayLanguage';
+import { useTitleLogo } from '../lib/titleLogo';
 import { recordWatchEvent } from '../lib/watchEvents';
 // Whole-anime sub/dub counts: the backend's fast /track endpoint (cached
 // locally) plus the pool observations made below — zero extra fan-out calls.
@@ -219,7 +220,15 @@ const resolveRequestedEpisode = <T extends { number: number }>(
 const EMPTY_SUBS: { url: string; lang: string; label: string }[] = [];
 const EMPTY_HEADERS: Record<string, string> = {};
 
-const WatchContainer = styled.div``;
+const WatchContainer = styled.div`
+  /* Pull the watch surface up under the floating chrome; the player keeps
+     a small breathing gap below the nav instead of a full page-top offset. */
+  display: flex;
+  flex-direction: column;
+  gap: 1.35rem;
+  margin-top: calc(-1 * var(--shell-top) + 4.75rem);
+  padding-bottom: 4rem;
+`;
 
 // Lights-out veil (.dimmed-background /.dimmed-overlay): a fixed
 // #000000ec backdrop at --z-index-modal-backdrop, the player lifted to
@@ -250,71 +259,135 @@ const LightsGlobalStyle = createGlobalStyle`
   }
 `;
 
+/* Cinejoy-style stacked watch page: the player runs full-width, the episode
+   card grid lands right below it (full width), then the data sections split
+   into an asymmetric 2-col band, then comments. Theater mode just widens
+   the column — the order never changes. */
 const WatchWrapper = styled.div`
   font-size: 0.9rem;
   gap: 1rem;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: stretch;
   background-color: var(--global-primary-bg);
   color: var(--global-text);
-
-  @media (min-width: 1000px) {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-
-  /* data-theater-mode: video row becomes a full-width column. */
-  &[data-theater-mode='true'] {
-    flex-direction: column;
-    align-items: stretch;
-  }
 `;
 
-// DataWrapper: 2-col grid below the player row —
-// left = source/comments/details sized to the player, right = relations +
-// recommendations. Collapses to one column under 1000px.
+// DataWrapper: asymmetric 2-col band — details/source left, seasons +
+// related right. Collapses to one column under 1000px.
 const DataWrapper = styled.div`
   display: grid;
-  gap: 1rem;
-  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
   width: 100%;
+  margin-top: 0.5rem;
+  align-items: start;
   @media (max-width: 1000px) {
     grid-template-columns: 1fr;
     max-width: 100%;
   }
 `;
 
-// SourceAndData — grid col 1 width tracks the measured player width,
-// 100% under 1000px. Slot order: [mediaSource, comments, details].
+// SourceAndData — grid col 1. Slot order: [mediaSource, rating, details].
 const SourceAndData = styled.div<{ $videoPlayerWidth: string }>`
   display: flex;
   flex-direction: column;
   gap: 1rem;
   min-width: 0;
-  width: ${({ $videoPlayerWidth }) => $videoPlayerWidth};
-  @media (max-width: 1000px) {
-    width: 100%;
-  }
+  width: 100%;
 `;
 
 // RalationsTable + column gap so the SEASONS stack sits above RELATED /
 // RECOMMENDATIONS.
-const RalationsTable = styled.div`
+/* Now-playing control bar — sits between the player and the episode grid:
+   what's playing + prev/next, always one glance away. */
+const NowPlayingBar = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 1rem 0.2rem;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+`;
+
+const NowPlayingInfo = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  padding: 0;
-  margin-top: 1rem;
-  @media (max-width: 1000px) {
-    margin-top: 0rem;
+  gap: 0.2rem;
+  min-width: 0;
+`;
+
+const NowPlayingTitle = styled.strong`
+  overflow: hidden;
+  font-size: clamp(1.15rem, 2vw, 1.45rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--global-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const NowPlayingMeta = styled.span`
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--global-text-muted);
+  font-variant-numeric: tabular-nums;
+`;
+
+const NowPlayingActions = styled.div`
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.5rem;
+  align-items: center;
+`;
+
+const NowPlayingButton = styled.button`
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 1.1rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-family: var(--app-font-family);
+  color: var(--global-text);
+  cursor: pointer;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      color: var(--global-text);
+      background-color: var(--global-button-hover-bg);
+      border-color: var(--global-text-muted);
+    }
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.97);
   }
 `;
 
 const VideoPlayerContainer = styled.div`
   position: relative;
   width: 100%;
-  border-radius: var(--global-border-radius);
+  overflow: hidden;
+  background: #000;
+  border-radius: 1rem;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.32);
   transition: opacity 0.2s ease-in-out;
 
   // Dim + block interaction while the episode is being swapped out.
@@ -324,37 +397,42 @@ const VideoPlayerContainer = styled.div`
   }
 
   @media (min-width: 1000px) {
-    flex: 3 1 0;
+    flex: 0 0 auto;
     min-width: 0;
   }
 `;
 
 const EpisodeListContainer = styled.div`
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   width: 100%;
-  /* The player-height cap (--ep-list-max carries the measured px) only
-     makes sense when the list sits BESIDE the player (≥1000px). Below that
-     it capped the phone list to ~2.5 episodes, torn mid-item (screencast):
-     ≤999 the list flows and the inner ListContainer bounds it (18rem). */
-  max-height: none;
-
-  @media (min-width: 1000px) {
-    flex: 1 1 320px;
-    max-width: 380px;
-    max-height: var(--ep-list-max, 100%);
-  }
-
-  @media (max-width: 1000px) {
-    padding-left: 0rem;
-  }
+  min-height: 0;
 `;
 
+/* Error state — a centered, filled panel: art, heading, message, actions.
+   position: relative anchors the absolute home button inside the panel. */
 const NoEpsFoundDiv = styled.div`
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: min(46rem, 100%);
+  min-height: 24rem;
+  padding: 3rem 1.5rem;
+  margin: 2rem auto 4rem;
   text-align: center;
-  margin-top: 7.5rem;
-  margin-bottom: 10rem;
-  @media (max-width: 1000px) {
-    margin-top: 2.5rem;
-    margin-bottom: 6rem;
+  background: var(--global-card-bg);
+  border: 1px solid var(--global-border-color);
+  border-radius: var(--radius-lg);
+
+  h2 {
+    margin: 1.25rem 0 0;
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--global-text);
   }
 `;
 
@@ -372,23 +450,28 @@ const NoEpsRetryButton = styled.button`
   gap: 0.4rem;
   align-items: center;
   justify-content: center;
-  padding: 0.55rem 1.5rem;
-  margin: 0 0.35rem 1rem;
-  font-size: 0.9rem;
+  min-height: 2.75rem;
+  padding: 0 1.5rem;
+  margin: 1.25rem 0.5rem 0 0;
+  font-size: 0.95rem;
   font-weight: 600;
+  font-family: var(--app-font-family);
   color: var(--global-text);
   cursor: pointer;
-  background: var(--global-div);
+  background: transparent;
   border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
   transition:
     background-color 0.2s ease-in-out,
     border-color 0.2s ease-in-out;
 
-  &:hover {
-    color: var(--primary-accent);
-    background-color: var(--primary-accent-dk-tr);
-    border-color: var(--primary-accent);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      color: var(--global-text);
+      background-color: var(--global-div);
+      border-color: var(--global-text-muted);
+    }
   }
 `;
 
@@ -469,36 +552,32 @@ const RecheckButton = styled.button`
 `;
 
 const NoEpsImage = styled.div`
-  margin-bottom: 3rem;
-  max-width: 100%;
+  max-width: min(20rem, 80%);
 
   img {
-    border-radius: var(--global-border-radius);
+    border-radius: var(--radius-md);
     max-width: 100%;
-    @media (max-width: 500px) {
-      max-width: 70%;
-    }
   }
 `;
 
 const StyledHomeButton = styled.button`
-  color: white;
-  border-radius: var(--global-border-radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  margin-top: 1.25rem;
+  padding: 0 1.5rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  font-family: var(--app-font-family);
+  color: var(--primary-accent-contrast);
+  background: var(--global-text);
   border: none;
-  background-color: var(--primary-accent);
-  margin-top: 0.5rem;
-  font-weight: bold;
-  padding: 1rem;
-  position: absolute;
-  transform: translate(-50%, -50%);
-  transition: transform 0.2s ease-in-out;
-  &:hover,
-  &:active,
-  &:focus {
-    transform: translate(-50%, -50%) scale(1.05);
-  }
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  transition: transform 0.15s ease-in-out;
   &:active {
-    transform: translate(-50%, -50%) scale(0.95);
+    transform: scale(0.97);
   }
 `;
 
@@ -761,6 +840,16 @@ const WatchInner: React.FC = () => {
   });
   const [animeInfo, setAnimeInfo] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [playerBootTimedOut, setPlayerBootTimedOut] = useState(false);
+  // ArtPlayer reports its first decodable frame through `onReady`; the
+  // loading shell stays on top until then so no blank stage/fresh poster
+  // flashes between the thumbnail frame and playback.
+  const [playerReady, setPlayerReady] = useState(false);
+  const watchLogo = useTitleLogo(animeInfo?.id ? String(animeInfo.id) : '');
+  const [watchLogoFailed, setWatchLogoFailed] = useState(false);
+  useEffect(() => {
+    setWatchLogoFailed(false);
+  }, [watchLogo, animeInfo?.id]);
   // The initial `currentEpisode` is a PLACEHOLDER (id '0', number 1) — the
   // real episode only exists once the episode list has resolved and ?ep
   // matched. Gating the /servers fan-out and the player's /stream discovery
@@ -843,6 +932,14 @@ const WatchInner: React.FC = () => {
   // which dispatches the same contract event).
   const [theaterMode, setTheaterMode] = useState<boolean>(readTheaterPref);
   const [lightsOn, setLightsOn] = useState(false);
+  // Episode rail starts open beside the player on desktop and collapsed
+  // beneath the player on tablet/phone, where it would otherwise push the
+  // details and recommendations far down the page.
+  const [episodeRailOpen, setEpisodeRailOpen] = useState<boolean>(() =>
+    typeof window === 'undefined'
+      ? true
+      : !window.matchMedia('(max-width: 900px)').matches,
+  );
   // Responsive slots are pure CSS now (consistency — @1000px media
   // queries on WatchWrapper/DataWrapper); no JS breakpoint needed.
   const nextEpisodeAiringTime =
@@ -926,6 +1023,20 @@ const WatchInner: React.FC = () => {
   // Identity of the episode the pools below belong to — stamped on settle;
   // the player gate below refuses to boot off a different episode's list.
   const serverEpKey = `${animeId}:${Number(currentEpisode.number) || 0}`;
+
+  // If the source pools never settle (backend unreachable or hanging), do
+  // not leave the viewer on an endless loader. After 15s, turn the player
+  // slot into the retry/error stage.
+  useEffect(() => {
+    const ready = !loading && serversSettled && poolEpKey === serverEpKey;
+    if (ready) {
+      setPlayerBootTimedOut(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setPlayerBootTimedOut(true), 15000);
+    return () => window.clearTimeout(timer);
+  }, [loading, serversSettled, poolEpKey, serverEpKey]);
+
   const poolsEmptyForEpisode =
     poolEpKey === serverEpKey &&
     serversSettled &&
@@ -1065,26 +1176,30 @@ const WatchInner: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [animeId, currentEpisode.number, genreKey, language, infoResolved, serverRetry]);
 
-  // Both pools settled empty for this episode. Wait for the fast /track call
-  // (now force-refreshed on retry) and re-run the server fan-out twice before
-  // declaring the episode unavailable. A direct Watch load often arrives just
-  // before the backend has finished scraping a fresh release.
+  // Both pools settled empty for this episode. The backend scrapes sources
+  // asynchronously, so a direct Watch load often arrives before the scrape
+  // finishes. Wait with escalating backoff and re-run the fan-out several
+  // times (~25s total) before declaring the episode unavailable.
   useEffect(() => {
     if (!poolsEmptyForEpisode) {
       setEmptyPoolsWaiting(false);
       setEmptyPoolsAttempt(0);
       return;
     }
-    if (emptyPoolsAttempt >= 2) {
+    if (emptyPoolsAttempt >= 4) {
       setEmptyPoolsWaiting(false);
       return;
     }
     setEmptyPoolsWaiting(true);
+    // Backend scrape latency: give an empty pool 6s before the first
+    // re-check, then 9s, 12s, 12s. The old 2.5s retry often re-asked before
+    // the provider had answered, wasting the slow fan-out.
+    const delay = Math.min(6000 + emptyPoolsAttempt * 3000, 12000);
     const timer = window.setTimeout(() => {
       setEmptyPoolsWaiting(false);
       setEmptyPoolsAttempt((n) => n + 1);
       setServerRetry((n) => n + 1);
-    }, 1200 * (emptyPoolsAttempt + 1));
+    }, delay);
     return () => window.clearTimeout(timer);
   }, [poolsEmptyForEpisode, emptyPoolsAttempt]);
 
@@ -1509,6 +1624,14 @@ const WatchInner: React.FC = () => {
         if (isMounted) {
           setAnimeInfo(info);
         }
+        void fetchAnimeExtras(animeId)
+          .then((extras) => {
+            if (!isMounted) return;
+            setAnimeInfo((prev: any) =>
+              prev ? { ...prev, ...extras } : prev,
+            );
+          })
+          .catch(() => {});
       } catch (error) {
         console.error(
           'Failed to fetch anime data, trying fetchAnimeInfo as a fallback:',
@@ -1518,6 +1641,14 @@ const WatchInner: React.FC = () => {
           const fallbackInfo = await fetchAnimeInfo(animeId);
           if (isMounted) {
             setAnimeInfo(fallbackInfo);
+            void fetchAnimeExtras(animeId)
+              .then((extras) => {
+                if (!isMounted) return;
+                setAnimeInfo((prev: any) =>
+                  prev ? { ...prev, ...extras } : prev,
+                );
+              })
+              .catch(() => {});
           }
         } catch (fallbackError) {
           console.error(
@@ -1899,6 +2030,32 @@ const WatchInner: React.FC = () => {
     [epRatingSaving, epRatings, animeId, currentEpisode.number],
   );
 
+  // Player gate + loading-shell lifecycle. Hooks live here, before the NSFW
+  // early return, so every render calls them in the same order.
+  const gatePool = language === 'dub' ? serversDub : serversSub;
+  const serverGateOpen =
+    poolEpKey === serverEpKey &&
+    serversSettled &&
+    (Boolean(selectedServerObj) || !gatePool.some((s: any) => s?.name));
+  const serversEmptyForEpisode = poolsEmptyForEpisode;
+  const playerGateOpen =
+    !loading && infoResolved && serverGateOpen && !emptyPoolsWaiting;
+  const playerPoster = currentEpisode.image || selectedBackgroundImage;
+  const handlePlayerReady = useCallback(() => setPlayerReady(true), []);
+
+  // A new episode/language/server re-arms the shell. The timeout is a
+  // safety valve: if the source dies before a frame arrives, reveal the
+  // player's own error/retry UI instead of covering it forever.
+  useEffect(() => {
+    setPlayerReady(false);
+  }, [animeId, currentEpisode.id, language, selectedServer]);
+
+  useEffect(() => {
+    if (!playerGateOpen || playerReady) return;
+    const timer = window.setTimeout(() => setPlayerReady(true), 12000);
+    return () => window.clearTimeout(timer);
+  }, [playerGateOpen, playerReady]);
+
   // NSFW gate.
   // Hentai-genre title (isNsfw, genre rule) + NSFW preference OFF
   // (useNsfw default) → the page returns the gate INSTEAD of the player
@@ -2058,12 +2215,13 @@ const WatchInner: React.FC = () => {
 
   const episodeListEl = (
     <EpisodeListContainer
+      className='episodeListFill'
       style={
         { '--ep-list-max': maxEpisodeListHeight } as React.CSSProperties
       }
     >
       {loading ? (
-        <SkeletonPlayer />
+        <EpisodeListSkeleton />
       ) : (
         <EpisodeList
           animeId={animeId}
@@ -2081,28 +2239,60 @@ const WatchInner: React.FC = () => {
               handleEpisodeSelect(episode);
             }
           }}
-          maxListHeight={maxEpisodeListHeight}
+          /* Left rail: fill the sidebar's remaining height and scroll. */
+          maxListHeight='100%'
         />
       )}
     </EpisodeListContainer>
   );
 
-  const detailsEl = animeInfo ? <AnimeData animeData={animeInfo} /> : null;
-
-  // Server gate: pools stamped for THIS episode AND a resolved selection
-  // (or genuinely no selectable server — then the player's own /stream path
-  // owns discovery, the old no-Auto fallback).
-  const gatePool = language === 'dub' ? serversDub : serversSub;
-  const serverGateOpen =
-    poolEpKey === serverEpKey &&
-    serversSettled &&
-    (Boolean(selectedServerObj) || !gatePool.some((s: any) => s?.name));
-  // Freshly-released episode the backend hasn't scraped yet: pools settled
-  // for THIS episode and BOTH are empty. The old gate let the Player boot
-  // here (empty pool ⇒ `!some(...)` is true) and its own /stream fallback
-  // then served a WRONG episode the backend had lying around. Block the
-  // player and show a re-checkable "not available yet" panel instead.
-  const serversEmptyForEpisode = poolsEmptyForEpisode;
+  // Now-playing control bar — title + EP position + prev/next.
+  const nowPlayingEl =
+    !showNoEpisodesMessage && !loading && episodes.length > 0 ? (
+      <NowPlayingBar>
+        <NowPlayingInfo>
+          {watchLogo && !watchLogoFailed ? (
+            <img
+              className='watchNowLogo'
+              src={watchLogo}
+              alt={resolveDisplayTitle(animeInfo?.title)}
+              onError={() => setWatchLogoFailed(true)}
+            />
+          ) : (
+            <NowPlayingTitle>{watchSeoTitle}</NowPlayingTitle>
+          )}
+          <NowPlayingMeta>
+            {`Episode ${Number(currentEpisode.number) || watchEpNum} of ${episodes.length}`}
+            {animeInfo?.type ? ` · ${animeInfo.type}` : ''}
+          </NowPlayingMeta>
+        </NowPlayingInfo>
+        <NowPlayingActions>
+          <Link
+            to={`/info/${animeId}`}
+            className='ghostButton watchDetailsButton'
+            aria-label='Open series details'
+          >
+            Details
+          </Link>
+          <NowPlayingButton
+            type='button'
+            onClick={onPrevEpisode}
+            disabled={currentEpisodeIndex <= 0}
+            aria-label='Previous episode'
+          >
+            ‹ Previous
+          </NowPlayingButton>
+          <NowPlayingButton
+            type='button'
+            onClick={onNextEpisode}
+            disabled={currentEpisodeIndex >= episodes.length - 1}
+            aria-label='Next episode'
+          >
+            Next ›
+          </NowPlayingButton>
+        </NowPlayingActions>
+      </NowPlayingBar>
+    ) : null;
 
   const playerEl = (
     <VideoPlayerContainer
@@ -2117,8 +2307,47 @@ const WatchInner: React.FC = () => {
           selection (serverGateOpen). Without that third gate the player
           started on its own /stream discovery and the arriving Sub/Dub list
           then forced srcOverride onto it — the reported restart bug. */}
-      {loading || !infoResolved || !serverGateOpen || emptyPoolsWaiting ? (
-        <SkeletonPlayer />
+      {!playerGateOpen ? (
+        playerBootTimedOut ? (
+          <section className='watchErrorStage' aria-label='Playback starting slowly'>
+            {selectedBackgroundImage ? (
+              <img
+                className='watchErrorArt'
+                src={selectedBackgroundImage}
+                alt=''
+              />
+            ) : null}
+            <div className='watchErrorShade' />
+            <div className='watchErrorContent'>
+              <p className='watchErrorKicker'>Player</p>
+              <h1>
+                {animeInfo
+                  ? resolveDisplayTitle(animeInfo.title)
+                  : 'Playback is taking too long'}
+              </h1>
+              <p className='watchErrorCopy'>
+                The source list has not answered yet. Check the backend
+                connection or try again.
+              </p>
+              <div className='watchErrorActions'>
+                <NoEpsRetryButton
+                  type='button'
+                  onClick={() => {
+                    setPlayerBootTimedOut(false);
+                    setServerRetry((n) => n + 1);
+                  }}
+                >
+                  <FaRedo aria-hidden='true' /> Try again
+                </NoEpsRetryButton>
+                <Link to={`/info/${animeId}`} className='ghostButton'>
+                  View series details
+                </Link>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <PlayerLoading poster={playerPoster} />
+        )
       ) : futureEpisodeRequested ? (
         <UpcomingPanel role='status'>
           {selectedBackgroundImage ? (
@@ -2138,42 +2367,53 @@ const WatchInner: React.FC = () => {
           </UpcomingContent>
         </UpcomingPanel>
       ) : serversEmptyForEpisode ? (
-        // Released episode whose server pools settled empty — the backend
-        // hasn't scraped it yet. Never hand it to the Player (its /stream
-        // fallback would play a wrong episode); show a re-checkable panel.
-        <UpcomingPanel role='status'>
+        // Released episode whose server pools settled empty. Keep the
+        // player-sized stage and give the viewer a clear retry.
+        <section className='watchErrorStage' aria-label='Playback unavailable'>
           {selectedBackgroundImage ? (
-            <UpcomingArt
-              src={selectedBackgroundImage}
-              alt=''
-              aria-hidden='true'
-            />
+            <img className='watchErrorArt' src={selectedBackgroundImage} alt='' />
           ) : null}
-          <UpcomingDim />
-          <UpcomingContent>
-            <img src='/no-source.svg' alt='' aria-hidden='true' />
-            <UpcomingMessage>
-              This episode isn't available yet. It may still be processing —
-              check again in a moment.
-            </UpcomingMessage>
-            <RecheckButton
-              type='button'
-              onClick={() => setServerRetry((n) => n + 1)}
-            >
-              Check again
-            </RecheckButton>
-          </UpcomingContent>
-        </UpcomingPanel>
+          <div className='watchErrorShade' />
+          <div className='watchErrorContent'>
+            <p className='watchErrorKicker'>
+              {animeInfo?.type || 'Episode'} · Episode{' '}
+              {Number(currentEpisode.number) || watchEpNum}
+            </p>
+            <h1>
+              {animeInfo
+                ? resolveDisplayTitle(animeInfo.title)
+                : 'Playback unavailable'}
+            </h1>
+            <p className='watchErrorCopy'>
+              This episode’s source is still being prepared. Check again in a
+              moment — the episode list is already loaded.
+            </p>
+            <div className='watchErrorActions'>
+              <RecheckButton
+                type='button'
+                onClick={() => setServerRetry((n) => n + 1)}
+              >
+                Check again
+              </RecheckButton>
+              <Link to={`/info/${animeId}`} className='ghostButton'>
+                View series details
+              </Link>
+            </div>
+          </div>
+        </section>
       ) : (
         // Composition: ONE Player owns both render modes — HLS chrome
         // (PlayerViewport) or the embedded FlixCloud iframe + control bar —
         // chosen inside the player from `embedded`/`embeddedUrl`.
+        <>
         <Player
           animeId={Number(animeId)}
           episode={episodeResolved ? Number(currentEpisode.number) : 0}
           lang={(language as 'sub' | 'dub') || 'sub'}
           malId={animeInfo?.malId}
           banner={selectedBackgroundImage}
+          poster={playerPoster}
+          onReady={handlePlayerReady}
           srcOverride={directOverride?.url ?? null}
           srcOverrideType={directOverride?.type ?? null}
           subsOverride={directOverride?.subs ?? null}
@@ -2199,6 +2439,12 @@ const WatchInner: React.FC = () => {
           onSelectServer={handleSelectServer}
           onPlayingSource={handlePlayingSource}
         />
+        {!playerReady && (
+          <div className='watchPlayerLoadingOverlay'>
+            <PlayerLoading poster={playerPoster} />
+          </div>
+        )}
+        </>
       )}
     </VideoPlayerContainer>
   );
@@ -2238,25 +2484,52 @@ const WatchInner: React.FC = () => {
           )}
         </div>
       ) : episodesFailed ? (
-        <NoEpsFoundDiv>
-          <h2>Couldn't load episodes</h2>
-          <NoEpsMessage>
-            The episode list took too long to load or failed — the backend may
-            still be preparing it. Check your connection and try again.
-          </NoEpsMessage>
-          <div>
-            <NoEpsRetryButton
-              type='button'
-              onClick={() => {
-                setEpisodesFailed(false);
-                setEpisodeRetryTick((tick) => tick + 1);
-              }}
-            >
-              <FaRedo aria-hidden='true' /> Try again
-            </NoEpsRetryButton>
+        <section className='watchErrorStage' aria-label='Playback unavailable'>
+          <img
+            className='watchErrorArt'
+            src={
+              selectedBackgroundImage ||
+              animeInfo?.bannerImage ||
+              animeInfo?.cover ||
+              animeInfo?.image ||
+              ''
+            }
+            alt=''
+          />
+          <div className='watchErrorShade' />
+          <div className='watchErrorContent'>
+            <p className='watchErrorKicker'>
+              {animeInfo?.type || 'Episode'} · Episode{' '}
+              {Number(currentEpisode.number) || watchEpNum}
+            </p>
+            <h1>
+              {animeInfo
+                ? resolveDisplayTitle(animeInfo.title)
+                : 'Playback unavailable'}
+            </h1>
+            <p className='watchErrorCopy'>
+              The player is waiting for a streaming source. This is a backend
+              connection issue, not a problem with the episode itself.
+            </p>
+            <div className='watchErrorActions'>
+              <NoEpsRetryButton
+                type='button'
+                onClick={() => {
+                  setEpisodesFailed(false);
+                  setEpisodeRetryTick((tick) => tick + 1);
+                }}
+              >
+                <FaRedo aria-hidden='true' /> Try again
+              </NoEpsRetryButton>
+              <Link to={`/info/${animeId}`} className='ghostButton'>
+                View series details
+              </Link>
+              <Link to='/' className='ghostButton'>
+                Home
+              </Link>
+            </div>
           </div>
-          <GoToHomePageButton />
-        </NoEpsFoundDiv>
+        </section>
       ) : showNoEpisodesMessage ? (
         <NoEpsFoundDiv>
           <h2>
@@ -2287,35 +2560,103 @@ const WatchInner: React.FC = () => {
           <GoToHomePageButton />
         </NoEpsFoundDiv>
       ) : (
-        // Structure: ONE player row
-        // [player(3fr) | episode list(1fr, ≤380px)], then the 2-col data
-        // grid [mediaSource + comments + details | seasons + related].
-        // CSS handles the <1000px collapse; theater forces the row to a
-        // full-width column via [data-theater-mode].
-        <>
-          <WatchWrapper data-theater-mode={theaterMode ? 'true' : 'false'}>
-            {!showNoEpisodesMessage && (
-              <>
-                {playerEl}
+        // Two-column watch shell: episode panel on the LEFT, player and
+        // title information on the RIGHT. Stacks on narrow screens.
+        <div className='watchShell'>
+          {!showNoEpisodesMessage && (
+            <aside
+              className='watchEpisodeRail'
+              aria-label='Episodes'
+              data-open={episodeRailOpen ? 'true' : 'false'}
+            >
+              <div className='watchEpisodeRailHead'>
+                <h2>Episodes</h2>
+                <span>{episodes.length}</span>
+                <button
+                  type='button'
+                  className='watchEpisodeToggle'
+                  aria-expanded={episodeRailOpen}
+                  aria-controls='watch-episode-list'
+                  aria-label={episodeRailOpen ? 'Collapse episodes' : 'Expand episodes'}
+                  onClick={() => setEpisodeRailOpen((open) => !open)}
+                >
+                  <svg
+                    viewBox='0 0 24 24'
+                    width='16'
+                    height='16'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2.2'
+                    strokeLinecap='round'
+                    strokeLinejoin='round'
+                    aria-hidden='true'
+                  >
+                    <path d='m6 9 6 6 6-6' />
+                  </svg>
+                </button>
+              </div>
+              <div id='watch-episode-list' className='watchEpisodeRailBody'>
                 {episodeListEl}
-              </>
-            )}
-          </WatchWrapper>
-          <DataWrapper>
-            <SourceAndData $videoPlayerWidth={videoPlayerWidth}>
-              {mediaSourceEl}
-              {ratingRowEl}
-              {detailsEl}
-              {commentsEl}
-            </SourceAndData>
-            <RalationsTable>
-              {animeInfo && animeInfo.relations && (
-                <Seasons relations={animeInfo.relations} />
+              </div>
+            </aside>
+          )}
+
+          <div className='watchMain'>
+            <div className='watchStage'>
+              <WatchWrapper data-theater-mode={theaterMode ? 'true' : 'false'}>
+                {!showNoEpisodesMessage && playerEl}
+              </WatchWrapper>
+              {!showNoEpisodesMessage && nowPlayingEl}
+            </div>
+            <div className='watchBelow'>
+            <DataWrapper>
+              <SourceAndData $videoPlayerWidth={videoPlayerWidth}>
+                {mediaSourceEl}
+                {ratingRowEl}
+              </SourceAndData>
+              {animeInfo && (
+                <aside className='watchAbout'>
+                  <img
+                    className='watchAboutPoster'
+                    src={animeInfo.image || animeInfo.cover}
+                    alt=''
+                    loading='lazy'
+                  />
+                  <div className='watchAboutContent'>
+                    <p className='watchAboutKicker'>About this title</p>
+                    <h2>{resolveDisplayTitle(animeInfo.title)}</h2>
+                    <p className='watchAboutCopy'>
+                      {(animeInfo.description || '')
+                        .replace(/<[^>]+>/g, ' ')
+                        .replace(/\s+/g, ' ')
+                        .trim()
+                        .slice(0, 360)}
+                    </p>
+                    <div className='watchAboutMeta'>
+                      {animeInfo.type ? <span>{animeInfo.type}</span> : null}
+                      {animeInfo.releaseDate ? (
+                        <span>{animeInfo.releaseDate}</span>
+                      ) : null}
+                      {animeInfo.totalEpisodes ? (
+                        <span>{animeInfo.totalEpisodes} episodes</span>
+                      ) : null}
+                      {animeInfo.rating ? (
+                        <span>{Math.round(animeInfo.rating * 10)} / 100</span>
+                      ) : null}
+                    </div>
+                  </div>
+                </aside>
               )}
-              {animeInfo && <AnimeDataList animeData={animeInfo} />}
-            </RalationsTable>
-          </DataWrapper>
-        </>
+            </DataWrapper>
+            {animeInfo && (
+              <div className='watchRelated'>
+                <AnimeDataList animeData={animeInfo} />
+              </div>
+            )}
+            {commentsEl}
+            </div>
+          </div>
+        </div>
       )}
     </WatchContainer>
   );

@@ -1,13 +1,20 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import styled from 'styled-components';
+import { Link } from 'react-router-dom';
 import { FiChevronLeft, FiChevronRight } from 'react-icons/fi';
+import { IoIosArrowForward } from 'react-icons/io';
+import { FaStar } from 'react-icons/fa';
 import { fetchAdvancedSearch } from '../index';
-import CardGrid, { StyledCardGrid } from '../components/Cards/CardGrid';
+import CardItem from '../components/Cards/CardItem';
 import { SkeletonCard } from '../components/Skeletons/Skeletons';
 import { Anime } from '../index';
 // NSFW gate — Aniraku shelf filtering: browse
 // results run through filterAdult (Hentai-genre rule, default OFF → hidden).
 import { filterAdult, useNsfw } from '../hooks/useNsfw';
+import { useEdgeFade } from '../hooks/useEdgeFade';
+import { edgeFadeCss } from '../components/shared/edgeFade';
+import { infoPathFor } from '../utils/animePaths';
+import { resolveDisplayTitle } from '../lib/displayLanguage';
 import { useSeo, breadcrumbLd } from '../utils/seo';
 
 // Season display order.
@@ -29,6 +36,13 @@ const currentSeason = (): (typeof SEASONS)[number] => {
   if (m >= 7 && m <= 9) return 'SUMMER';
   return 'FALL';
 };
+
+// Leaderboard descriptions arrive with AniList markup — strip tags.
+const stripDesc = (html: string): string =>
+  html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
 
 const capitalizeSeason = (season: string) =>
   season.charAt(0) + season.slice(1).toLowerCase();
@@ -67,198 +81,428 @@ const readUrlState = () => {
   };
 };
 
-const Container = styled.div`
+const Page = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: clamp(1.35rem, 2.5vw, 2rem);
   width: 100%;
-  max-width: 125rem;
-  margin: 0 auto;
-  --animation-duration: 0.4s;
-  --animation-timing: ease-in-out;
-  --animation-easing: ease-in-out;
 `;
 
-// Visually-hidden heading, consistent `.vh`.
-const VisuallyHiddenH1 = styled.h1`
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
+/* Cinematic intro — house pageIntro rhythm with the season as a muted
+   second line, so the page reads as an editorial chart, not a filter list. */
+const Intro = styled.header`
+  &.pageIntro {
+    gap: 0.75rem;
+    padding-top: clamp(1.5rem, 4.5vw, 3.5rem);
+    padding-bottom: clamp(0.75rem, 2vw, 1.25rem);
+  }
+
+  .pageTitle {
+    max-width: 30ch;
+  }
+
+  .pageTitle span {
+    display: block;
+    margin-top: 0.55rem;
+    color: var(--global-text-muted);
+    font-size: clamp(0.95rem, 1.6vw, 1.15rem);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+`;
+
+/* Season / year selector band — floating pill controls above a hairline. */
+const ChartBar = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.9rem 0 1rem;
+  border-block: 1px solid var(--line-soft);
+
+  .filterPill {
+    min-height: 2.75rem;
+    padding: 0 1rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+
+  .filterPill[aria-pressed='true'] {
+    color: var(--global-primary-bg);
+    background: var(--global-text);
+    border-color: var(--global-text);
+  }
+`;
+
+const ChartRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-width: 0;
+
+  @media (max-width: 640px) {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+  }
+`;
+
+const ChartLabel = styled.span`
+  flex: 0 0 auto;
+  min-width: 3.4rem;
+  color: var(--global-text-muted);
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+
+  @media (max-width: 640px) {
+    min-width: 0;
+  }
+`;
+
+const ChartRail = styled.div`
+  display: flex;
+  flex: 1 1 auto;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.15rem 0;
+  overflow-x: auto;
+  scroll-padding-inline: 0.4rem;
+  scrollbar-width: none;
+
+  ${edgeFadeCss}
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+`;
+
+/* #1 feature — the page's cinematic anchor. Whole card links to details. */
+const FeatureCard = styled(Link)`
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(21rem, 42vw, 33rem);
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  color: var(--global-text);
+  text-decoration: none;
+  isolation: isolate;
+  background:
+    radial-gradient(
+      120% 160% at 85% 0%,
+      var(--primary-accent-tr),
+      transparent 60%
+    ),
+    var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: clamp(0.9rem, 1.6vw, 1.4rem);
+
+  img {
+    position: absolute;
+    inset: 0;
+    z-index: -3;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 28%;
+    filter: saturate(0.92);
+    transition: transform 600ms var(--ease-out);
+  }
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    background:
+      linear-gradient(
+        0deg,
+        var(--global-primary-bg) 0%,
+        color-mix(in srgb, var(--global-primary-bg) 84%, transparent) 30%,
+        color-mix(in srgb, var(--global-primary-bg) 12%, transparent) 72%,
+        transparent 100%
+      ),
+      linear-gradient(
+        90deg,
+        color-mix(in srgb, var(--global-primary-bg) 74%, transparent) 0%,
+        transparent 70%
+      );
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover img {
+      transform: scale(1.035);
+    }
+    &:hover {
+      border-color: var(--line-strong);
+    }
+  }
+
+  &:active img {
+    transform: scale(1.02);
+  }
+
+  @media (max-width: 600px) {
+    min-height: 23rem;
+  }
+`;
+
+const FeatureRank = styled.span`
+  position: absolute;
+  top: clamp(0.9rem, 2.4vw, 1.75rem);
+  right: clamp(1rem, 2.4vw, 2rem);
+  color: color-mix(in srgb, var(--global-text) 16%, transparent);
+  font-size: clamp(4.5rem, 11vw, 9.5rem);
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.07em;
+  line-height: 0.8;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+`;
+
+const FeatureContent = styled.div`
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  width: min(48rem, 100%);
+  padding: clamp(1.25rem, 3.5vw, 2.75rem);
+`;
+
+const FeatureKicker = styled.p`
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--primary-accent);
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+`;
+
+const FeatureTitle = styled.h2`
+  margin: 0;
+  color: var(--global-text);
+  font-size: clamp(1.9rem, 4.5vw, 3.7rem);
+  font-weight: 780;
+  letter-spacing: -0.05em;
+  line-height: 0.95;
+  text-wrap: balance;
+  text-shadow: 0 2px 30px var(--global-card-shadow);
+`;
+
+const FeatureMeta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.9rem;
+  align-items: center;
+  color: var(--global-text-muted-strong);
+  font-size: 0.82rem;
+  font-weight: 550;
+
+  span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.32rem;
+  }
+
+  svg {
+    color: var(--primary-accent);
+  }
+`;
+
+const FeatureCopy = styled.p`
+  display: -webkit-box;
+  max-width: 56ch;
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-soft);
+  font-size: clamp(0.86rem, 1.2vw, 0.98rem);
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+`;
+
+const FeatureCta = styled.span`
+  margin-top: 0.5rem;
+`;
+
+/* Ranks 2–5 — a two-up editorial shelf of poster + rank + metadata. */
+const RankedSection = styled.section`
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+`;
+
+const RailNote = styled.span`
+  color: var(--global-text-muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   white-space: nowrap;
-  border: 0;
 `;
 
-const TrendingFilters = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  align-items: center;
-  /* mobile pass: same safe-center pattern as MiniSchedule DayScroll —
-     overflow (season row / pager at ~375px) starts at the scroll origin */
-  align-items: safe center;
-  justify-content: center;
-  width: 100%;
-  overflow: auto hidden;
-  text-align: center;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-`;
-
-const SeasonWrapper = styled.div`
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-  /* safe center: plain center clips the overflowing edge where no scroll
-     can reach it — with 4 big-text seasons overflowing phones, Winter was
-     cut off and unreachable. Falls back to start when overflowing. */
-  justify-content: safe center;
-  width: auto;
-  max-width: 100%;
-  margin: 0 auto;
-  overflow-x: auto;
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--global-text);
-  text-align: center;
-  user-select: none;
-  scrollbar-width: none;
-
-  &::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Scroll affordance for the hidden scrollbar: fade the edge(s) that hold
-     unfetched content — data-fade tracks scroll position, so a rail resting
-     at its origin never fakes a fade. */
-  &[data-fade='right'] {
-    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-  }
-  &[data-fade='left'] {
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px);
-    mask-image: linear-gradient(to right, transparent 0, #000 28px);
-  }
-  &[data-fade='both'] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      #000 28px,
-      #000 calc(100% - 28px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      #000 28px,
-      #000 calc(100% - 28px),
-      transparent 100%
-    );
-  }
-`;
-
-const SeasonButton = styled.button`
-  flex-shrink: 0;
-  padding: 0;
-  margin: 0.5rem 0;
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: var(--global-text-muted);
-  cursor: pointer;
-  background: none;
-  border: none;
-  transition: color 0.2s ease-in-out;
-
-  &[data-selected='true'] {
-    color: var(--global-text);
-  }
+const RankedGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
 
   @media (max-width: 700px) {
-    font-size: 2rem;
+    grid-template-columns: 1fr;
   }
 `;
 
-const SeasonDivider = styled.span`
-  flex-shrink: 0;
-  margin: 0.5rem 0;
-  font-size: 2.5rem;
-  color: var(--global-text-muted);
-
-  @media (max-width: 700px) {
-    font-size: 2rem;
-  }
-`;
-
-const YearRail = styled.div`
-  display: flex;
-  gap: 1rem;
+const RankCard = styled(Link)`
+  display: grid;
+  grid-template-columns: 2rem 4.6rem minmax(0, 1fr) 1.35rem;
+  gap: 0.85rem;
   align-items: center;
-  justify-content: flex-start;
-  width: 100%;
-  max-width: 100%;
-  margin: 0 auto;
-  overflow-x: auto;
-  font-size: 2rem;
-  font-weight: 700;
+  min-height: 6.9rem;
+  padding: 0.7rem;
   color: var(--global-text);
-  text-align: center;
-  user-select: none;
-  scrollbar-width: none;
+  text-decoration: none;
+  background: var(--surface-1);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
 
-  &[data-fade='right'] {
-    -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-    mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 28px), transparent 100%);
-  }
-  &[data-fade='left'] {
-    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 28px);
-    mask-image: linear-gradient(to right, transparent 0, #000 28px);
-  }
-  &[data-fade='both'] {
-    -webkit-mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      #000 28px,
-      #000 calc(100% - 28px),
-      transparent 100%
-    );
-    mask-image: linear-gradient(
-      to right,
-      transparent 0,
-      #000 28px,
-      #000 calc(100% - 28px),
-      transparent 100%
-    );
+  &:hover {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
   }
 
-  &::-webkit-scrollbar {
+  &:active {
+    transform: scale(0.995);
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1.5rem 3.9rem minmax(0, 1fr);
+    gap: 0.6rem;
+    padding: 0.6rem;
+  }
+`;
+
+const RankIndex = styled.span`
+  color: var(--global-text);
+  font-size: 1.6rem;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.06em;
+  line-height: 1;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+`;
+
+const RankPoster = styled.span`
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: 0.45rem;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+`;
+
+const RankBody = styled.span`
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+`;
+
+const RankTitle = styled.strong`
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--global-text);
+  font-size: 0.9rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+`;
+
+const RankMeta = styled.span`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  align-items: center;
+  color: var(--global-text-muted);
+  font-size: 0.72rem;
+  font-weight: 550;
+
+  svg {
+    color: var(--primary-accent);
+  }
+`;
+
+const RankGenres = styled.span`
+  overflow: hidden;
+  color: var(--global-text-muted);
+  font-size: 0.7rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  @media (max-width: 480px) {
     display: none;
   }
 `;
 
-const ContentColumn = styled.div`
-  display: flex;
-  flex-direction: column;
-  height: 100%;
+const RankArrow = styled.span`
+  display: grid;
+  place-items: center;
+  color: var(--global-text-muted);
+
+  @media (max-width: 480px) {
+    display: none;
+  }
+`;
+
+const ChartHeader = styled.div`
+  &.collectionBar {
+    gap: 0.75rem;
+    padding-top: 0.4rem;
+    padding-bottom: 0.85rem;
+  }
+`;
+
+const ChartCount = styled.p`
+  margin: 0;
+  color: var(--global-text-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
 `;
 
 const PaginationContainer = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 1rem;
+  gap: 0.85rem 1rem;
   align-items: center;
   justify-content: space-between;
+  padding-top: 0.5rem;
 `;
 
 const PaginationInfo = styled.div`
-  color: var(--global-text);
+  color: var(--global-text-muted);
+  font-size: 0.78rem;
 
   strong {
+    color: var(--global-text);
     font-weight: 700;
   }
 `;
@@ -267,54 +511,79 @@ const PaginationControls = styled.div`
   margin-left: auto;
 `;
 
-// Pagination — based on the module.
+// Pagination — floating pill controls, the active page is a bone block.
 const PagerWrapper = styled.div`
   display: flex;
-  width: 100%;
-  max-width: max-content;
-  overflow: hidden;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--global-border-radius);
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: flex-end;
 `;
 
 const PagerButton = styled.button`
-  padding: 0.5rem 1rem;
-  color: var(--global-text);
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0 0.8rem;
+  color: var(--global-text-muted);
   cursor: pointer;
-  background-color: var(--global-div);
-  border: none;
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-pill);
+  font-family: var(--app-font-family);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease,
+    border-color 160ms ease;
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.5;
-  }
-  &:not(:disabled):hover {
-    filter: brightness(1.5);
+    opacity: 0.4;
   }
 
-  @media (max-width: 700px) {
-    /* mobile pass: pager buttons ~35px → 44px tap target */
-    min-height: 2.75rem;
+  @media (hover: hover) and (pointer: fine) {
+    &:not(:disabled):hover {
+      color: var(--global-text);
+      background: var(--surface-2);
+      border-color: var(--line-strong);
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.96);
   }
 `;
 
 const PagerInput = styled.input`
-  width: 1.5rem;
-  padding: 0.5rem;
-  color: var(--global-text);
+  width: 2.9rem;
+  min-height: 2.75rem;
+  padding: 0;
+  color: var(--global-primary-bg);
   text-align: center;
-  background-color: var(--global-div);
-  border: none;
+  background: var(--global-text);
+  border: 1px solid var(--global-text);
+  border-radius: var(--radius-pill);
   outline: none;
-  opacity: 0.5;
+  font-family: var(--app-font-family);
+  font-size: 0.82rem;
+  font-weight: 750;
 
   &::placeholder {
     color: var(--global-text-muted);
   }
+
+  &:focus {
+    box-shadow: 0 0 0 4px var(--primary-accent-dk-tr);
+  }
 `;
 
 const PagerEllipsis = styled.span`
-  padding: 0.5rem 1rem;
+  padding: 0 0.15rem;
+  color: var(--global-text-muted);
+  font-size: 0.82rem;
 `;
 
 const ErrorToast = styled.div`
@@ -470,42 +739,10 @@ const Trending = () => {
   const didScrollToSeason = useRef(true);
   const fetchSeq = useRef(0);
 
-  // Edge-fade scroll affordance: the rails hide their scrollbars, so clipped
-  // big-text edges read as broken layout. data-fade names which side(s) hold
-  // unfetched content ("left", "right", "both", "none") — measured on resize
-  // AND scroll, so a rail at its scroll origin never fakes a left fade.
-  const [railsFade, setRailsFade] = useState({ season: 'none', year: 'none' });
-  useEffect(() => {
-    const fadeOf = (el: HTMLDivElement | null): 'left' | 'right' | 'both' | 'none' => {
-      if (!el) return 'none';
-      const overflow = el.scrollWidth - el.clientWidth > 1;
-      if (!overflow) return 'none';
-      const atStart = el.scrollLeft < 1;
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1;
-      if (atStart && atEnd) return 'none';
-      if (atStart) return 'right';
-      if (atEnd) return 'left';
-      return 'both';
-    };
-    const measure = () => {
-      const season = fadeOf(seasonRailRef.current);
-      const year = fadeOf(yearRailRef.current);
-      setRailsFade((prev) => (prev.season === season && prev.year === year ? prev : { season, year }));
-    };
-    const ro = new ResizeObserver(measure);
-    if (seasonRailRef.current) ro.observe(seasonRailRef.current);
-    if (yearRailRef.current) ro.observe(yearRailRef.current);
-    measure();
-    const season = seasonRailRef.current;
-    const year = yearRailRef.current;
-    season?.addEventListener('scroll', measure, { passive: true });
-    year?.addEventListener('scroll', measure, { passive: true });
-    return () => {
-      ro.disconnect();
-      season?.removeEventListener('scroll', measure);
-      year?.removeEventListener('scroll', measure);
-    };
-  }, []);
+  // Edge-fade scroll affordance (useEdgeFade + edgeFadeCss): the rails hide
+  // their scrollbars, so clipped pill edges read as broken layout.
+  const seasonFade = useEdgeFade(seasonRailRef);
+  const yearFade = useEdgeFade(yearRailRef);
 
   // NSFW: filter at render derivation.
   const { nsfwEnabled } = useNsfw();
@@ -513,6 +750,18 @@ const Trending = () => {
     () => filterAdult(anime, nsfwEnabled),
     [anime, nsfwEnabled],
   );
+  // Page 1 splits into the #1 feature, the ranks 2–5 shelf, and the compact
+  // poster grid; deeper pages are grid-only.
+  const leaderboard = useMemo(
+    () => (page === 1 ? visibleAnime.slice(0, 5) : []),
+    [visibleAnime, page],
+  );
+  const gridAnime = useMemo(
+    () => (page === 1 ? visibleAnime.slice(5) : visibleAnime),
+    [visibleAnime, page],
+  );
+  const feature = leaderboard[0];
+  const ranked = useMemo(() => leaderboard.slice(1), [leaderboard]);
 
   useSeo({
     title: 'Trending Anime — Most Popular This Season | Aniraku',
@@ -615,81 +864,225 @@ const Trending = () => {
   const total = pageInfo.totalResults || 0;
   const rangeStart = total ? (page - 1) * PER_PAGE + 1 : 0;
   const rangeEnd = total ? Math.min(page * PER_PAGE, total) : anime.length;
+  const featureTitle = feature ? resolveDisplayTitle(feature.title) : '';
+  const featureScore =
+    feature?.rating != null ? Math.round(feature.rating * 10) / 10 : null;
+  const featureYear = feature?.releaseDate || feature?.startDate?.year;
+  const emptyChart =
+    !showLoading && !feature && gridAnime.length === 0;
 
   return (
-    <Container className='animFadeIn'>
-      <VisuallyHiddenH1>
-        {`Trending Anime ${capitalizeSeason(season)} ${year}`}
-      </VisuallyHiddenH1>
+    <Page className='pageShell animFadeIn'>
+      <Intro className='pageIntro'>
+        <p className='pageKicker'>Aniraku chart</p>
+        <h1 className='pageTitle'>
+          Trending
+          <span>
+            {capitalizeSeason(season)} {year}
+          </span>
+        </h1>
+        <p className='pageLede'>
+          What the community is watching most this season — the chart, ranked
+          by momentum.
+        </p>
+      </Intro>
 
-      <TrendingFilters>
-        <SeasonWrapper ref={seasonRailRef} data-fade={railsFade.season}>
-          {SEASONS.map((s, index) => (
-            <span key={s} style={{ display: 'contents' }}>
-              <SeasonButton
+      <ChartBar aria-label='Chart filters'>
+        <ChartRow>
+          <ChartLabel>Season</ChartLabel>
+          <ChartRail
+            ref={seasonRailRef}
+            data-fade={seasonFade}
+            role='group'
+            aria-label='Choose season'
+          >
+            {SEASONS.map((s) => (
+              <button
+                key={s}
                 type='button'
+                className='filterPill'
                 ref={(el) => {
                   seasonButtonsRef.current[s] = el;
                 }}
-                data-selected={String(season === s)}
-                onClick={() => handleSeasonChange(s)}
                 aria-pressed={season === s}
+                onClick={() => handleSeasonChange(s)}
               >
                 {capitalizeSeason(s)}
-              </SeasonButton>
-              {index < SEASONS.length - 1 && (
-                <SeasonDivider aria-hidden='true'>/</SeasonDivider>
-              )}
-            </span>
-          ))}
-        </SeasonWrapper>
-        {/* Year rail — same treatment as the season rail: big text options
-            with "/" dividers, horizontal scroll, selected highlighted. */}
-        <YearRail ref={yearRailRef} data-fade={railsFade.year} role='group' aria-label='Choose year'>
-          {YEAR_OPTIONS.map((y, index) => (
-            <span key={y} style={{ display: 'contents' }}>
-              <SeasonButton
+              </button>
+            ))}
+          </ChartRail>
+        </ChartRow>
+        <ChartRow>
+          <ChartLabel>Year</ChartLabel>
+          <ChartRail
+            ref={yearRailRef}
+            data-fade={yearFade}
+            role='group'
+            aria-label='Choose year'
+          >
+            {YEAR_OPTIONS.map((y) => (
+              <button
+                key={y}
                 type='button'
+                className='filterPill'
                 ref={(el) => {
                   yearButtonsRef.current[y] = el;
                 }}
-                data-selected={String(year === y)}
-                onClick={() => handleYearChange(y)}
                 aria-pressed={year === y}
+                onClick={() => handleYearChange(y)}
               >
                 {y}
-              </SeasonButton>
-              {index < YEAR_OPTIONS.length - 1 && (
-                <SeasonDivider aria-hidden='true'>/</SeasonDivider>
-              )}
-            </span>
-          ))}
-        </YearRail>
-      </TrendingFilters>
-
-      <ContentColumn>
-        {showLoading ? (
-          <StyledCardGrid>
-            {Array.from({ length: PER_PAGE }).map((_, i) => (
-              <SkeletonCard key={i} />
+              </button>
             ))}
-          </StyledCardGrid>
-        ) : (
-          <CardGrid
-            animeData={visibleAnime}
-            hasNextPage={false}
-            onLoadMore={() => {
-              /* Paginated page — no infinite scroll here. */
-            }}
-          />
-        )}
-      </ContentColumn>
+          </ChartRail>
+        </ChartRow>
+      </ChartBar>
+
+      {showLoading ? (
+        <div className='cinemaGrid' aria-label='Loading trending titles'>
+          {Array.from({ length: PER_PAGE }).map((_, i) => (
+            <SkeletonCard key={i} />
+          ))}
+        </div>
+      ) : emptyChart ? (
+        <div className='emptyState'>
+          <h2>
+            {error ? 'Couldn’t load the chart' : 'Nothing trending here yet'}
+          </h2>
+          <p>
+            {error
+              ? 'Please refresh, or try another season in a moment.'
+              : 'Try another season or year to see what was popular then.'}
+          </p>
+        </div>
+      ) : (
+        <>
+          {/* #1 — full-width cinematic feature. */}
+          {feature && (
+            <FeatureCard
+              to={infoPathFor(feature)}
+              aria-label={`${featureTitle}, ranked number one this season`}
+            >
+              <img
+                src={feature.bannerImage || feature.cover || feature.image}
+                alt=''
+                fetchPriority='high'
+                decoding='async'
+              />
+              <FeatureRank aria-hidden='true'>01</FeatureRank>
+              <FeatureContent>
+                <FeatureKicker>
+                  <IoIosArrowForward aria-hidden='true' />
+                  #1 this season
+                </FeatureKicker>
+                <FeatureTitle>{featureTitle}</FeatureTitle>
+                <FeatureMeta>
+                  {featureScore != null && (
+                    <span>
+                      <FaStar aria-hidden='true' />
+                      {featureScore}
+                    </span>
+                  )}
+                  {feature.type && <span>{feature.type}</span>}
+                  {!!feature.totalEpisodes && (
+                    <span>{feature.totalEpisodes} eps</span>
+                  )}
+                  {featureYear ? <span>{featureYear}</span> : null}
+                  {feature.genres?.length ? (
+                    <span>{feature.genres.slice(0, 3).join(' · ')}</span>
+                  ) : null}
+                </FeatureMeta>
+                {feature.description && (
+                  <FeatureCopy>{stripDesc(feature.description)}</FeatureCopy>
+                )}
+                <FeatureCta className='primaryButton'>
+                  View details
+                  <FiChevronRight aria-hidden='true' />
+                </FeatureCta>
+              </FeatureContent>
+            </FeatureCard>
+          )}
+
+          {/* Ranks 2–5 — editorial shelf, not another card wall. */}
+          {ranked.length > 0 && (
+            <RankedSection aria-label='Ranks two through five'>
+              <div className='railHeader'>
+                <h2 className='railTitle'>The rest of the top five</h2>
+                <RailNote>Ranks 2–5</RailNote>
+              </div>
+              <RankedGrid>
+                {ranked.map((item, index) => {
+                  const name = resolveDisplayTitle(item.title);
+                  return (
+                    <RankCard key={item.id} to={infoPathFor(item)}>
+                      <RankIndex aria-hidden='true'>
+                        {String(index + 2).padStart(2, '0')}
+                      </RankIndex>
+                      <RankPoster>
+                        <img
+                          src={item.cover || item.image}
+                          alt=''
+                          loading='lazy'
+                          decoding='async'
+                        />
+                      </RankPoster>
+                      <RankBody>
+                        <RankTitle>{name}</RankTitle>
+                        <RankMeta>
+                          {item.rating ? (
+                            <span>
+                              <FaStar aria-hidden='true' />{' '}
+                              {Math.round(item.rating * 10) / 10}
+                            </span>
+                          ) : null}
+                          {item.type && <span>{item.type}</span>}
+                          {!!item.totalEpisodes && (
+                            <span>{item.totalEpisodes} eps</span>
+                          )}
+                        </RankMeta>
+                        {item.genres?.length ? (
+                          <RankGenres>
+                            {item.genres.slice(0, 2).join(' · ')}
+                          </RankGenres>
+                        ) : null}
+                      </RankBody>
+                      <RankArrow aria-hidden='true'>
+                        <FiChevronRight />
+                      </RankArrow>
+                    </RankCard>
+                  );
+                })}
+              </RankedGrid>
+            </RankedSection>
+          )}
+
+          {/* The rest of the chart — poster-forward cinema grid. */}
+          {gridAnime.length > 0 && (
+            <section aria-label='All trending titles'>
+              <ChartHeader className='collectionBar'>
+                <h2>{page === 1 ? 'The full chart' : `Chart page ${page}`}</h2>
+                {total > 0 && (
+                  <ChartCount>
+                    {rangeStart}–{rangeEnd} of {total.toLocaleString()}{' '}
+                    {total === 1 ? 'title' : 'titles'}
+                  </ChartCount>
+                )}
+              </ChartHeader>
+              <div className='cinemaGrid'>
+                {gridAnime.map((item) => (
+                  <CardItem key={item.id} anime={item} posterOnly showSummary />
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
 
       <PaginationContainer>
         {total > 0 ? (
           <PaginationInfo>
             Showing <strong>{rangeStart}</strong> to <strong>{rangeEnd}</strong>{' '}
-            out of <strong>{total}</strong> results
+            out of <strong>{total.toLocaleString()}</strong> results
           </PaginationInfo>
         ) : (
           <PaginationInfo>&nbsp;</PaginationInfo>
@@ -711,7 +1104,7 @@ const Trending = () => {
           <span>Please try again later.</span>
         </ErrorToast>
       )}
-    </Container>
+    </Page>
   );
 };
 
