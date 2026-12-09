@@ -44,31 +44,23 @@ export function proxiedMediaUrl(
   return `${playbackUrl(`${ANIRAKU_BASE}/api/v1/proxy`)}?url=${encodeURIComponent(url)}${h}`;
 }
 
-// AniList metadata goes straight to the Aniraku mirror in production: the
-// deployed page's browser supplies the Aniraku Origin/Referer and UA itself,
-// so no Function invocation is spent on metadata. Local development uses the
-// Vite proxy only because localhost's Origin would be rejected.
-// The host is base64-encoded so it is not a plain literal in the bundle.
-const GRAPHQL_HOST_B64 =
-  (import.meta.env.VITE_GRAPHQL_HOST_B64 as string | undefined) ||
-  'Z3JhcGhxbC5hbmlyYWt1LnRlY2g=';
-export const ANILIST_GRAPHQL = import.meta.env.DEV
-  ? '/api/v1/graphql'
-  : `https://${atob(GRAPHQL_HOST_B64)}`;
+// MAIN BRANCH: metadata goes to the official AniList public API. The preview
+// branch keeps the unlimited Aniraku mirror; this branch is the production
+// endpoint and relies on the official rate limit below.
+export const ANILIST_GRAPHQL = 'https://graphql.anilist.co';
 export const ANIRAKU_GRAPHQL_MIRROR = ANILIST_GRAPHQL;
-export const ANIRAKU_GRAPHQL_UNLIMITED = true;
+export const ANIRAKU_GRAPHQL_UNLIMITED = false;
 
-// Minimal client-side rate limiter for the official API: at most 80
-// requests per rolling 60s window; extra requests wait their turn instead
-// of hammering AniList into 429s.
-const OFFICIAL_RATE_LIMIT = 80;
+// Minimal client-side rate limiter for the official API. AniList's published
+// ceiling is 90/min but the public endpoint is currently degraded to 30/min,
+// so stay just under it: extra requests wait their turn instead of taking 429s.
+const OFFICIAL_RATE_LIMIT = 25;
 const OFFICIAL_WINDOW_MS = 60_000;
 const officialRequestTimes: number[] = [];
 
 async function acquireOfficialSlot(): Promise<void> {
-  // The mirror is the primary now; official is the transport fallback and
-  // the text-search fallback while the mirror's paginated search resolver
-  // returns empty pages. Rate-limit every official call.
+  // Main uses official AniList for every metadata read, so every call takes
+  // this rolling-window slot.
   for (;;) {
     const now = Date.now();
     while (
@@ -362,16 +354,19 @@ export async function anilistQuery(
     const release = await acquireAnilistSlot(priority);
     try {
     let lastError: unknown;
-    // Endpoints in order: the Aniraku mirror first, then official AniList —
-    // a slow/unreachable primary can no longer take the site down.
-    // GraphQL-level errors do NOT trigger the fallback (the endpoint is up;
-    // the query is the problem).
-    const endpoints = preferOfficial
-      ? [OFFICIAL_FALLBACK_GRAPHQL, ANILIST_GRAPHQL]
-      : [ANILIST_GRAPHQL, OFFICIAL_FALLBACK_GRAPHQL];
+    // Official is the only endpoint on main; dedupe prevents a second retry
+    // against the same host. GraphQL-level errors do NOT trigger a retry
+    // (the endpoint is up; the query is the problem).
+    const endpoints = Array.from(
+      new Set(
+        preferOfficial
+          ? [OFFICIAL_FALLBACK_GRAPHQL, ANILIST_GRAPHQL]
+          : [ANILIST_GRAPHQL, OFFICIAL_FALLBACK_GRAPHQL],
+      ),
+    );
     for (const endpoint of endpoints) {
       try {
-        if (endpoint !== ANILIST_GRAPHQL) await acquireOfficialSlot();
+        if (endpoint === OFFICIAL_FALLBACK_GRAPHQL) await acquireOfficialSlot();
         const { data } = await post(endpoint);
         if ((data as any)?.errors?.length) {
           // GraphQL-level error (bad id, validation, not-found) is NOT an
