@@ -21,6 +21,7 @@ import { useAuth as useSupabaseAuth } from '../../hooks/useAuth';
 import { avatarUrl, defaultAvatar } from '../../lib/avatars';
 import { BRAND_LOGO } from '../../lib/brand';
 import { pickRandomAnime, warmRandomPool } from '../../lib/randomAnime';
+import { setUnreadFavicon } from '../../lib/faviconBadge';
 import { infoPathFor } from '../../utils/animePaths';
 import { showToast } from '../Toaster';
 
@@ -51,6 +52,11 @@ const Navbar = () => {
   const supabaseUser = supabaseAuth?.user ?? null;
   const supabaseProfile = supabaseAuth?.profile ?? null;
   const { unreadCount, refresh: refreshUnread } = useNotifications();
+
+  // Mirror unread state onto the browser-tab favicon.
+  useEffect(() => {
+    setUnreadFavicon(unreadCount > 0);
+  }, [unreadCount]);
 
   const displayName =
     supabaseProfile?.display_name ||
@@ -231,12 +237,21 @@ const Navbar = () => {
               <button
                 type='button'
                 className='navIconButton'
-                aria-label='Settings'
+                aria-label={
+                  unreadCount > 0
+                    ? `Settings — ${unreadCount} unread notification${
+                        unreadCount === 1 ? '' : 's'
+                      }`
+                    : 'Settings'
+                }
                 aria-expanded={showSettings}
                 aria-controls='global-settings-menu'
                 onClick={() => setShowSettings((open) => !open)}
               >
                 <FiSettings aria-hidden='true' />
+                {unreadCount > 0 && (
+                  <span className='navNotifDot' aria-hidden='true' />
+                )}
               </button>
 
               <div

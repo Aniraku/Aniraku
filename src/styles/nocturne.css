@@ -331,6 +331,19 @@ body {
   font-size: 1.13rem;
 }
 
+.navNotifDot {
+  position: absolute;
+  top: 0.38rem;
+  right: 0.38rem;
+  width: 0.48rem;
+  height: 0.48rem;
+  pointer-events: none;
+  background: var(--primary-accent);
+  border: 1.5px solid #070908;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--primary-accent-dk-tr);
+}
+
 .navDiscordIcon {
   color: #aab4ff;
 }
