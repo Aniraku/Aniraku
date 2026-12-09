@@ -21,6 +21,7 @@ import {
   infoPath,
 } from '../index';
 import { EpisodeList } from '../components/Watch/EpisodeList';
+import { canonicalAnimeSlug, watchPathFor } from '../utils/animePaths';
 import { Player } from '../components/Watch/Video/Player';
 import { PlayerLoading } from '../components/Watch/Video/PlayerLoading';
 import { AnimeDataList } from '../components/Watch/AnimeDataList';
@@ -150,46 +151,6 @@ const sanitizeServers = (list: any[]): any[] => {
 //         `/watch/{id}[/{slug}][?ep={N}]`, with replace semantics (the
 //         episode select uses `history.replaceState` +
 //         `setSearchParams({ replace: true })`, never a push).
-
-// Slugify a title.
-const slugify = (value: string): string =>
-  value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .trim()
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
-
-// Pick the title: shortest of english/romaji, else native, else String(id).
-type WatchUrlMedia = {
-  id: string | number;
-  title?: { english?: string; romaji?: string; native?: string };
-};
-const pickSlugTitle = (title: WatchUrlMedia['title'], id: WatchUrlMedia['id']): string => {
-  const candidates = [title?.english, title?.romaji]
-    .map((entry) => entry?.trim())
-    .filter(Boolean) as string[];
-  if (candidates.length) {
-    return [...candidates].sort((a, b) => a.length - b.length)[0];
-  }
-  return title?.native ?? String(id);
-};
-
-// Build the watch URL. A slug that is empty or equal to the id yields the
-// bare `/watch/{id}`.
-const buildWatchUrl = (
-  media: WatchUrlMedia,
-  episodeNumber?: number | null,
-): string => {
-  const slug = slugify(pickSlugTitle(media.title, media.id));
-  const path =
-    slug && slug !== String(media.id)
-      ? `/watch/${media.id}/${slug}`
-      : `/watch/${media.id}`;
-  return episodeNumber == null ? path : `${path}?ep=${episodeNumber}`;
-};
 
 // Read `?ep` from a search string: parsed episode absent/invalid (the caller
 // falls back to the legacy path param).
@@ -1439,7 +1400,7 @@ const WatchInner: React.FC = () => {
       // `history.replaceState` + `setSearchParams({replace:true})` — never a
       // push, never the legacy 3-segment path).
       navigate(
-        buildWatchUrl(
+        watchPathFor(
           { id: animeId ?? '', title: animeInfo?.title },
           selectedEpisode.number,
         ),
@@ -1756,7 +1717,7 @@ const WatchInner: React.FC = () => {
             // deep link (`/watch/21/title/5`) rewrites to
             // `/watch/21/slug?ep=5` without adding a history entry.
             navigate(
-              buildWatchUrl(
+              watchPathFor(
                 { id: animeId, title: animeInfo?.title },
                 navigateToEpisode.number,
               ),
@@ -1902,6 +1863,18 @@ const WatchInner: React.FC = () => {
   const watchInfoPath = animeInfo
     ? infoPath(animeId ?? 0, animeInfo.title)
     : `/info/${animeId}`;
+  // One canonical watch page per series (episode selection stays in ?ep=).
+  // This is the same slug algorithm the server uses, so no alternate slugs
+  // survive client navigation.
+  const watchCanonicalPath = animeInfo
+    ? watchPathFor({ id: animeId ?? 0, title: animeInfo.title })
+    : seoPathname;
+  const watchEpisodePath = animeInfo
+    ? watchPathFor(
+        { id: animeId ?? 0, title: animeInfo.title },
+        watchEpNum,
+      )
+    : seoPathname;
   useSeo({
     title: animeInfo
       ? `Watch ${watchSeoTitle} Episode ${watchEpNum} Online Free — Aniraku`
@@ -1909,7 +1882,7 @@ const WatchInner: React.FC = () => {
     description: animeInfo
       ? `Watch ${watchSeoTitle} Episode ${watchEpNum} online for free on Aniraku. Stream in HD with subtitles and dub support.`
       : undefined,
-    canonicalPath: seoPathname,
+    canonicalPath: watchCanonicalPath,
     image: watchImage,
     ogType: 'video.episode',
     jsonLd: animeInfo
@@ -1920,7 +1893,7 @@ const WatchInner: React.FC = () => {
             name: `${watchSeoTitle} — Episode ${watchEpNum}`,
             description: `Watch ${watchSeoTitle} Episode ${watchEpNum} online on Aniraku. Free anime streaming with subtitles and dub support.`,
             thumbnailUrl: watchImage,
-            embedUrl: `${SITE_URL}${seoPathname}`,
+            embedUrl: `${SITE_URL}${watchEpisodePath}`,
             ...(animeInfo.duration
               ? { duration: `PT${animeInfo.duration}M` }
               : {}),
@@ -1959,7 +1932,7 @@ const WatchInner: React.FC = () => {
                 '@type': 'ListItem',
                 position: 3,
                 name: `Episode ${watchEpNum}`,
-                item: `${SITE_URL}${seoPathname}`,
+                item: `${SITE_URL}${watchEpisodePath}`,
               },
             ],
           },
@@ -2144,7 +2117,7 @@ const WatchInner: React.FC = () => {
         dubEpisodeCount={dubEpisodeCount}
         episodeFiller={(currentEpisode as any)?.filler === true}
         anilistId={animeInfo?.id}
-        titleSlug={slugify(pickSlugTitle(animeInfo?.title, animeId ?? 'anime'))}
+        titleSlug={canonicalAnimeSlug(animeInfo?.title, 'anime')}
         seriesTitle={
           animeInfo ? resolveDisplayTitle(animeInfo.title) : undefined
         }

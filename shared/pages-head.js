@@ -209,6 +209,63 @@ export function htmlPage(html, status = 200, source = null) {
   return new Response(html, { status, headers: htmlHeaders(source) });
 }
 
+// Lightweight server-rendered body for detail pages. The SPA replaces #root
+// on mount, so this block exists for first fetch / no-JS crawlers and AI
+// answer engines that never execute React. It also adds real internal links
+// to every episode (capped) instead of a JS-only catalogue.
+export function prerenderBlock({
+  title,
+  description,
+  format,
+  episodes,
+  id,
+  slug,
+  kind,
+  episode = 1,
+}) {
+  const plot = metaDescription(description || '');
+  const count = Math.min(Math.max(Number(episodes) || 0, 0), 24);
+  const watchPath = `/watch/${id}/${slug}`;
+  const infoPath = `/info/${id}/${slug}`;
+  const current =
+    kind === 'watch' ? `<p><strong>Episode:</strong> ${esc(episode)}</p>` : '';
+  const episodeLinks = Array.from(
+    { length: count },
+    (_, index) =>
+      `<li><a href="${watchPath}?ep=${index + 1}" style="color:#9ecbff;text-decoration:none">Episode ${index + 1}</a></li>`,
+  ).join('');
+  const primary =
+    kind === 'watch'
+      ? `<a href="${infoPath}" style="color:#9ecbff">Series details, characters and related anime</a>`
+      : `<a href="${watchPath}" style="color:#9ecbff">Watch ${esc(title)}</a>`;
+  return (
+    `<div data-seo-prerender="1" style="max-width:960px;margin:0 auto;padding:clamp(20px,5vw,48px);` +
+    `font-family:Inter,system-ui,-apple-system,sans-serif;color:#f4f6f8;line-height:1.65;` +
+    `background:#070908;min-height:60vh">` +
+    `<h1 style="margin:0 0 12px;font-size:clamp(1.7rem,4vw,2.6rem);letter-spacing:-0.04em">${esc(title)}</h1>` +
+    (plot ? `<p style="max-width:70ch;color:#c8d1d8">${esc(plot)}</p>` : '') +
+    `<p style="color:#9aa6af"><strong>Format:</strong> ${esc(format || 'Anime')}` +
+    (count ? ` &middot; <strong>Episodes:</strong> ${count}` : '') +
+    `</p>` +
+    current +
+    `<p>${primary}</p>` +
+    (episodeLinks
+      ? `<h2 style="margin:26px 0 10px;font-size:1.1rem">Episodes</h2>` +
+        `<nav aria-label="Episode links"><ul style="display:grid;` +
+        `grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px 16px;padding:0;` +
+        `margin:0;list-style:none">${episodeLinks}</ul></nav>`
+      : '') +
+    `</div>`
+  );
+}
+
+export function injectPrerender(html, block) {
+  return html.replace(
+    '<div id="root"></div>',
+    () => `<div id="root">${block}</div>`,
+  );
+}
+
 // Diagnostic header (non-sensitive): which metadata source served the head.
 export function tagSeoResponse(response, source) {
   try {

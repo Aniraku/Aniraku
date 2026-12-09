@@ -298,8 +298,12 @@ export async function onRequest(context) {
     /<link\s+rel="canonical"[^>]*\/?>/,
     `<link rel="canonical" href="${esc(`${SITE_URL}${path}`)}" id="canonical-link" />`,
   );
+  html = upsert(
+    html,
+    /<meta\s+property="og:url"[\s\S]*?\/>/,
+    `<meta property="og:url" content="${esc(`${SITE_URL}${path}`)}" />`,
+  );
   const inject =
-    `  <meta property="og:url" content="${esc(`${SITE_URL}${path}`)}" />\n` +
     pageLd
       .map((j) => `  <script type="application/ld+json" data-seo="server">\n  ${ld(j)}\n  </script>`)
       .join('\n') +
