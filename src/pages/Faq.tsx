@@ -62,7 +62,7 @@ const FAQS: FaqItem[] = [
     id: 'is-aniraku-safe',
     question: 'Is Aniraku safe?',
     answer:
-      'Aniraku does not ask for payment details or identity documents, browsing works without signing in, and the site runs no advertising. It stays free because the community supports it voluntarily — Patreon or Binance Pay — which covers hosting, releases, and open-source development. Report anything that looks suspicious through the issue tracker or the contact address on the DMCA page.',
+      'Aniraku does not ask for payment details or identity documents, browsing works without signing in, and the site runs no advertising. It stays free because the community supports it voluntarily — Patreon or USDT on BSC (BEP20) — which covers hosting, releases, and open-source development. Report anything that looks suspicious through the issue tracker or the contact address on the DMCA page.',
   },
   {
     id: 'where-does-data-come-from',

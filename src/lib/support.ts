@@ -4,9 +4,10 @@ export const PATREON_URL = 'https://patreon.com/ShoIslam';
 export const SUPPORT_FUNDING_COPY =
   'Hosting, releases, and open-source development.';
 
-export const BINANCE_PAY_UID = '1098400042';
-export const BINANCE_PAY_LABEL = 'Binance Pay';
-export const BINANCE_PAY_USERNAME = 'SHO_WAIB21';
+// New support route (replaces the expired Binance Pay QR/UID).
+export const USDT_BSC_ADDRESS =
+  '0x4f30f37d12a55245b30e847bad3e2243d87f8377';
+export const USDT_BSC_NETWORK = 'USDT · BEP20 (BSC)';
 
 export const SUPPORT_PROMPT_ACTIVE_MS = 30 * 60 * 1000;
 export const SUPPORT_PROMPT_DISMISS_MS = 7 * 24 * 60 * 60 * 1000;

@@ -18,6 +18,35 @@ healUnifiedHistory();
 // signed-in users get the server-side half at merge-on-login.
 purgeUnplayedSelectionsLocal();
 
+// Deploy-version cache rollover. The build ID changes on every production
+// build; when a new build boots, drop only ephemeral state (session caches
+// and CacheStorage). Auth cookies, bookmarks, history, and settings live in
+// localStorage/Supabase and are intentionally untouched, so users never need
+// Application → Clear storage after a deploy.
+const BUILD_ID_KEY = 'aniraku:build-id';
+function refreshEphemeralStateForBuild() {
+  try {
+    const previous = localStorage.getItem(BUILD_ID_KEY);
+    if (previous && previous !== __BUILD_ID__) {
+      try {
+        sessionStorage.clear();
+      } catch {
+        // session storage unavailable
+      }
+      if ('caches' in window) {
+        void caches
+          .keys()
+          .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+          .catch(() => {});
+      }
+    }
+    localStorage.setItem(BUILD_ID_KEY, __BUILD_ID__);
+  } catch {
+    // private mode — the service-worker reload path still applies
+  }
+}
+refreshEphemeralStateForBuild();
+
 // After a deploy, an old service worker can keep serving an index/chunk map
 // that references assets which no longer exist. Incognito starts clean; a
 // normal profile can get stuck until site data is manually cleared. On a
