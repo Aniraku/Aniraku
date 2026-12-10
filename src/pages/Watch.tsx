@@ -207,7 +207,10 @@ const LightsGlobalStyle = createGlobalStyle`
     pointer-events: auto;
     background: #000000ec;
   }
-  .dimmed-background .player {
+  /* The live player root is .player-cc (the wrapper rendered by Player);
+     .player was a stale Vidstack-era class, so the veil used to cover the
+     video itself and made Lights feel broken. */
+  .dimmed-background .player-cc {
     position: relative;
     z-index: var(--z-index-modal);
   }
