@@ -180,6 +180,15 @@
   border-radius: var(--global-border-radius);
   flex-wrap: nowrap;
   overflow-x: auto;
+  /* Mobile: horizontal panning owns the strip (no vertical-scroll capture),
+     and the scrollbar stays invisible — the cut-off chip edge already
+     signals "more to the right". */
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.player-menu::-webkit-scrollbar {
+  display: none;
 }
 
 .player-menu .epNav {
@@ -294,6 +303,11 @@
   position: absolute;
   inset: 0 0 calc(60px + env(safe-area-inset-bottom, 0px)) 0;
   z-index: 2;
+  /* iOS: a long-press on the poster must open the player, not the system
+     image callout / text selection. */
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* ── Bottom chrome: gradient + fade with the controls ───────────────────── */
@@ -1941,6 +1955,32 @@
   height: 100%;
   background: var(--primary-accent, #ff5c3d);
   border-radius: 3px;
+  /* Indeterminate sweep: the source fetch has no honest percentage, so a
+     slow repeating sweep signals "working" without faking progress. */
+  animation: watchPlayerLoadingSweep 2.6s ease-in-out infinite;
+}
+
+@keyframes watchPlayerLoadingSweep {
+  0% {
+    width: 0;
+    opacity: 1;
+  }
+  55% {
+    width: 72%;
+    opacity: 1;
+  }
+  100% {
+    width: 100%;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watchPlayerLoadingProgressFill {
+    animation: none;
+    width: 34%;
+    opacity: 0.5;
+  }
 }
 
 .watchPlayerLoadingControls {

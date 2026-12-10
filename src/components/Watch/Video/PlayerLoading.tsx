@@ -13,17 +13,32 @@ import {
   MdVolumeUp,
 } from 'react-icons/md';
 
+/** What the shell is waiting on — drives the delayed reassurance hint. */
+export type PlayerLoadingPhase = 'episodes' | 'sources' | 'playback';
+
+const PHASE_HINT: Record<PlayerLoadingPhase, string> = {
+  episodes: 'Loading episodes…',
+  sources: 'Finding sources…',
+  playback: 'Preparing playback…',
+};
+
 /**
  * The real player's frame while the source list is still being fetched.
  *
  * It intentionally mirrors ArtPlayer's dimensions and chrome (16:9 stage +
  * the 2.1rem action row) so the switch to the live player has no layout
  * shift. The episode still fades in once decoded (a raw <img> pop on a slow
- * thumbnail reads as a broken stage), and a CSS-delayed hint reassures the
- * viewer after a few seconds that fetching sources is expected — no JS
- * timers, so reduced-motion still shows the hint statically.
+ * thumbnail reads as a broken stage), and a CSS-delayed phase hint reassures
+ * the viewer after a few seconds that waiting is expected — no JS timers,
+ * so reduced-motion still shows the hint statically.
  */
-export const PlayerLoading = ({ poster }: { poster?: string }) => {
+export const PlayerLoading = ({
+  poster,
+  phase = 'playback',
+}: {
+  poster?: string;
+  phase?: PlayerLoadingPhase;
+}) => {
   const [posterLoaded, setPosterLoaded] = useState(false);
 
   // Poster changes (episode switch) re-arm the fade — a stale loaded flag
@@ -54,7 +69,7 @@ export const PlayerLoading = ({ poster }: { poster?: string }) => {
         <div className='watchPlayerLoadingScrim' aria-hidden='true' />
         <div className='watchPlayerLoadingSpinner' aria-hidden='true' />
         <span className='watchPlayerLoadingHint' aria-hidden='true'>
-          Preparing playback…
+          {PHASE_HINT[phase]}
         </span>
 
         <div className='watchPlayerLoadingBottom' aria-hidden='true'>
