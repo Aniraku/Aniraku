@@ -17,13 +17,19 @@ import { useSeo } from '../utils/seo';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
 import {
-  AVATAR_BUCKET,
   AVATAR_LIST,
   avatarUrl,
   defaultAvatar,
   listAvatars,
   type Avatar,
 } from '../lib/avatars';
+// Private avatar uploads: the owner-only bucket pipeline shared with the
+// Android app (512px JPEG → private "User Avatars" bucket → signed URL).
+import {
+  clearUserAvatar,
+  resolveUserAvatarUrl,
+  uploadUserAvatar,
+} from '../lib/userAvatars';
 // Library tab: import/export plus the provider rows and status copy.
 // Transports live in lib/sync.ts; import and export run as background jobs
 // (auto-loop on `limited`, per-provider mutex, bell notifications).
@@ -400,6 +406,30 @@ const TabButton = styled.button`
     color: var(--global-primary-bg);
     background: var(--global-text);
     border-color: var(--global-text);
+  }
+`;
+
+// Private-upload row: picker button, live preview of the signed upload and
+// the remove action, with the privacy hint beside them.
+const UploadRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+
+  .uploadPreview {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+    border: 2px solid var(--primary-accent);
+    border-radius: 10px;
+  }
+
+  .uploadHint {
+    color: var(--global-text-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
   }
 `;
 
@@ -876,6 +906,10 @@ export const Profile: React.FC = () => {
   const [messageTone, setMessageTone] = useState<'ok' | 'error'>('ok');
   const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>([]);
   const [avatars, setAvatars] = useState<Avatar[]>(AVATAR_LIST);
+  // Private uploaded avatar: owner-only signed URL, null when none exists.
+  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Section tabs + Library
   // import/export state + avatar-library readiness
@@ -1076,14 +1110,12 @@ export const Profile: React.FC = () => {
     };
   }, [user?.id]);
 
-  // Avatars tab — while the tab is open
-  // the bucket is polled every 15s AND a storage.objects realtime channel
-  // reloads on changes for AVATAR_BUCKET (realtime covers projects with
-  // storage in their publication; the poll covers the rest). A public object
-  // can be readable while Storage list permissions are restricted — keep the
-  // supplied catalog visible in that case.
-  // NOTE: there is no avatar upload flow; the tab only lists and selects
-  // avatars.
+  // Avatars tab — ONE bucket load per tab open. The previous 15s poll +
+  // storage-wide realtime channel kept network timers and a websocket alive
+  // for a catalog that changes a handful of times a year; the static
+  // AVATAR_LIST fallback already covers offline/unconfigured storage.
+  // Private uploads render through the owner-only signed URL (uploadedUrl),
+  // refreshed after upload/remove and on tab entry.
   useEffect(() => {
     if (activeTab !== 'avatars' || !user) return undefined;
     let cancelled = false;
@@ -1104,37 +1136,19 @@ export const Profile: React.FC = () => {
       }
     };
 
-    void loadAvatarLibrary();
-    const interval = window.setInterval(loadAvatarLibrary, 15000);
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    try {
-      channel = supabase
-        .channel(`avatar-library-${user.id || 'public'}`)
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'storage', table: 'objects' },
-          (payload) => {
-            const row = (payload.new ?? payload.old) as {
-              bucket_id?: string;
-            } | null;
-            if (row?.bucket_id === AVATAR_BUCKET) void loadAvatarLibrary();
-          },
-        )
-        .subscribe();
-    } catch {
-      // realtime unavailable — the 15s poll still refreshes the list
-    }
+    const loadUploadedAvatar = async () => {
+      try {
+        const url = await resolveUserAvatarUrl(user.id);
+        if (!cancelled) setUploadedUrl(url);
+      } catch {
+        // uploaded avatar is optional — presets remain usable
+      }
+    };
 
+    void loadAvatarLibrary();
+    void loadUploadedAvatar();
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
-      if (channel) {
-        try {
-          supabase.removeChannel(channel);
-        } catch {
-          // channel already closed
-        }
-      }
     };
   }, [activeTab, user?.id]);
 
@@ -1157,16 +1171,61 @@ export const Profile: React.FC = () => {
     setSaving(false);
   };
 
-  // a preset click saves immediately
+  // a preset click saves immediately — and retires any private upload, so
+  // the two avatar sources never compete (updateProfile clears the
+  // owner-only object; the local signed URL follows here).
   const selectAvatar = async (av: Avatar) => {
     if (!updateProfile) return;
     try {
       await updateProfile({ avatar_url: av.url });
+      setUploadedUrl(null);
       setMessageTone('ok');
       setMessage('Avatar updated');
     } catch (err) {
       setMessageTone('error');
       setMessage((err as Error).message || 'Failed to set avatar');
+    }
+  };
+
+  // Private upload: compress → private bucket → owner-only pointer row.
+  // The input resets after each pick so selecting the SAME file again still
+  // fires onChange.
+  const handleAvatarFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !user) return;
+    setUploadingAvatar(true);
+    setMessage('');
+    try {
+      await uploadUserAvatar(user.id, file);
+      const signed = await resolveUserAvatarUrl(user.id);
+      setUploadedUrl(signed);
+      setMessageTone('ok');
+      setMessage('Avatar uploaded');
+    } catch (err) {
+      setMessageTone('error');
+      setMessage((err as Error).message || 'Failed to upload avatar');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveUploadedAvatar = async () => {
+    if (!user) return;
+    setUploadingAvatar(true);
+    setMessage('');
+    try {
+      await clearUserAvatar(user.id);
+      setUploadedUrl(null);
+      setMessageTone('ok');
+      setMessage('Uploaded avatar removed');
+    } catch (err) {
+      setMessageTone('error');
+      setMessage((err as Error).message || 'Failed to remove avatar');
+    } finally {
+      setUploadingAvatar(false);
     }
   };
 
@@ -1244,6 +1303,9 @@ export const Profile: React.FC = () => {
   const openSettings = () => navigate('/settings');
 
   const avatarSrc =
+    // An upload is the clearest "use my photo" intent, so it wins over a
+    // lingering preset; removing it falls back to the preset automatically.
+    uploadedUrl ||
     avatarUrl(profile?.avatar_url) ||
     defaultAvatar((resolvedUsername || 'u').charCodeAt(0)).url ||
     undefined;
@@ -1373,7 +1435,10 @@ export const Profile: React.FC = () => {
                 <img src={avatarSrc} alt='' />
                 <div className='profileAvatarCopy'>
                   <strong>Avatar</strong>
-                  <span>Choose a preset from the avatar library.</span>
+                  <span>
+                    Upload your own photo or pick a preset from the avatar
+                    library.
+                  </span>
                 </div>
                 <button
                   type='button'
@@ -1425,17 +1490,59 @@ export const Profile: React.FC = () => {
           </TopContainer>
         ))}
 
-        {/* Avatars tab (Aniraku Profile.jsx:396-429) — the bucket list is
-            live (15s poll + storage realtime while the tab is open); select
-            saves immediately via updateProfile (Profile.jsx:188-193).
-            No upload control: Aniraku has no avatar upload flow in its
-            source (grep-verified), so none is invented here. */}
+        {/* Avatars tab — presets load once per tab open (no polling);
+            select saves immediately via updateProfile. Upload flow added
+            2026-12: private owner-only bucket, shared with the Android
+            app's contract (512px JPEG, signed URLs). */}
         {activeTab === 'avatars' && !guest && (
           <ListSection>
             <h3>Choose an avatar</h3>
             <p style={avatarDescStyle}>
-              Community presets from the Aniraku avatar library.
+              Community presets from the Aniraku avatar library — or upload
+              your own photo, visible only to your account.
             </p>
+            {/* Private upload: square-cropped to 512px in the browser and
+                stored under the owner's uid in the private bucket, so nobody
+                else can load or reuse it. */}
+            <UploadRow>
+              <input
+                ref={avatarFileInputRef}
+                type='file'
+                accept='image/jpeg,image/png,image/webp'
+                style={{ display: 'none' }}
+                onChange={handleAvatarFileChange}
+              />
+              <button
+                type='button'
+                className='ghostButton'
+                disabled={uploadingAvatar}
+                onClick={() => avatarFileInputRef.current?.click()}
+              >
+                {uploadingAvatar ? 'Working…' : 'Upload your own photo'}
+              </button>
+              {uploadedUrl ? (
+                <>
+                  <img
+                    className='uploadPreview'
+                    src={uploadedUrl}
+                    alt='Your uploaded avatar'
+                    decoding='async'
+                  />
+                  <button
+                    type='button'
+                    className='ghostButton'
+                    disabled={uploadingAvatar}
+                    onClick={handleRemoveUploadedAvatar}
+                  >
+                    Remove uploaded photo
+                  </button>
+                </>
+              ) : (
+                <span className='uploadHint'>
+                  Square crop · JPG, PNG or WebP · private to your account
+                </span>
+              )}
+            </UploadRow>
             {avatarLibraryReady && avatars.length === 0 ? (
               <EmptyState>
                 <p>No avatars are currently available.</p>
@@ -1444,8 +1551,9 @@ export const Profile: React.FC = () => {
               <AvatarGrid>
                 {avatars.map((av) => {
                   const selected =
-                    profile?.avatar_url === av.url ||
-                    Boolean(profile?.avatar_url?.endsWith(av.name));
+                    !uploadedUrl &&
+                    (profile?.avatar_url === av.url ||
+                      Boolean(profile?.avatar_url?.endsWith(av.name)));
                   return (
                     <AvatarTile
                       key={av.name}
