@@ -5278,6 +5278,7 @@ export function Player({
           )
         }
         title='Dim background for immersion.'
+        aria-pressed={lightsOn}
       >
         {lightsOn ? <FaCheck /> : <RiCheckboxBlankFill />}{' '}
         {lightsOn ? 'Lights Off' : 'Lights On'}
