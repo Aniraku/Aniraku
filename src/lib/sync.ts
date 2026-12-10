@@ -1439,12 +1439,26 @@ export async function exportProviderList(
         headers: await authHeaders({ 'Content-Type': 'application/json' }),
         body: JSON.stringify({}),
       });
-      const data = (await res.json().catch(() => ({}))) as ExportResult;
+      // Read text once: edge errors (524/502) are HTML, not the backend's
+      // JSON, and res.json() would turn every one into a generic failure.
+      const raw = await res.text();
+      let data: ExportResult = {};
+      try {
+        data = raw ? (JSON.parse(raw) as ExportResult) : {};
+      } catch {
+        data = {};
+      }
       if (res.ok) return data;
       const retryable =
         res.status === 408 || res.status === 429 || res.status >= 500;
       if (!retryable || last) {
-        return { error: data.error || 'Export failed' };
+        return {
+          error:
+            data.error ||
+            (res.status === 524
+              ? 'Export timed out at the edge — the next run will continue'
+              : `Export failed (HTTP ${res.status})`),
+        };
       }
       // Honor the server's Retry-After on 429 (AniList window); otherwise
       // exponential backoff. Caps keep a background job from stalling forever.
