@@ -1109,6 +1109,45 @@ export const Settings: React.FC = () => {
     }
   };
 
+  // Sign out EVERYWHERE: global scope revokes this account's refresh tokens
+  // server-side, so every phone, tablet and browser is signed out at its
+  // next token check — this device included.
+  const [signOutEverywhereArmed, setSignOutEverywhereArmed] = useState(false);
+  const [signingOutEverywhere, setSigningOutEverywhere] = useState(false);
+  const handleSignOutEverywhere = async (): Promise<void> => {
+    if (signingOutEverywhere) return;
+    setSigningOutEverywhere(true);
+    try {
+      await supabase.auth.signOut({ scope: 'global' });
+      try {
+        for (const key of [
+          'aniraku:bookmarks',
+          'aniraku:watching',
+          'aniraku:episode-track',
+          'aniraku:notifications-read',
+          'aniraku-bookmarks',
+          'aniraku-watch-history',
+          'aniraku-episode-track',
+          'aniraku-nsfw-enabled',
+        ]) {
+          localStorage.removeItem(key);
+        }
+      } catch {
+        // local cleanup is best effort — the session is already revoked
+      }
+      showToast('Signed out on all devices', { type: 'success' });
+      navigate('/login');
+    } catch (err) {
+      console.error('Sign out everywhere:', err);
+      showToast('Could not sign out everywhere — try again', {
+        type: 'error',
+      });
+    } finally {
+      setSigningOutEverywhere(false);
+      setSignOutEverywhereArmed(false);
+    }
+  };
+
   // Data card: two-step confirms + inline Undo
   // Undo strategy: delete then reinsert through the same data layer.
   // The clear commits immediately (server rows + localStorage); the removed
@@ -1839,6 +1878,31 @@ export const Settings: React.FC = () => {
     return (
       <DangerTable>
         <DangerTitle>Danger Zone</DangerTitle>
+        <Row>
+          <RowLabel>
+            <RowTitle>Sign out everywhere</RowTitle>
+            <RowDescription>
+              Ends this account&apos;s sessions on every device and browser —
+              phones, tablets, computers — not just this one. You stay signed
+              in on this device only until you click; then you&apos;ll sign in
+              again everywhere.
+            </RowDescription>
+          </RowLabel>
+          {!signOutEverywhereArmed ? (
+            <StyledButton onClick={() => setSignOutEverywhereArmed(true)}>
+              Sign out everywhere
+            </StyledButton>
+          ) : (
+            <DangerBtn
+              disabled={signingOutEverywhere}
+              onClick={() => void handleSignOutEverywhere()}
+            >
+              {signingOutEverywhere
+                ? 'Signing out…'
+                : 'Yes, sign out on all devices — click again'}
+            </DangerBtn>
+          )}
+        </Row>
         <Row>
           <RowLabel>
             <RowTitle>Delete account</RowTitle>
