@@ -27,7 +27,6 @@ import {
 // Android app (512px JPEG → private "User Avatars" bucket → signed URL).
 import {
   clearUserAvatar,
-  resolveUserAvatarUrl,
   uploadUserAvatar,
 } from '../lib/userAvatars';
 // Library tab: import/export plus the provider rows and status copy.
@@ -919,10 +918,21 @@ export const Profile: React.FC = () => {
   const [messageTone, setMessageTone] = useState<'ok' | 'error'>('ok');
   const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>([]);
   const [avatars, setAvatars] = useState<Avatar[]>(AVATAR_LIST);
-  // Private uploaded avatar: owner-only signed URL, null when none exists.
-  const [uploadedUrl, setUploadedUrl] = useState<string | null>(null);
+  // Private uploaded avatar: the owner-only signed URL lives in AuthProvider
+  // (single source shared with navbar/side menu; re-minted on tab return).
+  const refreshAvatar = auth?.refreshAvatar;
+  const uploadedUrl = auth?.uploadedAvatarUrl ?? null;
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
+  // One-shot re-mint guard for expired signed URLs: after a refresh the URL
+  // string changes, so the next error is allowed to re-mint again.
+  const avatarRetryUrlRef = useRef<string | null>(null);
+  const handleAvatarImgError = () => {
+    const url = uploadedUrl;
+    if (!url || avatarRetryUrlRef.current === url) return;
+    avatarRetryUrlRef.current = url;
+    void refreshAvatar?.();
+  };
 
   // Section tabs + Library
   // import/export state + avatar-library readiness
@@ -1127,8 +1137,10 @@ export const Profile: React.FC = () => {
   // storage-wide realtime channel kept network timers and a websocket alive
   // for a catalog that changes a handful of times a year; the static
   // AVATAR_LIST fallback already covers offline/unconfigured storage.
-  // Private uploads render through the owner-only signed URL (uploadedUrl),
-  // refreshed after upload/remove and on tab entry.
+  // The private upload's signed URL is OWNED by AuthProvider
+  // (uploadedAvatarUrl): one state shared by profile, navbar and side menu,
+  // re-minted by the provider on tab return — refreshAvatar() here only
+  // aligns it after uploads/removes and tab entry.
   useEffect(() => {
     if (activeTab !== 'avatars' || !user) return undefined;
     let cancelled = false;
@@ -1149,21 +1161,12 @@ export const Profile: React.FC = () => {
       }
     };
 
-    const loadUploadedAvatar = async () => {
-      try {
-        const url = await resolveUserAvatarUrl(user.id);
-        if (!cancelled) setUploadedUrl(url);
-      } catch {
-        // uploaded avatar is optional — presets remain usable
-      }
-    };
-
     void loadAvatarLibrary();
-    void loadUploadedAvatar();
+    void refreshAvatar?.();
     return () => {
       cancelled = true;
     };
-  }, [activeTab, user?.id]);
+  }, [activeTab, user?.id, refreshAvatar]);
 
   const handleSave = async () => {
     if (!updateProfile) return;
@@ -1186,12 +1189,11 @@ export const Profile: React.FC = () => {
 
   // a preset click saves immediately — and retires any private upload, so
   // the two avatar sources never compete (updateProfile clears the
-  // owner-only object; the local signed URL follows here).
+  // owner-only object and the provider's signed URL state).
   const selectAvatar = async (av: Avatar) => {
     if (!updateProfile) return;
     try {
       await updateProfile({ avatar_url: av.url });
-      setUploadedUrl(null);
       setMessageTone('ok');
       setMessage('Avatar updated');
     } catch (err) {
@@ -1202,7 +1204,8 @@ export const Profile: React.FC = () => {
 
   // Private upload: compress → private bucket → owner-only pointer row.
   // The input resets after each pick so selecting the SAME file again still
-  // fires onChange.
+  // fires onChange; the provider's refreshAvatar() re-mints and republishes
+  // the signed URL to profile + navbar + side menu in one state update.
   const handleAvatarFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
@@ -1213,8 +1216,7 @@ export const Profile: React.FC = () => {
     setMessage('');
     try {
       await uploadUserAvatar(user.id, file);
-      const signed = await resolveUserAvatarUrl(user.id);
-      setUploadedUrl(signed);
+      await refreshAvatar?.();
       setMessageTone('ok');
       setMessage('Avatar uploaded');
     } catch (err) {
@@ -1231,7 +1233,7 @@ export const Profile: React.FC = () => {
     setMessage('');
     try {
       await clearUserAvatar(user.id);
-      setUploadedUrl(null);
+      await refreshAvatar?.();
       setMessageTone('ok');
       setMessage('Uploaded avatar removed');
     } catch (err) {
@@ -1404,7 +1406,11 @@ export const Profile: React.FC = () => {
           <TopContainer>
             <ProfileContainer>
               <div className='profileIdentity'>
-                <img src={avatarSrc} alt={`${resolvedDisplayName}'s avatar`} />
+                <img
+                  src={avatarSrc}
+                  alt={`${resolvedDisplayName}'s avatar`}
+                  onError={handleAvatarImgError}
+                />
                 <div className='profileIdentityCopy'>
                   <NameRow>
                     <Username>{resolvedDisplayName}</Username>
@@ -1445,7 +1451,7 @@ export const Profile: React.FC = () => {
                 This is how your name and bio appear across Aniraku.
               </p>
               <div className='profileAvatarRow'>
-                <img src={avatarSrc} alt='' />
+                <img src={avatarSrc} alt='' onError={handleAvatarImgError} />
                 <div className='profileAvatarCopy'>
                   <strong>Avatar</strong>
                   <span>
@@ -1540,6 +1546,7 @@ export const Profile: React.FC = () => {
                     src={uploadedUrl}
                     alt='Your uploaded avatar'
                     decoding='async'
+                    onError={handleAvatarImgError}
                   />
                   <button
                     type='button'

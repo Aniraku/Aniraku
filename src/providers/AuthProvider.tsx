@@ -11,6 +11,7 @@ import {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
   type ReactNode,
 } from 'react';
 import type { User } from '@supabase/supabase-js';
@@ -411,10 +412,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, [user]);
 
   /** Re-mints the owner-only signed URL after an upload or on tab return. */
+  const lastAvatarRefreshRef = useRef(0);
   const refreshAvatar = useCallback(async () => {
     const userId = user?.id;
+    lastAvatarRefreshRef.current = Date.now();
     setUploadedAvatarUrl(userId ? await resolveUserAvatarUrl(userId) : null);
   }, [user?.id]);
+
+  // Signed avatar URLs are 24h bearer links — a long-lived tab outlives them
+  // and the avatar would silently go dark. Re-mint (throttled to 10 min)
+  // whenever the tab becomes visible or focused again, mirroring the app's
+  // foreground refresh in its auth provider.
+  useEffect(() => {
+    if (!isSupabaseConfigured || !user?.id) return undefined;
+    const onVisible = () => {
+      if (document.hidden) return;
+      if (Date.now() - lastAvatarRefreshRef.current < 10 * 60 * 1000) return;
+      void refreshAvatar();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [user?.id, refreshAvatar]);
 
   const ctx = useMemo<AuthContextValue>(() => ({
     user,
