@@ -184,18 +184,43 @@ const EMPTY_HEADERS: Record<string, string> = {};
 
 const WatchContainer = styled.div`
   /* Pull the watch surface up under the floating chrome; the player keeps
-     a small breathing gap below the nav instead of a full page-top offset. */
+     a small breathing gap below the nav instead of a full page-top offset.
+     The bottom padding clears the iOS home bar on notched devices. */
   display: flex;
   flex-direction: column;
   gap: 1.35rem;
   margin-top: calc(-1 * var(--shell-top) + 4.75rem);
-  padding-bottom: 4rem;
+  padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px));
 `;
 
 // Lights-out veil (.dimmed-background /.dimmed-overlay): a fixed
 // #000000ec backdrop at --z-index-modal-backdrop, the player lifted to
 // --z-index-modal, and a dismiss layer above the veil but below the player.
+// The veil and the dismiss hint fade in (a hard cut reads as a flash), the
+// hint auto-fades after a few seconds, and Esc / veil click dismiss.
 const LightsGlobalStyle = createGlobalStyle`
+  @keyframes lightsVeilIn {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes lightsHintIn {
+    0% {
+      opacity: 0;
+    }
+    8% {
+      opacity: 1;
+    }
+    78% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
   .dimmed-background::before {
     content: '';
     position: fixed;
@@ -206,6 +231,7 @@ const LightsGlobalStyle = createGlobalStyle`
     height: 100%;
     pointer-events: auto;
     background: #000000ec;
+    animation: lightsVeilIn 0.3s ease both;
   }
   /* The live player root is .player-cc (the wrapper rendered by Player);
      .player was a stale Vidstack-era class, so the veil used to cover the
@@ -221,6 +247,48 @@ const LightsGlobalStyle = createGlobalStyle`
     z-index: var(--z-index-modal-backdrop);
     width: 100%;
     height: 100%;
+    animation: lightsVeilIn 0.3s ease both;
+  }
+  .dimmed-overlay .lights-dismiss-hint {
+    position: fixed;
+    top: calc(1rem + var(--shell-top, 0px));
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 86vw;
+    padding: 0.45rem 0.95rem;
+    overflow: hidden;
+    color: rgba(244, 241, 234, 0.85);
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: rgba(20, 20, 20, 0.66);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: none;
+    animation: lightsHintIn 3.6s ease both;
+  }
+  @media (max-width: 760px) {
+    .dimmed-overlay .lights-dismiss-hint {
+      font-size: 0.72rem;
+      white-space: normal;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dimmed-background::before,
+    .dimmed-overlay {
+      animation-duration: 0.01s;
+    }
+    /* Reduced motion keeps the hint visible (static, no fade) — the
+       dismiss affordance must never be the thing that disappears. */
+    .dimmed-overlay .lights-dismiss-hint {
+      animation: none;
+      opacity: 0.9;
+    }
   }
 `;
 
@@ -897,6 +965,19 @@ const WatchInner: React.FC = () => {
   // which dispatches the same contract event).
   const [theaterMode, setTheaterMode] = useState<boolean>(readTheaterPref);
   const [lightsOn, setLightsOn] = useState(false);
+  // Esc dismisses the veil — the same affordance the click-anywhere layer
+  // offers, without hunting for the player-menu button. Fullscreen keeps
+  // ownership of Esc first (the player's capture handler exits fullscreen;
+  // a native fullscreenElement short-circuits here as belt-and-braces).
+  useEffect(() => {
+    if (!lightsOn) return undefined;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || document.fullscreenElement) return;
+      setLightsOn(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightsOn]);
   // Episode rail starts open beside the player on desktop and collapsed
   // beneath the player on tablet/phone, where it would otherwise push the
   // details and recommendations far down the page.
@@ -2341,7 +2422,12 @@ const WatchInner: React.FC = () => {
             </div>
           </section>
         ) : (
-          <PlayerLoading poster={playerPoster} />
+          <PlayerLoading
+            poster={playerPoster}
+            phase={
+              !episodeResolved || loading ? 'episodes' : 'sources'
+            }
+          />
         )
       ) : futureEpisodeRequested ? (
         <UpcomingPanel role='status'>
@@ -2452,7 +2538,11 @@ const WatchInner: React.FC = () => {
           className='dimmed-overlay'
           role='presentation'
           onClick={() => setLightsOn(false)}
-        />
+        >
+          <span className='lights-dismiss-hint' aria-hidden='true'>
+            Click anywhere or press Esc to turn the lights off
+          </span>
+        </div>
       )}
       {animeInfo &&
       animeInfo.status === 'Not yet aired' &&
