@@ -305,12 +305,30 @@ body {
   background: rgba(88, 101, 242, 0.18);
 }
 
+.navTelegramIcon {
+  color: #8fd3f4;
+}
+
+.navTelegramIcon:hover,
+.navTelegramIcon:focus-visible {
+  color: #d9f4ff;
+  background: rgba(34, 158, 217, 0.2);
+}
+
 .menuDiscord {
   color: #b8c0ff;
 }
 
 .menuDiscord svg {
   color: #8e9cff;
+}
+
+.menuTelegram {
+  color: #9fdcff;
+}
+
+.menuTelegram svg {
+  color: #68c8f2;
 }
 
 .notifBadge {

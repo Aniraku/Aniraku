@@ -14,7 +14,7 @@ import {
   FiUserPlus,
   FiVideo,
 } from 'react-icons/fi';
-import { FaDiscord } from 'react-icons/fa';
+import { FaDiscord, FaTelegram } from 'react-icons/fa';
 import Notifications, { useNotifications } from '../Notifications';
 import { useAuth } from '../../client/useAuth';
 import { useAuth as useSupabaseAuth } from '../../hooks/useAuth';
@@ -231,6 +231,16 @@ const Navbar = () => {
             >
               <FaDiscord aria-hidden='true' />
             </a>
+            <a
+              className='navIconButton navTelegramIcon'
+              href='https://t.me/aniraku_updates'
+              target='_blank'
+              rel='noopener noreferrer'
+              aria-label='Join Aniraku on Telegram'
+              title='Join Aniraku on Telegram'
+            >
+              <FaTelegram aria-hidden='true' />
+            </a>
 
 
             <div className='settingsWrap' ref={settingsRef}>
@@ -349,6 +359,16 @@ const Navbar = () => {
                 >
                   <FaDiscord aria-hidden='true' />
                   Join our Discord
+                </a>
+                <a
+                  href='https://t.me/aniraku_updates'
+                  className='menuItem menuTelegram'
+                  role='menuitem'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                >
+                  <FaTelegram aria-hidden='true' />
+                  Join Aniraku on Telegram
                 </a>
                 <div className='menuDivider' />
                 <Link to='/settings' className='menuItem' role='menuitem'>
