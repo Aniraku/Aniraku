@@ -15,6 +15,8 @@ Open-source anime discovery and viewing for people who want to find something, w
 <a href="CONTRIBUTING.md">Contribute</a>
 &nbsp; · &nbsp;
 <a href="https://discord.gg/kFajq9R9Ft">Discord</a>
+&nbsp; · &nbsp;
+<a href="https://t.me/aniraku_updates">Telegram</a>
 
 </div>
 
@@ -26,6 +28,7 @@ Open-source anime discovery and viewing for people who want to find something, w
 
 <p align="center">
   <a href="https://discord.gg/kFajq9R9Ft"><img src="https://img.shields.io/badge/Discord-Join%20the%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Aniraku Discord" /></a>
+  <a href="https://t.me/aniraku_updates"><img src="https://img.shields.io/badge/Telegram-Join%20updates-26A5E4?style=for-the-badge&logo=telegram&logoColor=white" alt="Join Aniraku on Telegram" /></a>
   <a href="https://patreon.com/ShoIslam"><img src="https://img.shields.io/badge/Support_on_Patreon-FF4D4D?style=for-the-badge&logo=patreon&logoColor=white" alt="Support on Patreon" /></a>
 </p>
 <p align="center">
@@ -55,7 +58,7 @@ The main flow is:
 - **Automatic updates:** new deployments install a fresh service worker, reload an already-controlled tab once, and discard only temporary caches. Users no longer need to clear cache, cookies, or site storage manually.
 - **Faster metadata:** Home and detail reads now run in parallel, title logos come only from the backend, and the player reuses the resolved playback URL for downloads.
 - **Fixes:** Schedule slots open title Info pages, Downloads work through the playback host, the Newest rail paginates correctly, and the mobile Info image section is compact and readable.
-- **Community:** the Discord invite is available from the nav, account menu, and footer.
+- **Community:** the Discord invite and [Telegram updates channel](https://t.me/aniraku_updates) are available from the nav, account menu, and footer.
 - **Support:** Patreon or USDT on BSC (BEP20) at `0x4f30f37d12a55245b30e847bad3e2243d87f8377`. Send USDT on BSC only — other networks can be lost. The expired Binance Pay QR/UID has been removed.
 
 ## Open the project
