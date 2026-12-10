@@ -42,6 +42,9 @@ const LIVE_REPORT_CSS = `
 ._button_1tfyf_93{display:block;width:100%;padding:.85rem 1rem;font-size:1rem;font-weight:700;color:var(--global-text);text-align:center;cursor:pointer;background-color:var(--global-card-bg);border:1px solid var(--global-border-color);border-radius:var(--radius-sm)}
 ._button_1tfyf_93:not(:disabled):hover{background-color:var(--global-div)}
 ._button_1tfyf_93:disabled{color:var(--global-text-muted);cursor:not-allowed;transform:none}
+/* iOS Safari auto-zooms the whole page when focusing a text field below
+   16px — keep touch devices at the no-zoom floor. */
+@media (pointer: coarse){._textArea_1tfyf_71,._textArea_1tfyf_71::placeholder{font-size:16px;line-height:1.4}}
 `;
 
 if (

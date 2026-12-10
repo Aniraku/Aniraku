@@ -38,7 +38,8 @@ const SideMenu = ({ isOpen, onClose }: SideMenuProps) => {
   const supabaseProfile = supabaseAuth?.profile ?? null;
   const supabaseAvatar: string | null =
     supabaseUser &&
-    (avatarUrl(supabaseProfile?.avatar_url) ||
+    (supabaseAuth?.uploadedAvatarUrl ||
+      avatarUrl(supabaseProfile?.avatar_url) ||
       defaultAvatar(supabaseUser.id).url);
   const [mounted, setMounted] = useState(false);
 

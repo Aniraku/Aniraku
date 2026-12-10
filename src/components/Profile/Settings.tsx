@@ -23,7 +23,9 @@ import {
   getSyncStatus,
   syncAuthorize,
   syncDisconnect,
+  syncProviderStatus,
   subscribeToSession,
+  tokenHealth,
   PROVIDER_LABELS,
   type SyncStatus,
 } from '../../lib/sync';
@@ -412,29 +414,15 @@ export const Settings: React.FC = () => {
     };
   }, [sessionUser, syncVersion]);
 
-  const syncProviderStatus = (provider: string) => {
-    const status = syncStatus?.[provider];
-    return {
-      connected: Boolean(status?.connected),
-      username: status?.username || '',
-      reason: status?.reason || '',
-      expiresAt: status?.expires_at || 0,
-    };
-  };
-
   const connectedProviders = syncStatus
     ? Object.keys(PROVIDER_LABELS).filter(
-        (provider) => syncProviderStatus(provider).connected,
+        (provider) =>
+          syncProviderStatus(syncStatus[provider]).connected,
       )
     : [];
 
-  const tokenHealth = (expiresAt: number): string => {
-    if (!expiresAt) return '';
-    const daysLeft = Math.floor((expiresAt - Date.now() / 1000) / 86400);
-    if (daysLeft > 30) return `token valid ~${Math.floor(daysLeft / 30)}mo`;
-    if (daysLeft > 0) return `token expires in ${daysLeft}d`;
-    return 'token expired — progress will refresh it automatically';
-  };
+  // syncProviderStatus + tokenHealth are shared with the Profile Library
+  // rows and the full settings page (lib/sync.ts).
 
   // Fetch the authorize URL first (a bare redirect can't carry the Bearer
   // header), then hand the browser off in the same tab (location.href).
@@ -767,7 +755,7 @@ export const Settings: React.FC = () => {
           <>
             {(['mal', 'anilist'] as const).map((provider) => {
               const { connected, username, reason, expiresAt } =
-                syncProviderStatus(provider);
+                syncProviderStatus(syncStatus?.[provider]);
               const busy = Boolean(syncBusy[provider]);
               return (
                 <Row key={provider}>
