@@ -14,6 +14,10 @@ import {
   type NotificationItem,
 } from '../lib/sync';
 import { infoPathFor } from '../utils/animePaths';
+import {
+  episodeAlertPermission,
+  requestEpisodeAlertPermission,
+} from '../lib/webNotifications';
 import './notifications.css';
 
 // Export-compat shims: the badge-critical names live in lib/sync and work
@@ -109,6 +113,21 @@ const Notifications = ({ isOpen, onClose }: NotificationsProps) => {
   // Server-backed rows (30s poll in lib/sync) + `read` column as authority.
   const { notifications: items, markRead } = useNotifications();
   const unreadCount = items.filter((item) => !item.read).length;
+
+  // Episode-alert permission surface. Re-read on open so a permission
+  // changed in browser settings reflects without a reload.
+  const [alertPermission, setAlertPermission] = useState(
+    episodeAlertPermission,
+  );
+  useEffect(() => {
+    if (isOpen) setAlertPermission(episodeAlertPermission());
+  }, [isOpen]);
+  const handleEnableAlerts = async () => {
+    setAlertPermission(await requestEpisodeAlertPermission());
+    if (episodeAlertPermission() === 'granted') {
+      showToast('Episode alerts enabled.', { type: 'success' });
+    }
+  };
 
   // Reload motion: `spinAngle` accumulates +360 per revolution and the
   // inline rotate springs BETWEEN angles, so repeated clicks chain
@@ -261,6 +280,61 @@ const Notifications = ({ isOpen, onClose }: NotificationsProps) => {
           </div>
         </div>
         <div className="_drawerBody_fb11q_89">
+          {/* Episode-alert permission (Notification API). Permission is only
+              requested from this button — never on page load. */}
+          {accountUser && alertPermission !== 'unsupported' && (
+            <div
+              className="notifAlertsRow"
+              style={{
+                display: 'flex',
+                gap: 10,
+                alignItems: 'center',
+                padding: '10px 14px',
+                borderBottom: '1px solid var(--global-border-color)',
+                background: 'var(--global-div-tr)',
+                fontSize: 12.5,
+                color: 'var(--global-text-muted-strong)',
+              }}
+            >
+              <FiBell size={14} aria-hidden="true" style={{ flexShrink: 0 }} />
+              {alertPermission === 'granted' ? (
+                <span style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+                  <FiCheck size={12} aria-hidden="true" />
+                  Episode alerts on — we&apos;ll ping you when a new episode
+                  drops, even in a background tab.
+                </span>
+              ) : alertPermission === 'denied' ? (
+                <span>
+                  Episode alerts are blocked — allow notifications for this
+                  site in your browser settings.
+                </span>
+              ) : (
+                <>
+                  <span style={{ flex: 1 }}>
+                    Get OS alerts when new episodes drop — even while Aniraku
+                    is in a background tab.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleEnableAlerts}
+                    style={{
+                      flexShrink: 0,
+                      padding: '6px 12px',
+                      borderRadius: 8,
+                      background: 'var(--primary-accent)',
+                      color: 'var(--global-primary-bg)',
+                      fontWeight: 700,
+                      border: 'none',
+                      cursor: 'pointer',
+                      fontSize: 12.5,
+                    }}
+                  >
+                    Enable
+                  </button>
+                </>
+              )}
+            </div>
+          )}
           <div className="_notificationList_fb11q_80">
               {items.length === 0 ? (
                 <div className="_listEmptyState_fb11q_171 notifEmpty">

@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { fetchAnimeEpisodes, anilistQuery } from '../hooks/useApi';
 import { API_BASE } from './apiBase';
+import { showEpisodeAlert } from './webNotifications';
 import {
   type HistoryRow,
   healUnifiedHistory,
@@ -579,6 +580,10 @@ export async function fetchServerHistoryRows(
         'anime_id,anime_title,anime_image,episode_number,progress,duration,timestamp',
       )
       .eq('user_id', userId)
+      // Newest first, so the 1000-row cap truncates the OLDEST rows —
+      // without an ORDER BY, Postgres truncates in arbitrary physical order
+      // and a heavy user's most recent episodes could silently vanish.
+      .order('timestamp', { ascending: false })
       .limit(1000);
     if (error || !Array.isArray(data)) return [];
     return data
@@ -919,6 +924,21 @@ export async function fetchNotifications(
       seen.add(row.id);
       return true;
     });
+
+    // New-episode OS alerts: rows this session has never shown, arriving
+    // AFTER the baseline fetch (a first sync only records — see
+    // alertBaselineDone). The alert layer re-gates on permission, visibility
+    // and row age (lib/webNotifications.ts).
+    const previousIds = new Set(notificationItems.map((item) => item.id));
+    if (alertBaselineDone) {
+      for (const row of merged) {
+        if (row.type === 'new_episode' && !row.read && !previousIds.has(row.id)) {
+          showEpisodeAlert(row);
+        }
+      }
+    }
+    alertBaselineDone = true;
+
     setNotificationItems(merged);
     return merged;
   } catch {
@@ -1024,16 +1044,25 @@ export function markAllNotificationsRead(ids: string[]): Set<string> {
 }
 
 const NOTIFICATION_POLL_MS = 30000;
+/** Hidden-tab poll cadence: slow enough to be cheap, fast enough for alerts. */
+const HIDDEN_POLL_MS = 120000;
 let notificationPollTimer: ReturnType<typeof setInterval> | null = null;
 let pollUserId: string | null = null;
+let lastPollAt = 0;
+/** First fetch per session only RECORDS rows — otherwise sign-in would
+ *  replay the whole history as OS alerts. */
+let alertBaselineDone = false;
 
 function startNotificationPoll(userId: string): void {
   pollUserId = userId;
   notificationPollTimer = setInterval(() => {
-    // Hidden tabs don't poll — the badge catches up on the next visible
-    // tick, so background tabs stop burning 2 auth reads + 2 HTTP requests
-    // every 30s.
-    if (document.hidden) return;
+    const now = Date.now();
+    // Hidden tabs slow-poll every 2 minutes (instead of the visible 30s) —
+    // they stop burning requests every tick but still catch new episodes in
+    // time to raise OS notifications. The badge catches up instantly via the
+    // visibilitychange fetch below.
+    if (document.hidden && now - lastPollAt < HIDDEN_POLL_MS) return;
+    lastPollAt = now;
     void fetchNotifications();
   }, NOTIFICATION_POLL_MS);
 }
@@ -1056,6 +1085,7 @@ subscribeToSession((userId) => {
   stopNotificationPoll();
   if (!userId) {
     lastKnownBackendRows = [];
+    alertBaselineDone = false;
     setNotificationItems([]); // sign-out / guest — drawer & badge reset
     return;
   }
@@ -1249,59 +1279,22 @@ export async function runNewEpisodeNotifications(
 // API_BASE.
 // Unfiltered: no NSFW or rating filter applies anywhere in this chain.
 
-export interface SyncProviderStatus {
-  connected?: boolean;
-  /** Backend reports whether the OAuth grant is configured (Watch predicate). */
-  configured?: boolean;
-  username?: string;
-  reason?: string;
-  expires_at?: number;
-}
+// Row type + token-health helpers live in providerTokenHealth.ts (pure, no
+// API-layer imports) and are re-exported here for the UIs' existing imports.
+import type { SyncProviderStatus } from './providerTokenHealth';
+export {
+  syncProviderStatus,
+  tokenHealth,
+  tokenIsExpired,
+  TOKEN_EXPIRED_MESSAGE,
+} from './providerTokenHealth';
+export type {
+  SyncProviderStatus,
+  SyncProviderStatusView,
+} from './providerTokenHealth';
 
 /** Payload of GET /api/v1/sync — keyed by provider (`mal`, `anilist`). */
 export type SyncStatus = Record<string, SyncProviderStatus>;
-
-/** Flat view of one provider's connection state for the settings/library UIs. */
-export interface SyncProviderStatusView {
-  connected: boolean;
-  username: string;
-  reason: string;
-  expiresAt: number;
-}
-
-/** One provider's status row, with every "unset" field normalized. */
-export function syncProviderStatus(
-  status?: SyncProviderStatus,
-): SyncProviderStatusView {
-  return {
-    connected: Boolean(status?.connected),
-    username: status?.username || '',
-    reason: status?.reason || '',
-    expiresAt: status?.expires_at || 0,
-  };
-}
-
-export const TOKEN_EXPIRED_MESSAGE =
-  'token expired — progress will refresh it automatically';
-
-/** Is the stored OAuth grant past its expiry (the MAL 401 class of failure). */
-export function tokenIsExpired(expiresAt: number): boolean {
-  if (!expiresAt) return false;
-  return expiresAt - Date.now() / 1000 <= 0;
-}
-
-/**
- * Human token-health line for the provider rows (Settings + Profile Library
- * share it, so both surfaces report OAuth grants identically). Empty string
- * when the backend did not report an expiry.
- */
-export function tokenHealth(expiresAt: number): string {
-  if (!expiresAt) return '';
-  const daysLeft = Math.floor((expiresAt - Date.now() / 1000) / 86400);
-  if (daysLeft > 30) return `token valid ~${Math.floor(daysLeft / 30)}mo`;
-  if (daysLeft > 0) return `token expires in ${daysLeft}d`;
-  return TOKEN_EXPIRED_MESSAGE;
-}
 
 export async function getSyncStatus(): Promise<SyncStatus | null> {
   try {
