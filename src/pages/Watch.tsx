@@ -2122,9 +2122,20 @@ const WatchInner: React.FC = () => {
   // A new episode/language/server re-arms the shell. The timeout is a
   // safety valve: if the source dies before a frame arrives, reveal the
   // player's own error/retry UI instead of covering it forever.
+  const [playerShellVisible, setPlayerShellVisible] = useState(true);
   useEffect(() => {
     setPlayerReady(false);
+    setPlayerShellVisible(true);
   }, [animeId, currentEpisode.id, language, selectedServer]);
+
+  // Crossfade hand-off: when the player reports its first frame, the shell
+  // stays mounted for the fade-out so the placeholder → video switch never
+  // hard-cuts (poster and chrome match, only the spinner dissolves).
+  useEffect(() => {
+    if (!playerReady) return undefined;
+    const timer = window.setTimeout(() => setPlayerShellVisible(false), 320);
+    return () => window.clearTimeout(timer);
+  }, [playerReady]);
 
   useEffect(() => {
     if (!playerGateOpen || playerReady) return;
@@ -2520,8 +2531,12 @@ const WatchInner: React.FC = () => {
           onSelectServer={handleSelectServer}
           onPlayingSource={handlePlayingSource}
         />
-        {!playerReady && (
-          <div className='watchPlayerLoadingOverlay'>
+        {playerShellVisible && (
+          <div
+            className={`watchPlayerLoadingOverlay${
+              playerReady ? ' is-fading' : ''
+            }`}
+          >
             <PlayerLoading poster={playerPoster} />
           </div>
         )}
