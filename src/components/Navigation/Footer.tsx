@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { FaDiscord, FaGithub } from 'react-icons/fa';
+import { FaDiscord, FaGithub, FaTelegram } from 'react-icons/fa';
 import { BRAND_LOGO } from '../../lib/brand';
 import { useTheme } from '../ThemeContext';
 
@@ -48,6 +48,14 @@ const Footer = () => {
         >
           <FaDiscord aria-hidden='true' />
           Discord
+        </a>
+        <a
+          href='https://t.me/aniraku_updates'
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          <FaTelegram aria-hidden='true' />
+          Telegram
         </a>
         <a
           href='https://github.com/Aniraku/Aniraku'
