@@ -66,7 +66,8 @@ const Navbar = () => {
   const displayEmail = supabaseUser?.email || '';
   const avatar =
     (supabaseUser &&
-      (avatarUrl(supabaseProfile?.avatar_url) ||
+      (supabaseAuth?.uploadedAvatarUrl ||
+        avatarUrl(supabaseProfile?.avatar_url) ||
         defaultAvatar(supabaseUser.id).url)) ||
     userData?.avatar?.large ||
     null;
