@@ -25,6 +25,7 @@ import ReactGA from 'react-ga4';
 import { initDevtoolsTaunt } from './lib/devtoolsTaunt';
 import { runNewEpisodeNotifications, subscribeToSession } from './lib/sync';
 import { Toaster } from './components/Toaster';
+import { InstallPrompt } from './components/InstallPrompt';
 // Floating episode-download pills (progress + cancel, bottom-left).
 import DownloadStack from './components/DownloadStack';
 import { useGlobalShortcuts } from './hooks/useGlobalShortcuts';
@@ -286,6 +287,8 @@ function App() {
               <Toaster />
               {/* in-flight episode downloads: progress pills, bottom-left */}
               <DownloadStack />
+              {/* Chrome/Android install pill (beforeinstallprompt) */}
+              <InstallPrompt />
               </AppErrorBoundary>
             </SettingsProvider>
           </ThemeProvider>

@@ -180,6 +180,15 @@
   border-radius: var(--global-border-radius);
   flex-wrap: nowrap;
   overflow-x: auto;
+  /* Mobile: horizontal panning owns the strip (no vertical-scroll capture),
+     and the scrollbar stays invisible — the cut-off chip edge already
+     signals "more to the right". */
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+
+.player-menu::-webkit-scrollbar {
+  display: none;
 }
 
 .player-menu .epNav {
@@ -294,6 +303,11 @@
   position: absolute;
   inset: 0 0 calc(60px + env(safe-area-inset-bottom, 0px)) 0;
   z-index: 2;
+  /* iOS: a long-press on the poster must open the player, not the system
+     image callout / text selection. */
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 /* ── Bottom chrome: gradient + fade with the controls ───────────────────── */
@@ -1827,6 +1841,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Fade in once decoded — a hard pop on a slow thumbnail reads as a
+     broken stage. The black backdrop is behind it either way. */
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.watchPlayerLoadingPoster.is-loaded {
+  opacity: 1;
 }
 
 .watchPlayerLoadingScrim {
@@ -1859,6 +1881,57 @@
   }
 }
 
+/* Reassurance hint under the spinner. CSS-delayed (no JS timer): appears
+   after 4s so a normal fast fetch never sees it, while a slow backend
+   fan-out gets an explicit "this is expected, not broken" cue. */
+.watchPlayerLoadingHint {
+  position: absolute;
+  top: calc(50% + 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 88%;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  animation: watchPlayerLoadingHintIn 0.45s ease both;
+  animation-delay: 4s;
+}
+
+@keyframes watchPlayerLoadingHintIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .watchPlayerLoadingHint {
+    top: calc(50% + 40px);
+    font-size: 12px;
+  }
+}
+
+/* Reduced motion: no fade animation, show the hint at its final state. */
+@media (prefers-reduced-motion: reduce) {
+  .watchPlayerLoadingPoster {
+    transition: none;
+  }
+
+  .watchPlayerLoadingHint {
+    animation-duration: 0.01s;
+    animation-delay: 4s;
+  }
+}
+
 .watchPlayerLoadingBottom {
   position: absolute;
   right: 0;
@@ -1882,6 +1955,32 @@
   height: 100%;
   background: var(--primary-accent, #ff5c3d);
   border-radius: 3px;
+  /* Indeterminate sweep: the source fetch has no honest percentage, so a
+     slow repeating sweep signals "working" without faking progress. */
+  animation: watchPlayerLoadingSweep 2.6s ease-in-out infinite;
+}
+
+@keyframes watchPlayerLoadingSweep {
+  0% {
+    width: 0;
+    opacity: 1;
+  }
+  55% {
+    width: 72%;
+    opacity: 1;
+  }
+  100% {
+    width: 100%;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watchPlayerLoadingProgressFill {
+    animation: none;
+    width: 34%;
+    opacity: 0.5;
+  }
 }
 
 .watchPlayerLoadingControls {
@@ -1998,7 +2097,8 @@
 
 /* Keeps the loading shell over the real player until ArtPlayer has a
    decodable first frame. Absolute so it never changes the player's height;
-   the same poster and chrome mean the hand-off is invisible. */
+   the same poster and chrome mean the hand-off is invisible. On ready the
+   shell DISSOLVES (is-fading) instead of unmounting in a hard cut. */
 .watchPlayerLoadingOverlay {
   position: absolute;
   inset: 0;
@@ -2006,6 +2106,18 @@
   overflow: hidden;
   background: #000;
   border-radius: inherit;
+  transition: opacity 0.3s ease;
+}
+
+.watchPlayerLoadingOverlay.is-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watchPlayerLoadingOverlay {
+    transition: none;
+  }
 }
 
 .watchPlayerLoadingOverlay .watchPlayerLoading {
