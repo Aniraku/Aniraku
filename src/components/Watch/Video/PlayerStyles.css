@@ -1827,6 +1827,14 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
+  /* Fade in once decoded — a hard pop on a slow thumbnail reads as a
+     broken stage. The black backdrop is behind it either way. */
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.watchPlayerLoadingPoster.is-loaded {
+  opacity: 1;
 }
 
 .watchPlayerLoadingScrim {
@@ -1856,6 +1864,57 @@
 @keyframes watchPlayerLoadingSpin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+/* Reassurance hint under the spinner. CSS-delayed (no JS timer): appears
+   after 4s so a normal fast fetch never sees it, while a slow backend
+   fan-out gets an explicit "this is expected, not broken" cue. */
+.watchPlayerLoadingHint {
+  position: absolute;
+  top: calc(50% + 44px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 88%;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 13px;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  animation: watchPlayerLoadingHintIn 0.45s ease both;
+  animation-delay: 4s;
+}
+
+@keyframes watchPlayerLoadingHintIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 760px) {
+  .watchPlayerLoadingHint {
+    top: calc(50% + 40px);
+    font-size: 12px;
+  }
+}
+
+/* Reduced motion: no fade animation, show the hint at its final state. */
+@media (prefers-reduced-motion: reduce) {
+  .watchPlayerLoadingPoster {
+    transition: none;
+  }
+
+  .watchPlayerLoadingHint {
+    animation-duration: 0.01s;
+    animation-delay: 4s;
   }
 }
 
