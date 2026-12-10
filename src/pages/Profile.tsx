@@ -17,13 +17,18 @@ import { useSeo } from '../utils/seo';
 import { useAuth } from '../hooks/useAuth';
 import { supabase } from '../lib/supabase';
 import {
-  AVATAR_BUCKET,
   AVATAR_LIST,
   avatarUrl,
   defaultAvatar,
   listAvatars,
   type Avatar,
 } from '../lib/avatars';
+// Private avatar uploads: the owner-only bucket pipeline shared with the
+// Android app (512px JPEG → private "User Avatars" bucket → signed URL).
+import {
+  clearUserAvatar,
+  uploadUserAvatar,
+} from '../lib/userAvatars';
 // Library tab: import/export plus the provider rows and status copy.
 // Transports live in lib/sync.ts; import and export run as background jobs
 // (auto-loop on `limited`, per-provider mutex, bell notifications).
@@ -38,6 +43,9 @@ import {
   startImportJob,
   subscribeExportJobs,
   subscribeImportJobs,
+  syncProviderStatus,
+  tokenHealth,
+  tokenIsExpired,
   PROVIDER_LABELS,
   type ExportJobs,
   type ExportJobStatus,
@@ -48,6 +56,11 @@ import {
 import { normalizeListStatus, type ListStatus } from '../lib/listStatus';
 import ProviderIcon from '../components/ProviderIcon';
 import { showToast } from '../components/Toaster';
+// "Download my data": account JSON export (app-parity contract).
+import {
+  buildAccountExport,
+  downloadAccountExport,
+} from '../lib/accountExport';
 
 // Same as the.vh helper (visually hidden heading)
 const VisuallyHidden = styled.h1`
@@ -403,6 +416,30 @@ const TabButton = styled.button`
   }
 `;
 
+// Private-upload row: picker button, live preview of the signed upload and
+// the remove action, with the privacy hint beside them.
+const UploadRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 16px;
+
+  .uploadPreview {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+    border: 2px solid var(--primary-accent);
+    border-radius: 10px;
+  }
+
+  .uploadHint {
+    color: var(--global-text-muted);
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+`;
+
 // Avatars tab grid with a 3px accent ring while selected.
 const AvatarGrid = styled.div`
   display: grid;
@@ -513,6 +550,16 @@ const ProviderBadge = styled.span<{ $connected: boolean }>`
 const ProviderMeta = styled.div`
   margin-top: 0.2rem;
   color: var(--global-text-muted);
+  font-size: 0.74rem;
+`;
+
+/* OAuth grant health, Settings-parity (lib/sync.ts tokenHealth): amber-ish
+   while time remains, red once the token expired — the 401 class of failure
+   users hit as a stalled import/export. */
+const ProviderToken = styled.span<{ $stale?: boolean }>`
+  display: block;
+  margin-top: 0.15rem;
+  color: ${p => (p.$stale ? '#fca5a5' : 'var(--global-text-muted)')};
   font-size: 0.74rem;
 `;
 
@@ -876,6 +923,21 @@ export const Profile: React.FC = () => {
   const [messageTone, setMessageTone] = useState<'ok' | 'error'>('ok');
   const [bookmarks, setBookmarks] = useState<BookmarkEntry[]>([]);
   const [avatars, setAvatars] = useState<Avatar[]>(AVATAR_LIST);
+  // Private uploaded avatar: the owner-only signed URL lives in AuthProvider
+  // (single source shared with navbar/side menu; re-minted on tab return).
+  const refreshAvatar = auth?.refreshAvatar;
+  const uploadedUrl = auth?.uploadedAvatarUrl ?? null;
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarFileInputRef = useRef<HTMLInputElement | null>(null);
+  // One-shot re-mint guard for expired signed URLs: after a refresh the URL
+  // string changes, so the next error is allowed to re-mint again.
+  const avatarRetryUrlRef = useRef<string | null>(null);
+  const handleAvatarImgError = () => {
+    const url = uploadedUrl;
+    if (!url || avatarRetryUrlRef.current === url) return;
+    avatarRetryUrlRef.current = url;
+    void refreshAvatar?.();
+  };
 
   // Section tabs + Library
   // import/export state + avatar-library readiness
@@ -1076,14 +1138,14 @@ export const Profile: React.FC = () => {
     };
   }, [user?.id]);
 
-  // Avatars tab — while the tab is open
-  // the bucket is polled every 15s AND a storage.objects realtime channel
-  // reloads on changes for AVATAR_BUCKET (realtime covers projects with
-  // storage in their publication; the poll covers the rest). A public object
-  // can be readable while Storage list permissions are restricted — keep the
-  // supplied catalog visible in that case.
-  // NOTE: there is no avatar upload flow; the tab only lists and selects
-  // avatars.
+  // Avatars tab — ONE bucket load per tab open. The previous 15s poll +
+  // storage-wide realtime channel kept network timers and a websocket alive
+  // for a catalog that changes a handful of times a year; the static
+  // AVATAR_LIST fallback already covers offline/unconfigured storage.
+  // The private upload's signed URL is OWNED by AuthProvider
+  // (uploadedAvatarUrl): one state shared by profile, navbar and side menu,
+  // re-minted by the provider on tab return — refreshAvatar() here only
+  // aligns it after uploads/removes and tab entry.
   useEffect(() => {
     if (activeTab !== 'avatars' || !user) return undefined;
     let cancelled = false;
@@ -1105,38 +1167,11 @@ export const Profile: React.FC = () => {
     };
 
     void loadAvatarLibrary();
-    const interval = window.setInterval(loadAvatarLibrary, 15000);
-    let channel: ReturnType<typeof supabase.channel> | null = null;
-    try {
-      channel = supabase
-        .channel(`avatar-library-${user.id || 'public'}`)
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'storage', table: 'objects' },
-          (payload) => {
-            const row = (payload.new ?? payload.old) as {
-              bucket_id?: string;
-            } | null;
-            if (row?.bucket_id === AVATAR_BUCKET) void loadAvatarLibrary();
-          },
-        )
-        .subscribe();
-    } catch {
-      // realtime unavailable — the 15s poll still refreshes the list
-    }
-
+    void refreshAvatar?.();
     return () => {
       cancelled = true;
-      window.clearInterval(interval);
-      if (channel) {
-        try {
-          supabase.removeChannel(channel);
-        } catch {
-          // channel already closed
-        }
-      }
     };
-  }, [activeTab, user?.id]);
+  }, [activeTab, user?.id, refreshAvatar]);
 
   const handleSave = async () => {
     if (!updateProfile) return;
@@ -1157,7 +1192,9 @@ export const Profile: React.FC = () => {
     setSaving(false);
   };
 
-  // a preset click saves immediately
+  // a preset click saves immediately — and retires any private upload, so
+  // the two avatar sources never compete (updateProfile clears the
+  // owner-only object and the provider's signed URL state).
   const selectAvatar = async (av: Avatar) => {
     if (!updateProfile) return;
     try {
@@ -1167,6 +1204,71 @@ export const Profile: React.FC = () => {
     } catch (err) {
       setMessageTone('error');
       setMessage((err as Error).message || 'Failed to set avatar');
+    }
+  };
+
+  // Private upload: compress → private bucket → owner-only pointer row.
+  // The input resets after each pick so selecting the SAME file again still
+  // fires onChange; the provider's refreshAvatar() re-mints and republishes
+  // the signed URL to profile + navbar + side menu in one state update.
+  const handleAvatarFileChange = async (
+    event: React.ChangeEvent<HTMLInputElement>,
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || !user) return;
+    setUploadingAvatar(true);
+    setMessage('');
+    try {
+      await uploadUserAvatar(user.id, file);
+      await refreshAvatar?.();
+      setMessageTone('ok');
+      setMessage('Avatar uploaded');
+    } catch (err) {
+      setMessageTone('error');
+      setMessage((err as Error).message || 'Failed to upload avatar');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  const handleRemoveUploadedAvatar = async () => {
+    if (!user) return;
+    setUploadingAvatar(true);
+    setMessage('');
+    try {
+      await clearUserAvatar(user.id);
+      await refreshAvatar?.();
+      setMessageTone('ok');
+      setMessage('Uploaded avatar removed');
+    } catch (err) {
+      setMessageTone('error');
+      setMessage((err as Error).message || 'Failed to remove avatar');
+    } finally {
+      setUploadingAvatar(false);
+    }
+  };
+
+  // Download my data: build the export payload, then hand the JSON to the
+  // browser. Guest clicks are pointed at sign-in first.
+  const [exportingData, setExportingData] = useState(false);
+  const handleDownloadData = async () => {
+    if (!user) {
+      showToast('Sign in to download your data.', { type: 'warning' });
+      return;
+    }
+    setExportingData(true);
+    try {
+      const payload = await buildAccountExport();
+      downloadAccountExport(payload);
+      showToast('Data export downloaded.', { type: 'success' });
+    } catch (err) {
+      showToast(
+        (err as Error).message || 'The export could not be built.',
+        { type: 'error' },
+      );
+    } finally {
+      setExportingData(false);
     }
   };
 
@@ -1244,6 +1346,9 @@ export const Profile: React.FC = () => {
   const openSettings = () => navigate('/settings');
 
   const avatarSrc =
+    // An upload is the clearest "use my photo" intent, so it wins over a
+    // lingering preset; removing it falls back to the preset automatically.
+    uploadedUrl ||
     avatarUrl(profile?.avatar_url) ||
     defaultAvatar((resolvedUsername || 'u').charCodeAt(0)).url ||
     undefined;
@@ -1329,7 +1434,11 @@ export const Profile: React.FC = () => {
           <TopContainer>
             <ProfileContainer>
               <div className='profileIdentity'>
-                <img src={avatarSrc} alt={`${resolvedDisplayName}'s avatar`} />
+                <img
+                  src={avatarSrc}
+                  alt={`${resolvedDisplayName}'s avatar`}
+                  onError={handleAvatarImgError}
+                />
                 <div className='profileIdentityCopy'>
                   <NameRow>
                     <Username>{resolvedDisplayName}</Username>
@@ -1370,10 +1479,13 @@ export const Profile: React.FC = () => {
                 This is how your name and bio appear across Aniraku.
               </p>
               <div className='profileAvatarRow'>
-                <img src={avatarSrc} alt='' />
+                <img src={avatarSrc} alt='' onError={handleAvatarImgError} />
                 <div className='profileAvatarCopy'>
                   <strong>Avatar</strong>
-                  <span>Choose a preset from the avatar library.</span>
+                  <span>
+                    Upload your own photo or pick a preset from the avatar
+                    library.
+                  </span>
                 </div>
                 <button
                   type='button'
@@ -1425,17 +1537,60 @@ export const Profile: React.FC = () => {
           </TopContainer>
         ))}
 
-        {/* Avatars tab (Aniraku Profile.jsx:396-429) — the bucket list is
-            live (15s poll + storage realtime while the tab is open); select
-            saves immediately via updateProfile (Profile.jsx:188-193).
-            No upload control: Aniraku has no avatar upload flow in its
-            source (grep-verified), so none is invented here. */}
+        {/* Avatars tab — presets load once per tab open (no polling);
+            select saves immediately via updateProfile. Upload flow added
+            2026-12: private owner-only bucket, shared with the Android
+            app's contract (512px JPEG, signed URLs). */}
         {activeTab === 'avatars' && !guest && (
           <ListSection>
             <h3>Choose an avatar</h3>
             <p style={avatarDescStyle}>
-              Community presets from the Aniraku avatar library.
+              Community presets from the Aniraku avatar library — or upload
+              your own photo, visible only to your account.
             </p>
+            {/* Private upload: square-cropped to 512px in the browser and
+                stored under the owner's uid in the private bucket, so nobody
+                else can load or reuse it. */}
+            <UploadRow>
+              <input
+                ref={avatarFileInputRef}
+                type='file'
+                accept='image/jpeg,image/png,image/webp'
+                style={{ display: 'none' }}
+                onChange={handleAvatarFileChange}
+              />
+              <button
+                type='button'
+                className='ghostButton'
+                disabled={uploadingAvatar}
+                onClick={() => avatarFileInputRef.current?.click()}
+              >
+                {uploadingAvatar ? 'Working…' : 'Upload your own photo'}
+              </button>
+              {uploadedUrl ? (
+                <>
+                  <img
+                    className='uploadPreview'
+                    src={uploadedUrl}
+                    alt='Your uploaded avatar'
+                    decoding='async'
+                    onError={handleAvatarImgError}
+                  />
+                  <button
+                    type='button'
+                    className='ghostButton'
+                    disabled={uploadingAvatar}
+                    onClick={handleRemoveUploadedAvatar}
+                  >
+                    Remove uploaded photo
+                  </button>
+                </>
+              ) : (
+                <span className='uploadHint'>
+                  Square crop · JPG, PNG or WebP · private to your account
+                </span>
+              )}
+            </UploadRow>
             {avatarLibraryReady && avatars.length === 0 ? (
               <EmptyState>
                 <p>No avatars are currently available.</p>
@@ -1444,8 +1599,9 @@ export const Profile: React.FC = () => {
               <AvatarGrid>
                 {avatars.map((av) => {
                   const selected =
-                    profile?.avatar_url === av.url ||
-                    Boolean(profile?.avatar_url?.endsWith(av.name));
+                    !uploadedUrl &&
+                    (profile?.avatar_url === av.url ||
+                      Boolean(profile?.avatar_url?.endsWith(av.name)));
                   return (
                     <AvatarTile
                       key={av.name}
@@ -1522,6 +1678,10 @@ export const Profile: React.FC = () => {
 
               {['mal', 'anilist'].map((provider) => {
                 const connected = providerConnected(provider);
+                // Shared status view (lib/sync.ts) — carries the OAuth expiry
+                // so the Library rows can warn about the expired-token 401
+                // class exactly like the Settings rows do.
+                const health = syncProviderStatus(syncStatus?.[provider]);
                 const result = syncResult[provider];
                 const exportJob = exportJobs[provider];
                 const importJob = importJobs[provider];
@@ -1551,6 +1711,13 @@ export const Profile: React.FC = () => {
                             ? `Ready as ${providerUsername(provider) || 'your account'}`
                             : 'Connect this account in Settings to import or export'}
                         </ProviderMeta>
+                        {connected && health.expiresAt ? (
+                          <ProviderToken
+                            $stale={tokenIsExpired(health.expiresAt)}
+                          >
+                            {tokenHealth(health.expiresAt)}
+                          </ProviderToken>
+                        ) : null}
                       </ProviderInfo>
                       {connected ? (
                         <BtnRow>
@@ -1646,6 +1813,37 @@ export const Profile: React.FC = () => {
                   </LibraryRow>
                 );
               })}
+
+              {/* Download my data — one JSON file with the account's
+                  bookmarks, watch history and device preferences (the same
+                  contract the Android app exports; never any credentials). */}
+              <LibraryRow>
+                <LibraryRowHead>
+                  <ProviderGlyphBox $connected={false}>
+                    <FaLock size={18} aria-hidden='true' />
+                  </ProviderGlyphBox>
+                  <ProviderInfo>
+                    <ProviderHead>
+                      <ProviderName>Download my data</ProviderName>
+                    </ProviderHead>
+                    <ProviderMeta>
+                      One JSON file with your bookmarks, watch history and
+                      preferences — the same export the Aniraku app offers.
+                      Never contains credentials.
+                    </ProviderMeta>
+                  </ProviderInfo>
+                  <BtnRow>
+                    <SmallBtn
+                      $primary
+                      type='button'
+                      disabled={exportingData}
+                      onClick={() => void handleDownloadData()}
+                    >
+                      {exportingData ? 'Preparing…' : 'Download JSON'}
+                    </SmallBtn>
+                  </BtnRow>
+                </LibraryRowHead>
+              </LibraryRow>
             </ListSection>
           ))}
       </ProfileShell>

@@ -12,7 +12,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
+import { EmailVerificationRequiredError } from '../providers/AuthProvider';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
+import {
+  emailProblemOrTypo,
+  friendlyAuthError,
+  passwordProblem,
+  passwordStrength,
+  validateEmail,
+} from '../lib/authValidation';
 import { useSeo } from '../utils/seo';
 import { BRAND_LOGO } from '../lib/brand';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
@@ -366,14 +374,6 @@ const FieldHint = styled.p<{ $state: UsernameState }>`
   line-height: 1.4;
 `;
 
-const PasswordHint = styled.p<{ $tone: 'idle' | 'error' | 'ok' }>`
-  min-height: 17px;
-  margin: 6px 0 0;
-  color: ${p => p.$tone === 'error' ? '#f87171' : p.$tone === 'ok' ? '#4ade80' : 'var(--global-text-muted)'};
-  font-size: 12px;
-  line-height: 1.4;
-`;
-
 const Submit = styled.button<{ $loading: boolean }>`
   width: 100%;
   min-height: 50px;
@@ -403,20 +403,6 @@ const Spinner = styled.span`
 
   @keyframes auth-spin {
     to { transform: rotate(360deg); }
-  }
-`;
-
-const TermsNote = styled.p`
-  margin: 14px 0 0;
-  text-align: center;
-  color: var(--global-text-muted);
-  font-size: 12px;
-  line-height: 1.5;
-  a {
-    color: var(--global-text-muted-strong);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-    &:hover { color: var(--global-text); }
   }
 `;
 
@@ -474,6 +460,181 @@ const Entrance = styled.div<{ $delay?: string }>`
   }
 `;
 
+/* ---- Password strength meter (app parity) ---- */
+
+const StrengthBars = styled.div`
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+`;
+
+const StrengthBar = styled.span<{ $tone: 'off' | 'weak' | 'good' | 'strong' }>`
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: ${p =>
+    p.$tone === 'weak'
+      ? '#f87171'
+      : p.$tone === 'good'
+        ? 'rgba(74, 222, 128, 0.6)'
+        : p.$tone === 'strong'
+          ? '#4ade80'
+          : 'var(--global-border-color)'};
+  transition: background-color 0.2s ease;
+`;
+
+const StrengthLabel = styled.p<{ $tone: 'idle' | 'weak' | 'good' | 'strong' }>`
+  margin: 6px 0 0;
+  color: ${p =>
+    p.$tone === 'weak'
+      ? '#f87171'
+      : p.$tone === 'good' || p.$tone === 'strong'
+        ? '#4ade80'
+        : 'var(--global-text-muted)'};
+  font-size: 12px;
+  line-height: 1.4;
+`;
+
+/* ---- Live form hints (email check + confirm-password match) ---- */
+
+const LiveHint = styled.p<{ $tone: 'error' | 'ok' | 'muted' }>`
+  margin: 6px 0 0;
+  color: ${p =>
+    p.$tone === 'error'
+      ? '#f87171'
+      : p.$tone === 'ok'
+        ? '#4ade80'
+        : 'var(--global-text-muted)'};
+  font-size: 12px;
+  line-height: 1.4;
+`;
+
+const HintActionRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+`;
+
+const HintAction = styled.button`
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--primary-accent);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  &:hover {
+    color: var(--global-text);
+  }
+`;
+
+const SuggestionButton = styled(HintAction)`
+  font-weight: 700;
+`;
+
+/* ---- Terms acceptance (app parity: required checkbox, timestamped) ---- */
+
+const TermsRow = styled.label`
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 4px 0 0;
+  cursor: pointer;
+  user-select: none;
+`;
+
+const TermsBox = styled.span<{ $checked: boolean }>`
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--global-primary-bg);
+  background: ${p => (p.$checked ? 'var(--primary-accent)' : 'transparent')};
+  border: 1.5px solid ${p =>
+    p.$checked ? 'var(--primary-accent)' : 'var(--global-border-color)'};
+  border-radius: 5px;
+  font-size: 12px;
+  line-height: 1;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+`;
+
+const TermsText = styled.span`
+  color: var(--global-text-muted-strong);
+  font-size: 12.5px;
+  line-height: 1.5;
+  a {
+    color: var(--global-text-muted-strong);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    &:hover {
+      color: var(--global-text);
+    }
+  }
+`;
+
+/* ---- Verification checklist (unconfirmed-email recovery, app parity) ---- */
+
+const VerificationCard = styled.div`
+  margin-bottom: 16px;
+  padding: 20px 18px;
+  background: rgba(34, 197, 94, 0.08);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  border-radius: 12px;
+`;
+
+const VerificationHeading = styled.p`
+  margin: 0 0 10px;
+  color: var(--global-text);
+  font-size: 14px;
+  font-weight: 700;
+`;
+
+const PendingAddress = styled.p`
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  color: var(--global-text);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  background: var(--global-secondary-bg);
+  border: 1px solid var(--global-border-color);
+  border-radius: 8px;
+`;
+
+const VerificationSteps = styled.ol`
+  margin: 0 0 12px;
+  padding: 0 0 0 18px;
+  color: var(--global-text-muted-strong);
+  font-size: 13px;
+  line-height: 1.6;
+`;
+
+const VerificationActions = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+`;
+
+const VerificationSecondary = styled.button`
+  padding: 10px;
+  background: none;
+  border: none;
+  color: var(--primary-accent);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+`;
+
 const cleanUsername = (raw: string): string => raw
   .toLowerCase()
   .replace(/[^a-z0-9_]/g, '_')
@@ -481,18 +642,22 @@ const cleanUsername = (raw: string): string => raw
   .replace(/^_|_$/g, '')
   .slice(0, 20);
 
-const passwordIssue = (password: string): string => {
-  if (password.length < 8) return 'Password must be at least 8 characters.';
-  if (!/[A-Z]/.test(password) || !/[0-9]/.test(password)) {
-    return 'Password must include at least one uppercase letter and one number.';
-  }
-  return '';
-};
+/** Survives reloads so the resend button cannot spam Supabase's email quota. */
+const RESEND_COOLDOWN_KEY = 'aniraku.verification-resend.v1';
+const RESEND_COOLDOWN_SECONDS = 60;
 
-interface AuthErrorLike {
-  message?: string;
-  error_description?: string;
-  error?: string;
+type EmailCheckState =
+  | 'checking'
+  | 'ok'
+  | 'invalid'
+  | 'no-mx'
+  | 'no-mailbox'
+  | 'exists';
+
+interface EmailCheck {
+  state: EmailCheckState;
+  hint: string;
+  suggestion?: string;
 }
 
 const BENEFITS = [
@@ -504,14 +669,26 @@ const BENEFITS = [
 const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState('');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [sentKind, setSentKind] = useState('');
   const [usernameState, setUsernameState] = useState<UsernameState>('idle');
+  const [emailCheck, setEmailCheck] = useState<EmailCheck | null>(null);
+  // Unconfirmed-email recovery: the checklist replaces the form while set.
+  // The password stays in memory so "I've confirmed — sign in" can retry
+  // the sign-in without retyping it (same behavior as the app).
+  const [verificationPending, setVerificationPending] = useState<{
+    email: string;
+  } | null>(null);
+  const [resendCooldown, setResendCooldown] = useState(0);
+  const [resendingVerification, setResendingVerification] = useState(false);
+  const [checkingVerification, setCheckingVerification] = useState(false);
   const requestId = useRef(0);
-  const { signIn, signUp } = useAuth() ?? {};
+  const { signIn, signUp, resendVerification } = useAuth() ?? {};
   const navigate = useNavigate();
   const location = useLocation();
   const isLogin = mode === 'login';
@@ -601,14 +778,154 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
     }
   }, [isLogin, location.search]);
 
+  // Live email check (app parity): the verify-email edge function answers
+  // format / MX / mailbox / already-registered / typo BEFORE the account is
+  // created, so a mistyped address can never burn a confirmation email.
+  // Debounced; silently disabled when Supabase is unconfigured.
+  useEffect(() => {
+    if (!isSignup || !isSupabaseConfigured || email.length < 6 || !email.includes('@') || emailProblemOrTypo(email)) {
+      setEmailCheck(null);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => {
+      setEmailCheck({ state: 'checking', hint: '' });
+      void (async () => {
+        try {
+          const base = String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
+          const res = await fetch(`${base}/functions/v1/verify-email`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email: email.trim() }),
+          });
+          if (!res.ok) {
+            setEmailCheck(null);
+            return;
+          }
+          const data = await res.json();
+          if (data.exists) {
+            setEmailCheck({ state: 'exists', hint: 'This email is already registered.' });
+          } else if (data.valid === false && data.reason === 'format') {
+            setEmailCheck({ state: 'invalid', hint: "That email address doesn't look right." });
+          } else if (data.valid === false) {
+            setEmailCheck({ state: 'no-mx', hint: "This email domain can't receive mail — check for typos." });
+          } else if (data.deliverable === false) {
+            setEmailCheck({ state: 'no-mailbox', hint: "This mailbox doesn't exist — the address can't receive mail. Check for typos." });
+          } else if (data.suggestion) {
+            setEmailCheck({ state: 'invalid', hint: 'Did you mean', suggestion: String(data.suggestion) });
+          } else {
+            setEmailCheck({ state: 'ok', hint: '' });
+          }
+        } catch {
+          setEmailCheck(null);
+        }
+      })();
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [isSignup, email]);
+
+  // Resend cooldown tick + persistence across reloads (same contract as the
+  // app's AsyncStorage key): requesting another email invalidates older
+  // links, so the newest one must stay findable for 60s.
+  useEffect(() => {
+    if (!verificationPending) return;
+    try {
+      const raw = localStorage.getItem(RESEND_COOLDOWN_KEY);
+      if (raw) {
+        const stored = JSON.parse(raw) as { email?: unknown; until?: unknown };
+        if (String(stored.email ?? '') === verificationPending.email) {
+          const remaining = Math.ceil((Number(stored.until) - Date.now()) / 1000);
+          setResendCooldown(Number.isFinite(remaining) && remaining > 0 ? remaining : 0);
+        }
+      }
+    } catch {
+      // unreadable cooldown — treat as elapsed
+    }
+    if (resendCooldown > 0) {
+      const timer = window.setInterval(
+        () => setResendCooldown(current => Math.max(0, current - 1)),
+        1000,
+      );
+      return () => window.clearInterval(timer);
+    }
+    return undefined;
+  }, [verificationPending, resendCooldown]);
+
+  const startResendCooldown = (emailAddress: string) => {
+    setResendCooldown(RESEND_COOLDOWN_SECONDS);
+    try {
+      localStorage.setItem(
+        RESEND_COOLDOWN_KEY,
+        JSON.stringify({ email: emailAddress, until: Date.now() + RESEND_COOLDOWN_SECONDS * 1000 }),
+      );
+    } catch {
+      // storage unavailable — the in-memory cooldown still applies
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!verificationPending?.email || resendCooldown > 0 || resendingVerification) return;
+    setResendingVerification(true);
+    setError('');
+    try {
+      await resendVerification?.(verificationPending.email);
+      startResendCooldown(verificationPending.email);
+      setError('');
+    } catch (resendError) {
+      setError(friendlyAuthError(resendError));
+    } finally {
+      setResendingVerification(false);
+    }
+  };
+
+  const handleCheckVerification = async () => {
+    if (!verificationPending?.email || checkingVerification) return;
+    if (!password) {
+      setVerificationPending(null);
+      setSentKind('');
+      setError('Enter your password to finish signing in.');
+      return;
+    }
+    setCheckingVerification(true);
+    setError('');
+    try {
+      await signIn?.(verificationPending.email, password);
+      setVerificationPending(null);
+      navigate('/');
+    } catch (checkError) {
+      if (checkError instanceof EmailVerificationRequiredError) {
+        setError('Still not confirmed. Open the newest email and select “Confirm email address”, then try again.');
+      } else {
+        setError(friendlyAuthError(checkError));
+      }
+    } finally {
+      setCheckingVerification(false);
+    }
+  };
+
+  const exitVerification = (target: 'login' | 'signup') => {
+    setVerificationPending(null);
+    setError('');
+    navigate(target === 'signup' ? '/signup' : '/login', { replace: true });
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
     if (isSignup) {
-      const issue = passwordIssue(password);
-      if (issue) { setError(issue); return; }
+      const emailIssue = emailProblemOrTypo(email);
+      if (emailIssue) { setError(emailIssue); return; }
+      if (emailCheck?.state === 'exists') { setError('This email is already registered. Switch to sign in instead.'); return; }
+      if (emailCheck?.state === 'no-mx') { setError("This email domain can't receive mail — double-check the address."); return; }
+      // Mailbox-level verdict (verify-email edge function): a confirmed
+      // missing mailbox would burn a Supabase confirmation email for nothing
+      // — block before submit, exactly like the app.
+      if (emailCheck?.state === 'no-mailbox') { setError("This mailbox doesn't exist — the address can't receive the verification email. Double-check it."); return; }
+      const passwordIssue = passwordProblem(password);
+      if (passwordIssue) { setError(passwordIssue); return; }
+      if (password !== confirmPassword) { setError('The two passwords don’t match. Re-enter them.'); return; }
       if (usernameState === 'taken') { setError('That username is already taken. Choose another one.'); return; }
       if (usernameState === 'checking') { setError('Please wait while we check your username.'); return; }
+      if (!acceptedTerms) { setError('Accept the Terms and Privacy policy to continue.'); return; }
     }
 
     setLoading(true);
@@ -617,22 +934,30 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
         await signIn?.(email, password);
         navigate('/');
       } else {
-        await signUp?.(email, password, cleanUsername(username));
-        setSentKind('signup');
-        setPassword('');
+        const result = await signUp?.(
+          email,
+          password,
+          cleanUsername(username),
+          new Date().toISOString(),
+        );
+        if (result?.requiresEmailConfirmation) {
+          // The account exists but needs the confirmation link — hand over
+          // to the verification checklist (resend + guided sign-in retry).
+          setVerificationPending({ email: email.trim() });
+          setPassword('');
+          setConfirmPassword('');
+        } else {
+          // Confirmations disabled or session returned directly — signed in.
+          navigate('/');
+        }
       }
     } catch (authError) {
-      console.error('Auth error:', authError);
-      const err = authError as AuthErrorLike | undefined;
-      const message = err?.message
-        ? (typeof err.message === 'string' ? err.message : JSON.stringify(err.message))
-        : err?.error_description || err?.error || 'Something went wrong. Please try again.';
-      if (/legacy api keys are disabled/i.test(message)) {
-        setError(
-          'Sign-in is not available in this environment yet. The Supabase project still has a legacy key; replace VITE_SUPABASE_ANON_KEY with the project’s current publishable key.',
-        );
+      if (authError instanceof EmailVerificationRequiredError) {
+        setVerificationPending({
+          email: authError.email || email.trim(),
+        });
       } else {
-        setError(message);
+        setError(friendlyAuthError(authError));
       }
     } finally {
       setLoading(false);
@@ -642,8 +967,9 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
   const handleRecoveryRequest = async (event: FormEvent) => {
     event.preventDefault();
     setError('');
-    if (!email) {
-      setError('Enter the email address associated with your Aniraku account.');
+    const emailIssue = validateEmail(email);
+    if (emailIssue) {
+      setError(emailIssue);
       return;
     }
     if (!isSupabaseConfigured) {
@@ -659,19 +985,28 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
       if (recoveryError) throw recoveryError;
       setSentKind('recovery');
     } catch (recoveryError) {
-      const err = recoveryError as AuthErrorLike | undefined;
-      setError(err?.message || 'We could not send the recovery email. Please try again.');
+      setError(friendlyAuthError(recoveryError) || 'We could not send the recovery email. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
-  const title = isForgot ? 'Reset your password' : isLogin ? 'Welcome back' : 'Create account';
-  const subtitle = isForgot
-    ? 'Enter your email and we’ll send you a secure recovery link.'
-    : isLogin
-      ? 'Sign in to continue watching on Aniraku.'
-      : 'Join Aniraku to keep your watch history, ratings, and bookmarks in sync.';
+  const pending = Boolean(verificationPending) && !isForgot;
+  const strength = passwordStrength(password);
+  const title = pending
+    ? 'Check your inbox'
+    : isForgot
+      ? 'Reset your password'
+      : isLogin
+        ? 'Welcome back'
+        : 'Create account';
+  const subtitle = pending
+    ? 'One click on the confirmation link finishes setting up your account.'
+    : isForgot
+      ? 'Enter your email and we’ll send you a secure recovery link.'
+      : isLogin
+        ? 'Sign in to continue watching on Aniraku.'
+        : 'Join Aniraku to keep your watch history, ratings, and bookmarks in sync.';
 
   return (
     <Wrapper id='main'>
@@ -726,15 +1061,48 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
                 </Message>
               )}
 
-              {sentKind === 'signup' ? (
-                <Notice>
-                  <FontAwesomeIcon icon={faEnvelopeOpenText} aria-hidden='true' />
-                  <span>
-                    <strong>Check your inbox</strong><br />
-                    We sent an activation link to <strong>{email}</strong>.<br />
-                    Check spam or junk if it does not arrive within a few minutes.
-                  </span>
-                </Notice>
+              {pending && verificationPending ? (
+                <VerificationCard>
+                  <VerificationHeading>
+                    <FontAwesomeIcon icon={faEnvelopeOpenText} aria-hidden='true' />{' '}
+                    Email not confirmed yet
+                  </VerificationHeading>
+                  <PendingAddress>{verificationPending.email}</PendingAddress>
+                  <VerificationSteps>
+                    <li>Open that inbox — the Aniraku mail usually arrives within a minute.</li>
+                    <li>Select “Confirm email address” inside the email.</li>
+                    <li>Nothing there? Check Spam/Junk and the Promotions or Updates tabs.</li>
+                    <li>Come back here and sign in below. Newer links replace older ones; links expire after 24 hours.</li>
+                  </VerificationSteps>
+                  {error && (
+                    <Message $tone='error' role='alert'>
+                      <FontAwesomeIcon icon={faCircleExclamation} aria-hidden='true' />
+                      <span>{error}</span>
+                    </Message>
+                  )}
+                  <VerificationActions>
+                    <Submit type='button' $loading={checkingVerification} disabled={checkingVerification} onClick={handleCheckVerification}>
+                      {checkingVerification && <Spinner aria-hidden='true' />}
+                      {checkingVerification ? 'Checking…' : password ? 'I’ve confirmed — sign in' : 'I’ve confirmed — continue'}
+                    </Submit>
+                    <Submit
+                      type='button'
+                      $loading={resendingVerification}
+                      disabled={resendingVerification || checkingVerification || resendCooldown > 0}
+                      onClick={handleResendVerification}
+                    >
+                      {resendingVerification && <Spinner aria-hidden='true' />}
+                      {resendingVerification
+                        ? 'Sending…'
+                        : resendCooldown > 0
+                          ? `Resend available in ${resendCooldown}s`
+                          : 'Send another email'}
+                    </Submit>
+                    <VerificationSecondary type='button' onClick={() => exitVerification(isLogin ? 'login' : 'signup')}>
+                      {isLogin ? 'Back to sign in' : 'Use a different email'}
+                    </VerificationSecondary>
+                  </VerificationActions>
+                </VerificationCard>
               ) : sentKind === 'recovery' ? (
                 <Notice>
                   <FontAwesomeIcon icon={faEnvelopeOpenText} aria-hidden='true' />
@@ -784,6 +1152,33 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
                     <InputWrap>
                       <Input id='auth-email' type='email' autoComplete='email' value={email} onChange={event => setEmail(event.target.value)} required placeholder='you@example.com' />
                     </InputWrap>
+                    {isSignup && emailCheck && emailCheck.state !== 'ok' && emailCheck.state !== 'checking' ? (
+                      emailCheck.state === 'exists' ? (
+                        <HintActionRow>
+                          <LiveHint $tone='error' role='alert'>
+                            This email is already registered.
+                          </LiveHint>
+                          <HintAction type='button' onClick={() => navigate('/login', { replace: true })}>
+                            Sign in instead
+                          </HintAction>
+                        </HintActionRow>
+                      ) : emailCheck.suggestion ? (
+                        <HintActionRow>
+                          <LiveHint $tone='muted'>Did you mean</LiveHint>
+                          <SuggestionButton
+                            type='button'
+                            onClick={() => {
+                              if (emailCheck.suggestion) setEmail(emailCheck.suggestion);
+                            }}
+                          >
+                            {emailCheck.suggestion}
+                          </SuggestionButton>
+                          <LiveHint $tone='muted'>?</LiveHint>
+                        </HintActionRow>
+                      ) : (
+                        <LiveHint $tone='error' role='alert'>{emailCheck.hint}</LiveHint>
+                      )
+                    ) : null}
                   </Field>
 
                   <Field>
@@ -803,29 +1198,102 @@ const Auth = ({ mode }: { mode: 'login' | 'signup' | 'forgot' }) => {
                       </PasswordToggle>
                     </InputWrap>
                     {isSignup && (
-                      <PasswordHint
-                        $tone={password ? (passwordIssue(password) ? 'error' : 'ok') : 'idle'}
-                        aria-live='polite'
-                      >
-                        {password
-                          ? passwordIssue(password) || 'Looks good.'
-                          : '8+ characters, with at least one uppercase letter and a number.'}
-                      </PasswordHint>
+                      <>
+                        <StrengthBars aria-hidden='true'>
+                          {[0, 1, 2].map(step => (
+                            <StrengthBar
+                              key={step}
+                              $tone={
+                                strength.score > step
+                                  ? strength.score === 1
+                                    ? 'weak'
+                                    : strength.score === 2
+                                      ? 'good'
+                                      : 'strong'
+                                  : 'off'
+                              }
+                            />
+                          ))}
+                        </StrengthBars>
+                        <StrengthLabel
+                          $tone={
+                            strength.score === 0
+                              ? 'idle'
+                              : strength.score === 1
+                                ? 'weak'
+                                : strength.score === 2
+                                  ? 'good'
+                                  : 'strong'
+                          }
+                          aria-live='polite'
+                        >
+                          {password ? `Password strength: ${strength.label}` : 'Use 8+ characters — mix letters, numbers, and a symbol for a stronger password.'}
+                        </StrengthLabel>
+                      </>
                     )}
                   </Field>
+
+                  {isSignup && (
+                    <Field>
+                      <LabelRow>
+                        <Label htmlFor='auth-confirm-password'>Confirm password</Label>
+                      </LabelRow>
+                      <InputWrap>
+                        <PasswordInput
+                          id='auth-confirm-password'
+                          type={showPassword ? 'text' : 'password'}
+                          autoComplete='new-password'
+                          value={confirmPassword}
+                          onChange={event => setConfirmPassword(event.target.value)}
+                          required
+                          placeholder='Repeat the password'
+                        />
+                      </InputWrap>
+                      {confirmPassword ? (
+                        confirmPassword === password ? (
+                          <LiveHint $tone='ok'>Passwords match.</LiveHint>
+                        ) : (
+                          <LiveHint $tone='error' role='alert'>Passwords don’t match yet.</LiveHint>
+                        )
+                      ) : null}
+                    </Field>
+                  )}
+
+                  {isSignup && (
+                    <TermsRow>
+                      <input
+                        type='checkbox'
+                        checked={acceptedTerms}
+                        onChange={event => setAcceptedTerms(event.target.checked)}
+                        style={{
+                          position: 'absolute',
+                          width: 1,
+                          height: 1,
+                          margin: -1,
+                          overflow: 'hidden',
+                          clip: 'rect(0 0 0 0)',
+                          whiteSpace: 'nowrap',
+                        }}
+                      />
+                      <TermsBox
+                        $checked={acceptedTerms}
+                        aria-hidden='true'
+                      >
+                        {acceptedTerms ? '✓' : ''}
+                      </TermsBox>
+                      <TermsText>
+                        I agree to the{' '}
+                        <Link to='/terms' target='_blank' rel='noopener noreferrer'>Terms</Link>
+                        {' '}and the{' '}
+                        <Link to='/privacy' target='_blank' rel='noopener noreferrer'>Privacy Policy</Link>.
+                      </TermsText>
+                    </TermsRow>
+                  )}
 
                   <Submit type='submit' $loading={loading} disabled={loading}>
                     {loading && <Spinner aria-hidden='true' />}
                     {loading ? 'Please wait…' : isLogin ? 'Sign in' : 'Create account'}
                   </Submit>
-
-                  {isSignup && (
-                    <TermsNote>
-                      By creating an account you agree to our{' '}
-                      <Link to='/terms'>Terms</Link> and{' '}
-                      <Link to='/privacy'>Privacy Policy</Link>.
-                    </TermsNote>
-                  )}
                 </form>
               )}
 
