@@ -34,7 +34,6 @@ import BottomNav from './components/Navigation/BottomNav';
 // Support modal behind the navbar heart (event-driven via
 // `aniraku:open-support`; also auto-prompts after 30 min active time).
 import SupportPrompt from './components/SupportPrompt';
-import AnnouncementModal from './components/AnnouncementModal';
 import './components/global-chrome.css';
 // Global crash boundary (wraps everything below the nav so a caught crash
 // still leaves the navbar alive for the resetKey route change), the AniList
@@ -158,15 +157,21 @@ function App() {
       if (document.visibilityState === 'visible') run();
     };
     document.addEventListener('visibilitychange', onVisible);
-    // First pass on app boot (deferred past first paint).
-    const deferred = requestIdleCallback
-      ? requestIdleCallback(() => run(), { timeout: 2500 })
+    // First pass on app boot (deferred past first paint). iOS Safari does not
+    // expose requestIdleCallback as a global identifier on every version;
+    // referencing the bare name throws a ReferenceError and blanks the app.
+    const idleCallback =
+      typeof window.requestIdleCallback === 'function'
+        ? window.requestIdleCallback.bind(window)
+        : null;
+    const deferred = idleCallback
+      ? idleCallback(() => run(), { timeout: 2500 })
       : window.setTimeout(run, 2500);
     return () => {
       cancelled = true;
       unsubscribe();
       document.removeEventListener('visibilitychange', onVisible);
-      if (typeof deferred !== 'number') cancelAnimationFrame(deferred);
+      if (idleCallback) window.cancelIdleCallback(deferred);
       else clearTimeout(deferred);
     };
   }, []);
@@ -192,7 +197,6 @@ function App() {
               <GlobalShortcutsBridge />
               <ShortcutsPopup />
               <SupportPrompt />
-              <AnnouncementModal />
               <ScrollToTop />
               <TrackPageViews />
               <div className='appMain' style={{ minHeight: '35rem' }}>
