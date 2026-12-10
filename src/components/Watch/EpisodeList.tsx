@@ -382,6 +382,11 @@ const SearchInput = styled.input`
   &::placeholder {
     color: var(--global-text-muted);
   }
+
+  /* iOS Safari zooms the page when focusing text fields below 16px. */
+  @media (pointer: coarse) {
+    font-size: 16px;
+  }
 `;
 
 const Icon = styled.div`
