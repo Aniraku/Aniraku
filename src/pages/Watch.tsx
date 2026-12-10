@@ -2026,6 +2026,18 @@ const WatchInner: React.FC = () => {
   const playerPoster = currentEpisode.image || selectedBackgroundImage;
   const handlePlayerReady = useCallback(() => setPlayerReady(true), []);
 
+  // Warm the browser cache for the placeholder/player artwork the moment it
+  // is known, so the loading shell shows the episode still immediately and
+  // the hand-off to the live player's own poster layer never flashes black
+  // while the image decodes. The EpisodeList uses the same URL, so this also
+  // reuses — and warms — the grid's lazy thumbnails.
+  useEffect(() => {
+    if (!playerPoster) return;
+    const warm = new Image();
+    warm.decoding = 'async';
+    warm.src = playerPoster;
+  }, [playerPoster]);
+
   // A new episode/language/server re-arms the shell. The timeout is a
   // safety valve: if the source dies before a frame arrives, reveal the
   // player's own error/retry UI instead of covering it forever.
