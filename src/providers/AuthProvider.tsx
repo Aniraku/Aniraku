@@ -11,12 +11,14 @@ import {
   useEffect,
   useCallback,
   useMemo,
+  useRef,
   type ReactNode,
 } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { defaultAvatar } from '../lib/avatars';
 import { buildProfileSeed, isUnverifiedEmailUser } from '../lib/accountSessionPolicy';
+import { clearUserAvatar, resolveUserAvatarUrl } from '../lib/userAvatars';
 
 const PROFILE_COLUMNS =
   'id, username, display_name, bio, avatar_url, banner_url, location, socials, created_at';
@@ -49,10 +51,13 @@ export interface AuthContextValue {
   profile: ProfileRow | null;
   isAdmin: boolean;
   loading: boolean;
+  /** Owner-only signed URL for a private uploaded avatar, when one exists. */
+  uploadedAvatarUrl: string | null;
   signUp: (
     email: string,
     password: string,
-    username?: string
+    username?: string,
+    termsAcceptedAt?: string
   ) => Promise<{
     user: User | null;
     session: unknown;
@@ -62,9 +67,28 @@ export interface AuthContextValue {
     email: string,
     password: string
   ) => Promise<{ user: User; session: unknown }>;
+  resendVerification: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   updateProfile: (updates: ProfileUpdates) => Promise<void>;
+  /** Re-mints the owner-only signed URL after an upload or on return. */
+  refreshAvatar: () => Promise<void>;
   isSupabaseConfigured: boolean;
+}
+
+/**
+ * A sign-in that reached Supabase but stopped at the unconfirmed-email gate.
+ * The auth screen catches this to offer the verification checklist (resend
+ * with cooldown) instead of a dead-end "invalid credentials"-style message.
+ */
+export class EmailVerificationRequiredError extends Error {
+  readonly email: string | null;
+  constructor(email?: string | null) {
+    super(
+      'Please verify your email address before signing in. Check your inbox for the confirmation link.',
+    );
+    this.name = 'EmailVerificationRequiredError';
+    this.email = String(email ?? '').trim() || null;
+  }
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null);
@@ -99,12 +123,16 @@ interface AuthErrorLike {
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
+  const [uploadedAvatarUrl, setUploadedAvatarUrl] = useState<string | null>(
+    null,
+  );
   const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const clearAuthState = useCallback(() => {
     setUser(null);
     setProfile(null);
+    setUploadedAvatarUrl(null);
     setIsAdmin(false);
     setLoading(false);
   }, []);
@@ -162,6 +190,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setLoading(false);
     }
+    // Uploaded avatars live in an owner-only table/bucket. A missing table on
+    // an older project simply means "no uploaded avatar" — never a failure.
+    const signed = await resolveUserAvatarUrl(authenticatedUser.id);
+    setUploadedAvatarUrl(signed);
   }, []);
 
   useEffect(() => {
@@ -180,6 +212,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       if (!claimedUser) {
         setUser(null);
         setProfile(null);
+        setUploadedAvatarUrl(null);
         setIsAdmin(false);
         setLoading(false);
         return;
@@ -239,13 +272,26 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => { mounted = false; subscription.unsubscribe(); };
   }, [fetchProfile, rejectUnverifiedSession]);
 
-  const signUp = useCallback(async (email: string, password: string, username?: string) => {
+  const signUp = useCallback(async (
+    email: string,
+    password: string,
+    username?: string,
+    termsAcceptedAt?: string,
+  ) => {
     const clean = sanitizeUsername(username || email.split('@')[0]);
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        data: { username: clean, display_name: clean },
+        data: {
+          username: clean,
+          display_name: clean,
+          // Legal record, mirrored on the app client: set only from the
+          // required Terms checkbox on the sign-up form.
+          ...(termsAcceptedAt
+            ? { terms_accepted_at: termsAcceptedAt }
+            : {}),
+        },
         // Confirm link returns to the CURRENT host — dev (localhost:3000) and
         // prod (https://www.aniraku.tech) both land signed-in, instead of
         // always bouncing to the Site URL and stranding localhost sessions.
@@ -273,22 +319,38 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // or refresh, including sessions created before email verification.
       clearAuthState();
       await supabase.auth.signOut({ scope: 'local' });
+      // Unconfirmed accounts are refused at the password step with
+      // `email_not_confirmed`. Surface the typed error so the auth screen can
+      // show the verification checklist (resend + retry) for the exact
+      // address instead of a dead-end failure.
+      if ((error as { code?: string }).code === 'email_not_confirmed') {
+        throw new EmailVerificationRequiredError(email);
+      }
       throw error;
     }
     if (data.user && isUnverifiedEmailUser(data.user)) {
       clearAuthState();
       await supabase.auth.signOut({ scope: 'local' });
-      throw new Error('Please verify your email address before signing in. Check your inbox for the confirmation link.');
+      throw new EmailVerificationRequiredError(email);
     }
     const { data: verifiedUserData, error: verifiedUserError } = await supabase.auth.getUser(data.session?.access_token);
     const verifiedUser = verifiedUserData?.user || null;
     if (verifiedUserError || !verifiedUser || verifiedUser.id !== data.user?.id || isUnverifiedEmailUser(verifiedUser)) {
       clearAuthState();
       await supabase.auth.signOut({ scope: 'local' });
-      throw new Error('Your account must be verified before signing in.');
+      throw new EmailVerificationRequiredError(email);
     }
     return { ...data, user: verifiedUser };
   }, [clearAuthState]);
+
+  const resendVerification = useCallback(async (email: string) => {
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: email.trim(),
+      options: { emailRedirectTo: `${window.location.origin}/` },
+    });
+    if (error) throw error;
+  }, []);
 
   const signOut = useCallback(async () => {
     try {
@@ -310,6 +372,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     }
     setUser(null);
     setProfile(null);
+    setUploadedAvatarUrl(null);
     setIsAdmin(false);
   }, []);
 
@@ -317,9 +380,25 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     if (!user) return;
     const { id: _id, ...fields } = updates;
     if (fields.username) fields.username = sanitizeUsername(fields.username);
+    // Trust boundary: the URL is persisted to the profile row and rendered by
+    // every client. Accept https only, capped in length — never data:, file:,
+    // or oversized payloads that bloat the row.
+    if (fields.avatar_url !== undefined) {
+      const url = String(fields.avatar_url ?? '').trim();
+      if (url && (!/^https:\/\//i.test(url) || url.length > 1000)) {
+        throw new Error('That avatar image is not supported.');
+      }
+      fields.avatar_url = url || null;
+    }
     // Use .update() to avoid NOT NULL violation on username when only updating avatar/bio
     const { error } = await supabase.from('profiles').update(fields).eq('id', user.id);
     if (error) throw error;
+    if (fields.avatar_url !== undefined && fields.avatar_url) {
+      // Choosing a public preset retires the private upload — the two avatar
+      // sources never compete, and the uploaded object does not linger.
+      await clearUserAvatar(user.id).catch(() => {});
+      setUploadedAvatarUrl(null);
+    }
     if (fields.username || fields.display_name) {
       const { error: metaErr } = await supabase.auth.updateUser({
         data: {
@@ -332,17 +411,47 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setProfile(prev => ({ ...prev, ...fields }));
   }, [user]);
 
+  /** Re-mints the owner-only signed URL after an upload or on tab return. */
+  const lastAvatarRefreshRef = useRef(0);
+  const refreshAvatar = useCallback(async () => {
+    const userId = user?.id;
+    lastAvatarRefreshRef.current = Date.now();
+    setUploadedAvatarUrl(userId ? await resolveUserAvatarUrl(userId) : null);
+  }, [user?.id]);
+
+  // Signed avatar URLs are 24h bearer links — a long-lived tab outlives them
+  // and the avatar would silently go dark. Re-mint (throttled to 10 min)
+  // whenever the tab becomes visible or focused again, mirroring the app's
+  // foreground refresh in its auth provider.
+  useEffect(() => {
+    if (!isSupabaseConfigured || !user?.id) return undefined;
+    const onVisible = () => {
+      if (document.hidden) return;
+      if (Date.now() - lastAvatarRefreshRef.current < 10 * 60 * 1000) return;
+      void refreshAvatar();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
+  }, [user?.id, refreshAvatar]);
+
   const ctx = useMemo<AuthContextValue>(() => ({
     user,
     profile,
     isAdmin,
     loading,
+    uploadedAvatarUrl,
     signUp,
     signIn,
+    resendVerification,
     signOut,
     updateProfile,
+    refreshAvatar,
     isSupabaseConfigured,
-  }), [user, profile, isAdmin, loading, signUp, signIn, signOut, updateProfile]);
+  }), [user, profile, isAdmin, loading, uploadedAvatarUrl, signUp, signIn, resendVerification, signOut, updateProfile, refreshAvatar]);
 
   return (
     <AuthContext.Provider value={ctx}>
