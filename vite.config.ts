@@ -63,8 +63,31 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
           // CacheFirst instead — they're content-hashed immutable URLs, so
           // a cache hit is always correct.
           globPatterns: ['**/*.{css,html,woff2,svg}'],
-          navigateFallback: 'index.html', // SPA offline shell
+          // Navigation must always try the network first. The old
+          // navigateFallback served the precached index before the network,
+          // so after a deployment an old cached index could point at deleted
+          // hashed chunks — a white screen, especially on iOS Safari/PWA
+          // where service-worker updates can lag. NetworkFirst keeps the
+          // deployed shell fresh and falls back to the last good document
+          // only when the network is unavailable.
+          cleanupOutdatedCaches: true,
+          // Disable the plugin's default navigation route. A precached
+          // index.html is served before the network after a deploy and can
+          // point at deleted hashed chunks — the iOS blank-screen failure.
+          // Navigation is handled by the NetworkFirst route below.
+          navigateFallback: null as unknown as string,
           runtimeCaching: [
+            {
+              urlPattern: ({ request }: { request: Request }) =>
+                request.mode === 'navigate',
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'aniraku-documents-v2',
+                networkTimeoutSeconds: 4,
+                expiration: { maxEntries: 8 },
+                cacheableResponse: { statuses: [200] },
+              },
+            },
             {
               urlPattern: ({ url }: { url: URL }) =>
                 url.pathname.startsWith('/assets/') ||
@@ -84,21 +107,6 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
           // clientsClaim hands existing tabs over on next navigation.
           skipWaiting: true,
           clientsClaim: true,
-          // Explicit denylist so the SW NEVER serves the app shell for
-          // non-HTML URLs (SEO files, manifests, PWA internals). Without
-          // this, a navigation to /sitemap.xml could render the SPA 404
-          // page from cache instead of the real XML.
-          navigateFallbackDenylist: [
-            /^\/_/,
-            /\/[^/?]+\.[^/]+$/,
-            /^\/sitemap\.xml$/,
-            /^\/sitemaps\//,
-            /^\/robots\.txt$/,
-            /^\/manifest\.json$/,
-            /^\/sw\.js$/,
-            /^\/registerSW\.js$/,
-            /^\/workbox-.*\.js$/,
-          ],
         },
       }),
     ],
@@ -106,6 +114,11 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
     build: {
       chunkSizeWarningLimit: 2000, // Control the size before showing a warning for chunk size
       outDir: 'dist', // Specify your desired output directory
+      // Vite's modern default can emit syntax newer than older iPhones
+      // accept; a blank page on every route is the usual symptom. Target
+      // Safari 14 (iOS 14+) so the entry bundle parses on older iOS Safari.
+      target: 'safari14',
+      cssTarget: 'safari14',
       rollupOptions: {
         output: {
           // Vite 8 / Rolldown: advancedChunks replaces the old
