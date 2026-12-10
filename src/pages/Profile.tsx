@@ -44,6 +44,9 @@ import {
   startImportJob,
   subscribeExportJobs,
   subscribeImportJobs,
+  syncProviderStatus,
+  tokenHealth,
+  tokenIsExpired,
   PROVIDER_LABELS,
   type ExportJobs,
   type ExportJobStatus,
@@ -543,6 +546,16 @@ const ProviderBadge = styled.span<{ $connected: boolean }>`
 const ProviderMeta = styled.div`
   margin-top: 0.2rem;
   color: var(--global-text-muted);
+  font-size: 0.74rem;
+`;
+
+/* OAuth grant health, Settings-parity (lib/sync.ts tokenHealth): amber-ish
+   while time remains, red once the token expired — the 401 class of failure
+   users hit as a stalled import/export. */
+const ProviderToken = styled.span<{ $stale?: boolean }>`
+  display: block;
+  margin-top: 0.15rem;
+  color: ${p => (p.$stale ? '#fca5a5' : 'var(--global-text-muted)')};
   font-size: 0.74rem;
 `;
 
@@ -1630,6 +1643,10 @@ export const Profile: React.FC = () => {
 
               {['mal', 'anilist'].map((provider) => {
                 const connected = providerConnected(provider);
+                // Shared status view (lib/sync.ts) — carries the OAuth expiry
+                // so the Library rows can warn about the expired-token 401
+                // class exactly like the Settings rows do.
+                const health = syncProviderStatus(syncStatus?.[provider]);
                 const result = syncResult[provider];
                 const exportJob = exportJobs[provider];
                 const importJob = importJobs[provider];
@@ -1659,6 +1676,13 @@ export const Profile: React.FC = () => {
                             ? `Ready as ${providerUsername(provider) || 'your account'}`
                             : 'Connect this account in Settings to import or export'}
                         </ProviderMeta>
+                        {connected && health.expiresAt ? (
+                          <ProviderToken
+                            $stale={tokenIsExpired(health.expiresAt)}
+                          >
+                            {tokenHealth(health.expiresAt)}
+                          </ProviderToken>
+                        ) : null}
                       </ProviderInfo>
                       {connected ? (
                         <BtnRow>
