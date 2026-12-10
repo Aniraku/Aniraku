@@ -56,6 +56,11 @@ import {
 import { normalizeListStatus, type ListStatus } from '../lib/listStatus';
 import ProviderIcon from '../components/ProviderIcon';
 import { showToast } from '../components/Toaster';
+// "Download my data": account JSON export (app-parity contract).
+import {
+  buildAccountExport,
+  downloadAccountExport,
+} from '../lib/accountExport';
 
 // Same as the.vh helper (visually hidden heading)
 const VisuallyHidden = styled.h1`
@@ -1244,6 +1249,29 @@ export const Profile: React.FC = () => {
     }
   };
 
+  // Download my data: build the export payload, then hand the JSON to the
+  // browser. Guest clicks are pointed at sign-in first.
+  const [exportingData, setExportingData] = useState(false);
+  const handleDownloadData = async () => {
+    if (!user) {
+      showToast('Sign in to download your data.', { type: 'warning' });
+      return;
+    }
+    setExportingData(true);
+    try {
+      const payload = await buildAccountExport();
+      downloadAccountExport(payload);
+      showToast('Data export downloaded.', { type: 'success' });
+    } catch (err) {
+      showToast(
+        (err as Error).message || 'The export could not be built.',
+        { type: 'error' },
+      );
+    } finally {
+      setExportingData(false);
+    }
+  };
+
   // Library import / export.
   // Both run as background jobs (auto-loop on `limited`, per-provider
   // mutex): Import pulls provider library → bookmarks + statuses +
@@ -1785,6 +1813,37 @@ export const Profile: React.FC = () => {
                   </LibraryRow>
                 );
               })}
+
+              {/* Download my data — one JSON file with the account's
+                  bookmarks, watch history and device preferences (the same
+                  contract the Android app exports; never any credentials). */}
+              <LibraryRow>
+                <LibraryRowHead>
+                  <ProviderGlyphBox $connected={false}>
+                    <FaLock size={18} aria-hidden='true' />
+                  </ProviderGlyphBox>
+                  <ProviderInfo>
+                    <ProviderHead>
+                      <ProviderName>Download my data</ProviderName>
+                    </ProviderHead>
+                    <ProviderMeta>
+                      One JSON file with your bookmarks, watch history and
+                      preferences — the same export the Aniraku app offers.
+                      Never contains credentials.
+                    </ProviderMeta>
+                  </ProviderInfo>
+                  <BtnRow>
+                    <SmallBtn
+                      $primary
+                      type='button'
+                      disabled={exportingData}
+                      onClick={() => void handleDownloadData()}
+                    >
+                      {exportingData ? 'Preparing…' : 'Download JSON'}
+                    </SmallBtn>
+                  </BtnRow>
+                </LibraryRowHead>
+              </LibraryRow>
             </ListSection>
           ))}
       </ProfileShell>
