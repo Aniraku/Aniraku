@@ -71,6 +71,10 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
           // deployed shell fresh and falls back to the last good document
           // only when the network is unavailable.
           cleanupOutdatedCaches: true,
+          // Self-heal already-open tabs that are stuck on a precached old
+          // index whose hashed chunks no longer exist. The new worker
+          // navigates controlled pages once on activation.
+          importScripts: ['/sw-recovery.js'],
           // Disable the plugin's default navigation route. A precached
           // index.html is served before the network after a deploy and can
           // point at deleted hashed chunks — the iOS blank-screen failure.
