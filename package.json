@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "sitemap": "node scripts/generate-sitemap.mjs",
     "sitemap:fast": "node scripts/generate-sitemap.mjs --fast",
-    "check:secrets": "node scripts/check-public-dist.mjs"
+    "check:secrets": "node scripts/check-public-dist.mjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@apollo/client": "^4.3.8",
@@ -62,6 +63,7 @@
     "typescript": "^6.0.3",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2",
     "wrangler": "^4.170.0",
     "zod": "^4.6.7"
   },
