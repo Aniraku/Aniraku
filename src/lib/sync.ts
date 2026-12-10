@@ -767,6 +767,9 @@ export function ensureDataSync(userId: string | null): void {
   historySyncUser = userId;
   historySyncTimer = setInterval(() => {
     if (!historySyncUser) return;
+    // Hidden tabs skip the read-diff-merge pass entirely — the dirty rows
+    // stay queued locally and flush on the first visible tick.
+    if (document.hidden) return;
     void flushHistorySync(historySyncUser);
   }, HISTORY_SYNC_INTERVAL_MS);
 }

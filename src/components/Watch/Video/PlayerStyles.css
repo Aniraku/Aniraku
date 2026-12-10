@@ -2097,7 +2097,8 @@
 
 /* Keeps the loading shell over the real player until ArtPlayer has a
    decodable first frame. Absolute so it never changes the player's height;
-   the same poster and chrome mean the hand-off is invisible. */
+   the same poster and chrome mean the hand-off is invisible. On ready the
+   shell DISSOLVES (is-fading) instead of unmounting in a hard cut. */
 .watchPlayerLoadingOverlay {
   position: absolute;
   inset: 0;
@@ -2105,6 +2106,18 @@
   overflow: hidden;
   background: #000;
   border-radius: inherit;
+  transition: opacity 0.3s ease;
+}
+
+.watchPlayerLoadingOverlay.is-fading {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watchPlayerLoadingOverlay {
+    transition: none;
+  }
 }
 
 .watchPlayerLoadingOverlay .watchPlayerLoading {
