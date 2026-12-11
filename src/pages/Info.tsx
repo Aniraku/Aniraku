@@ -67,7 +67,8 @@ import {
 // Runtime SEO through the shared helper: title, description, keywords,
 // og/twitter, canonical, JSON-LD, and cleanup.
 import { SITE_URL, useSeo } from '../utils/seo';
-import { anilistQuery, infoPath } from '../hooks/useApi';
+import { anilistQuery, infoPath, ANIRAKU_API_BASE } from '../hooks/useApi';
+import { ensureTrackCounts, useTrackCounts } from '../lib/audioTracks';
 import { infoPathFor, watchPathFor } from '../utils/animePaths';
 import {
   resolveCharacterName,
@@ -1648,7 +1649,7 @@ const EpisodesHeader = styled.div`
   gap: 1rem;
   align-items: baseline;
   justify-content: space-between;
-  padding: 0.9rem 1rem 0.75rem;
+  padding: 1rem 1.1rem 0.85rem;
   border-bottom: 1px solid var(--line-soft);
 
   h2 {
@@ -1666,8 +1667,9 @@ const EpisodesHeader = styled.div`
   }
   span {
     color: var(--global-text-muted);
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 600;
+    letter-spacing: -0.005em;
     white-space: nowrap;
   }
 `;
@@ -1675,11 +1677,11 @@ const EpisodesHeader = styled.div`
 const EpisodeGrid = styled.div<{ $mode: EpisodeMode }>`
   display: grid;
   flex-grow: 1;
-  gap: 0.35rem;
+  gap: 0.5rem;
   align-content: start;
   min-height: 0;
   max-height: min(62vh, 46rem);
-  padding: 0.65rem;
+  padding: 0.75rem;
   overflow-y: auto;
   scrollbar-width: thin;
   /* min(20rem,100%): a fixed 20rem track overflowed the panel below ~344px
@@ -1709,7 +1711,9 @@ const EpisodeButton = styled(Link).attrs({ className: 'animFadeIn' })<{
   align-items: center;
   justify-content: center;
   min-height: 2.75rem;
-  max-height: 100px;
+  /* Row layouts own their height (thumbnail + two lines of copy); the old
+     fixed 100px cap clipped the imageList copy into the title. */
+  max-height: ${({ $row }) => ($row ? 'none' : '100px')};
   padding: var(--episode-item-padding);
   color: var(--episode-item-color);
   text-align: var(--episode-item-text-align);
@@ -1748,7 +1752,7 @@ const EpisodeButton = styled(Link).attrs({ className: 'animFadeIn' })<{
     transform: scale(1);
   }
   @media (max-width: 500px) {
-    max-height: 80px;
+    max-height: ${({ $row }) => ($row ? 'none' : '80px')};
   }
 `;
 
@@ -1760,7 +1764,9 @@ const EpLink = styled.div`
 
 const EpImageListContent = styled.div`
   display: flex;
-  gap: 0;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
 `;
 
 // (align/justify + gap rules)
@@ -1774,9 +1780,17 @@ const EpImageListHeader = styled.div`
 const EpMetaIcons = styled.div`
   display: flex;
   flex-shrink: 0;
-  gap: 0.25rem;
+  gap: 0.35rem;
   align-items: center;
   margin-bottom: 0.1rem;
+`;
+
+/* Dub mark sits with the CC mark; ember keeps it found in the quiet meta
+   row without turning it into a second badge. */
+const DubMark = styled.span`
+  display: inline-flex;
+  align-items: center;
+  color: var(--primary-accent);
 `;
 
 const EpGridContent = styled.div`
@@ -1803,17 +1817,19 @@ const EpListTitleGroup = styled.div`
 const EpImageWrapper = styled.div`
   position: relative;
   flex-shrink: 0;
+  align-self: center;
   width: 150px;
   height: 100px;
-  margin: 0;
+  margin: 0.4rem 0 0.4rem 0.4rem;
   overflow: hidden;
   background-color: var(--global-card-bg);
   border-radius: var(--global-border-radius);
-  box-shadow: 0 0 10px var(--global-shadow);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 28%);
 
   @media (max-width: 500px) {
     width: 120px;
     height: 80px;
+    margin: 0.3rem 0 0.3rem 0.3rem;
   }
 `;
 
@@ -1879,38 +1895,54 @@ const EpLabel = styled.span`
 
 const EpEpisodeNumber = styled.span<{ $strong?: boolean }>`
   display: -webkit-box;
+  min-width: 0;
   overflow: hidden;
-  line-height: 1rem;
+  line-height: 1.2;
   text-overflow: ellipsis;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
-  ${({ $strong }) => ($strong ? 'font-weight: 500;' : '')}
+  ${({ $strong }) =>
+    $strong
+      ? `
+      font-size: 0.95rem;
+      font-weight: 650;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--global-text);
+      -webkit-line-clamp: 2;
+    `
+      : ''}
+
+  @media (max-width: 500px) {
+    ${({ $strong }) => ($strong ? 'font-size: 0.88rem;' : '')}
+  }
 `;
 
-// (+ ≤500 gap/padding)
 const EpDescriptionWrapper = styled.div`
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.45rem;
+  justify-content: center;
   width: 100%;
-  padding: 0.5rem;
+  min-width: 0;
+  padding: 0.55rem 0.85rem 0.55rem 0;
 
   @media (max-width: 500px) {
-    gap: 0.15rem;
-    padding: 0.25rem 0.5rem;
+    gap: 0.4rem;
+    padding: 0.45rem 0.65rem 0.45rem 0;
   }
 `;
 
 const EpDescription = styled.div`
   display: -webkit-box;
-  height: 100%;
+  margin: 0;
   overflow: hidden;
-  font-size: 0.65rem;
-  line-height: 0.8rem;
+  font-size: 0.76rem;
+  line-height: 1.45;
   color: var(--episode-description-color);
   text-overflow: ellipsis;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   word-break: break-word;
   filter: var(--episode-description-filter);
   transition:
@@ -1919,8 +1951,9 @@ const EpDescription = styled.div`
   -webkit-box-orient: vertical;
 
   @media (max-width: 500px) {
-    font-size: 0.6rem;
-    -webkit-line-clamp: 3;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    -webkit-line-clamp: 2;
   }
 `;
 
@@ -1929,14 +1962,17 @@ const EpImageListFooter = styled.div`
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
+  margin-top: 0.1rem;
 `;
 
 const EpAirDate = styled.div`
-  font-size: 0.65rem;
+  color: var(--global-text-muted);
+  font-size: 0.7rem;
+  white-space: nowrap;
   text-align: end;
 
   @media (max-width: 500px) {
-    font-size: 0.6rem;
+    font-size: 0.66rem;
   }
 `;
 
@@ -1948,67 +1984,80 @@ const EpAirDate = styled.div`
 const EpRangeNav = styled.div`
   display: inline-flex;
   flex-shrink: 0;
-  align-items: stretch;
+  gap: 0.15rem;
+  align-items: center;
+  padding: 0.2rem;
   overflow: hidden;
-  background-color: var(--surface-2);
+  background-color: var(--surface-1);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-pill);
 `;
 
 const EpRangeBtn = styled.button`
-  display: flex;
+  display: grid;
   flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  min-height: 2.75rem;
-  color: var(--global-text);
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  color: var(--global-text-muted);
   cursor: pointer;
   background: none;
   border: none;
+  border-radius: 50%;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
 
   &:hover:not(:disabled) {
-    color: var(--primary-accent);
+    color: var(--global-text);
     background-color: var(--global-button-hover-bg);
   }
   &:focus-visible {
     outline: 2px solid var(--primary-accent);
-    outline-offset: -2px;
+    outline-offset: 2px;
   }
   &:disabled {
     cursor: default;
-    opacity: 0.35;
+    opacity: 0.3;
+  }
+
+  @media (pointer: coarse) {
+    width: 2.75rem;
+    height: 2.75rem;
   }
 `;
 
 const EpRangeLabel = styled.span`
   display: inline-flex;
-  gap: 0.3rem;
+  gap: 0.4rem;
   align-items: baseline;
   justify-content: center;
-  padding: 0.5rem 0.7rem;
-  font-size: 0.8rem;
-  font-weight: 600;
+  min-width: 7.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   color: var(--global-text);
-  border-right: 1px solid var(--line-soft);
-  border-left: 1px solid var(--line-soft);
 `;
 
 const EpRangeTotal = styled.span`
-  font-weight: 400;
   color: var(--global-text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0;
 `;
 
 // single-interval fallback: `{...Gt, alignContent: 'center'}`
 const EpIntervalBox = styled.div`
-  padding: 0.5rem 0.85rem;
-  font-size: 0.8rem;
+  padding: 0.6rem 0.95rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--global-text);
-  background-color: var(--surface-2);
+  background-color: var(--surface-1);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-pill);
   text-align: center;
@@ -2030,67 +2079,78 @@ const TabBar = styled.div`
   box-sizing: border-box;
   display: inline-flex;
   align-self: flex-start;
-  gap: 0.2rem;
-  align-items: stretch;
-  min-height: 3.05rem;
+  gap: 1.6rem;
+  align-items: center;
   max-width: 100%;
-  padding: 0.28rem;
+  padding: 0.25rem 0;
+  margin: -0.25rem 0;
   overflow-x: auto;
   white-space: nowrap;
-  background: rgba(13, 18, 16, 0.62);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-pill);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   scrollbar-width: none;
   -ms-overflow-style: none;
 
   &::-webkit-scrollbar {
     display: none;
   }
-  @media (max-width: 550px) {
-    display: flex;
-    width: 100%;
+  @media (max-width: 700px) {
+    gap: 1.15rem;
   }
 `;
 
-/* Section tabs — segmented pills, the active tab is the white block. */
+/* Section tabs — the same text-and-underline tab language as the catalog
+   sort tabs. The active section is full ink with an ember underline. */
 const Tab = styled.button<{ $active?: boolean }>`
-  display: flex;
-  flex: 0 1 auto;
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1.25rem;
+  min-height: 2.5rem;
+  padding: 0;
   line-height: 1.2;
-  font-size: 0.84rem;
-  font-weight: 650;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
   color: ${({ $active }) =>
-    $active ? 'var(--primary-accent-contrast)' : 'var(--global-text-muted)'};
+    $active ? 'var(--global-text)' : 'var(--global-text-muted)'};
   cursor: pointer;
-  background-color: ${({ $active }) =>
-    $active ? 'var(--global-text)' : 'transparent'};
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  transition:
-    color 160ms ease,
-    background-color 160ms ease;
+  background: none;
+  border: 0;
+  transition: color 160ms ease;
   -webkit-tap-highlight-color: transparent;
 
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0.4rem;
+    left: 0;
+    height: 2px;
+    background-color: var(--primary-accent);
+    border-radius: 2px;
+    transform: scaleX(${({ $active }) => ($active ? 1 : 0)});
+    transform-origin: left;
+    transition: transform 0.24s
+      var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
   &:hover {
-    color: ${({ $active }) =>
-      $active ? 'var(--primary-accent-contrast)' : 'var(--global-text)'};
-    background-color: ${({ $active }) =>
-      $active ? 'var(--global-text)' : 'rgba(244, 241, 234, 0.08)'};
+    color: var(--global-text);
   }
   &:focus-visible {
     outline: 2px solid var(--primary-accent);
     outline-offset: 2px;
+    border-radius: 4px;
   }
-  @media (max-width: 550px) {
-    padding: 0 0.9rem;
-    flex: 1 1 auto;
+
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: none;
+    }
   }
 `;
 
@@ -2997,7 +3057,7 @@ const EpToolbar = styled.div`
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-  padding: 0.55rem 0.65rem;
+  padding: 0.7rem 0.85rem;
   background-color: transparent;
   border-bottom: 1px solid var(--line-soft);
 
@@ -3186,6 +3246,14 @@ const Info: React.FC = () => {
   const [showAllTags, setShowAllTags] = useState(false);
   const titleLogo = useTitleLogo(animeId || '');
   const [titleLogoFailed, setTitleLogoFailed] = useState(false);
+  // Whole-anime sub/dub counts power the CC + mic marks on every episode
+  // row. The hook reads the local store; the effect warms it once per title
+  // through the backend's fast /track endpoint.
+  const trackCounts = useTrackCounts(animeId || '');
+  useEffect(() => {
+    if (!animeId) return;
+    void ensureTrackCounts(animeId, ANIRAKU_API_BASE);
+  }, [animeId]);
   useEffect(() => {
     setTitleLogoFailed(false);
   }, [titleLogo, animeId]);
@@ -3879,9 +3947,10 @@ const Info: React.FC = () => {
           (ep.title || '').toLowerCase().includes(episodeQuery),
       )
     : episodes.slice(episodeInterval[0], episodeInterval[1] + 1);
-  // DubCount — passed from Watch's context there; the Info route
-  // has no progress/dub source → the dub meta icon stays hidden (flagged).
-  const dubCount: number | null = null;
+  // Whole-anime dub high-water mark from lib/audioTracks; null when the
+  // backend has no track data (then no mic mark, never a guess).
+  const dubCount: number | null =
+    trackCounts && !trackCounts.missing ? trackCounts.dub : null;
 
   // Compact-details middle rows (Duration → End Date): rendered inline when
   // the anime has prequel/sequel (cut at End Date), otherwise parked inside
@@ -4885,7 +4954,7 @@ const Info: React.FC = () => {
                   </EpisodesHeader>
                   <EpToolbar>
                     {intervalOptions.length > 1 ? (
-                      <EpRangeNav>
+                      <EpRangeNav role='group' aria-label='Episode range'>
                         <EpRangeBtn
                           type='button'
                           aria-label='Previous episodes'
@@ -4894,9 +4963,11 @@ const Info: React.FC = () => {
                         >
                           <FaChevronLeft aria-hidden='true' />
                         </EpRangeBtn>
-                        <EpRangeLabel>
-                          {episodeInterval[0] + 1}–{episodeInterval[1] + 1}
-                          <EpRangeTotal>/{episodes.length}</EpRangeTotal>
+                        <EpRangeLabel aria-live='polite'>
+                          <span>
+                            {episodeInterval[0] + 1}–{episodeInterval[1] + 1}
+                          </span>
+                          <EpRangeTotal>/ {episodes.length}</EpRangeTotal>
                         </EpRangeLabel>
                         <EpRangeBtn
                           type='button'
@@ -4910,10 +4981,10 @@ const Info: React.FC = () => {
                         </EpRangeBtn>
                       </EpRangeNav>
                     ) : (
-                      /* Shows the raw interval bounds (e.g. "1 - 100") even
+                      /* Shows the raw interval bounds (e.g. "1–100") even
                          when fewer episodes exist. */
                       <EpIntervalBox>
-                        {`${episodeInterval[0] + 1} - ${episodeInterval[1] + 1}`}
+                        {`${episodeInterval[0] + 1}–${episodeInterval[1] + 1}`}
                       </EpIntervalBox>
                     )}
                     <EpFilter>
@@ -5031,7 +5102,16 @@ const Info: React.FC = () => {
                                       <CcMetaIcon size='0.9rem' />
                                       {dubCount !== null &&
                                         ep.number <= dubCount && (
-                                          <FaMicrophone size='0.75rem' />
+                                          <DubMark
+                                            role='img'
+                                            title='Dub audio available'
+                                            aria-label='Dub audio available'
+                                          >
+                                            <FaMicrophone
+                                              size='0.75rem'
+                                              aria-hidden='true'
+                                            />
+                                          </DubMark>
                                         )}
                                       {isFiller && (
                                         <FillerTagIcon size='0.9rem' />
@@ -5078,7 +5158,16 @@ const Info: React.FC = () => {
                                 <EpMetaIcons>
                                   <CcMetaIcon size='0.9rem' />
                                   {dubCount !== null && ep.number <= dubCount && (
-                                    <FaMicrophone size='0.75rem' />
+                                    <DubMark
+                                      role='img'
+                                      title='Dub audio available'
+                                      aria-label='Dub audio available'
+                                    >
+                                      <FaMicrophone
+                                        size='0.75rem'
+                                        aria-hidden='true'
+                                      />
+                                    </DubMark>
                                   )}
                                   {isFiller && <FillerTagIcon size='0.9rem' />}
                                   {rated > 0 && (

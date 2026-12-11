@@ -1,4 +1,6 @@
 import { defineConfig, loadEnv, UserConfigExport, ConfigEnv } from 'vite';
+import { Agent as HttpAgent } from 'node:http';
+import { Agent as HttpsAgent } from 'node:https';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
@@ -9,20 +11,52 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
   // You can access Vite specific env variables here like VITE_NAME using process.env.VITE_NAME
   process.env = { ...process.env, ...loadEnv(mode, process.cwd(), '') };
 
-  const localPlaybackProxy = () => {
-    const target =
-      process.env.VITE_PLAYBACK_ORIGIN || 'http://127.0.0.1:8787';
-    return {
-      target,
-      changeOrigin: true,
-      configure(proxy: any) {
-        proxy.on('proxyReq', (proxyReq: any) => {
-          proxyReq.setHeader('origin', target);
-          proxyReq.setHeader('referer', `${target}/`);
-        });
-      },
-    };
+  // The backend gates on the Aniraku Origin/Referer + a browser UA. A
+  // browser cannot set those on a cross-origin request, so the dev server
+  // rewrites them here and keeps every call same-origin.
+  const SITE_ORIGIN = 'https://www.aniraku.tech';
+  const BROWSER_UA =
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36';
+  const BACKEND_TARGET = (
+    process.env.VITE_BACKEND_ORIGIN ||
+    process.env.BACKEND_ORIGIN ||
+    'https://api.aniraku.tech'
+  ).replace(/\/+$/, '');
+  const GRAPHQL_TARGET = (
+    process.env.VITE_GRAPHQL_ORIGIN || 'https://graphql.aniraku.tech'
+  ).replace(/\/+$/, '');
+
+  // Metadata fans out in bursts (hero + rails + tabs). Keep-alive reuses the
+  // TLS connection to the backend instead of paying a handshake per query.
+  const keepAliveAgent = (target: string) =>
+    target.startsWith('https:')
+      ? new HttpsAgent({ keepAlive: true, maxSockets: 16 })
+      : new HttpAgent({ keepAlive: true, maxSockets: 16 });
+
+  const applyBackendHeaders = (proxyReq: any) => {
+    proxyReq.setHeader('origin', SITE_ORIGIN);
+    proxyReq.setHeader('referer', `${SITE_ORIGIN}/`);
+    proxyReq.setHeader('accept', 'application/json');
+    proxyReq.setHeader('accept-encoding', 'identity');
+    proxyReq.setHeader('user-agent', BROWSER_UA);
+    if (process.env.BACKEND_INTERNAL_TOKEN) {
+      proxyReq.setHeader(
+        'x-aniraku-internal',
+        process.env.BACKEND_INTERNAL_TOKEN,
+      );
+    }
   };
+
+  const backendProxy = (target: string, timeout = 45_000) => ({
+    target,
+    changeOrigin: true,
+    agent: keepAliveAgent(target),
+    timeout,
+    proxyTimeout: timeout,
+    configure(proxy: any) {
+      proxy.on('proxyReq', applyBackendHeaders);
+    },
+  });
 
   return defineConfig({
     // Unique per build. The client compares this with localStorage and
@@ -143,58 +177,21 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
     // Same-origin API in dev: mirrors the production rewrite. The backend
     // origin is a local secret (.env — gitignored), never a repo literal.
     // Prefer VITE_BACKEND_ORIGIN, then the backend-side BACKEND_ORIGIN, then
-    // a local `wrangler pages dev` on :8787. When the backend enforces the
-    // shared internal token, dev forwards it from the same .env.
+    // the deployed API. When the backend enforces the shared internal token,
+    // dev forwards it from the same .env.
     proxy: {
       // Playback + server pools must stay on the SAME backend that minted
       // the opaque k-links, or the media shield cannot decrypt them.
-      // The API guard compares Origin against the request Host, so the dev
-      // proxy must rewrite Host and Origin together (Vite 8 rewrites Host
-      // differently from Vite 5; a mismatch is a hard 403).
-      '/api/v1/proxy': localPlaybackProxy(),
-      '/api/v1/stream': localPlaybackProxy(),
-      '/api/v1/servers': localPlaybackProxy(),
+      '/api/v1/proxy': backendProxy(BACKEND_TARGET, 90_000),
+      '/api/v1/stream': backendProxy(BACKEND_TARGET, 90_000),
+      '/api/v1/servers': backendProxy(BACKEND_TARGET, 90_000),
       // AniList metadata mirror: the host gates on the Aniraku Origin and a
       // browser UA, neither of which a browser can set on a cross-origin
       // request. Proxy same-origin and add them here.
-      '/api/v1/graphql': {
-        target: 'https://graphql.aniraku.tech',
-        changeOrigin: true,
-        configure(proxy) {
-          proxy.on('proxyReq', (proxyReq) => {
-            proxyReq.setHeader('origin', 'https://www.aniraku.tech');
-            proxyReq.setHeader('referer', 'https://www.aniraku.tech/');
-            proxyReq.setHeader('accept', 'application/json');
-            proxyReq.setHeader('accept-encoding', 'identity');
-            proxyReq.setHeader(
-              'user-agent',
-              'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
-            );
-          });
-        },
-      },
-      // Metadata JSON from the deployed API — its clean encoding is reliable.
-      '/api/v1': {
-        target: process.env.VITE_BACKEND_ORIGIN || 'https://www.aniraku.tech',
-        changeOrigin: true,
-        configure(proxy) {
-          proxy.on('proxyReq', (proxyReq) => {
-            proxyReq.setHeader('origin', 'https://www.aniraku.tech');
-            proxyReq.setHeader('referer', 'https://www.aniraku.tech/');
-            proxyReq.setHeader('accept-encoding', 'identity');
-            if (process.env.BACKEND_INTERNAL_TOKEN) {
-              proxyReq.setHeader(
-                'x-aniraku-internal',
-                process.env.BACKEND_INTERNAL_TOKEN,
-              );
-            }
-          });
-        },
-      },
-      '/health': {
-        target: process.env.VITE_BACKEND_ORIGIN || 'https://www.aniraku.tech',
-        changeOrigin: true,
-      },
+      '/api/v1/graphql': backendProxy(GRAPHQL_TARGET, 15_000),
+      // Metadata JSON (episodes, info, search) from the deployed API.
+      '/api/v1': backendProxy(BACKEND_TARGET),
+      '/health': backendProxy(BACKEND_TARGET, 10_000),
     },
       port: parseInt(process.env.VITE_PORT || '3000'), // Dev on :3000 (Aniraku CORS allowlist)
       open: true, // Automatically open the default browser when starting the server

@@ -39,7 +39,7 @@ import { filterAdult, useNsfw } from '../hooks/useNsfw';
 const SimpleLayout = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: var(--section-gap);
   width: 100%;
   margin: 0 auto;
 
@@ -67,6 +67,25 @@ const TabsRoot = styled.div`
   gap: 1.25rem;
 `;
 
+/* Title and sort tabs read as one control group. Phones stack them; from
+   tablet up the tabs sit on the title's line and the pager takes the far
+   edge, mirroring where "View all" sits on the rails above. */
+const TabsHeader = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+
+  @media (min-width: 768px) {
+    flex-flow: row wrap;
+    gap: 0.5rem 2rem;
+    align-items: center;
+
+    > div {
+      flex: 1 1 18rem;
+    }
+  }
+`;
+
 const GridSection = styled.section`
   padding: 0;
   border-radius: var(--radius-md);
@@ -77,7 +96,7 @@ const GridSection = styled.section`
 const ContentSidebarLayout = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: var(--section-gap);
   width: 100%;
 
   @media (max-width: 500px) {
@@ -97,7 +116,7 @@ const MainContent = styled.div`
 const SideListRow = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: var(--section-gap);
   width: 100%;
   /* Skip off-screen rail layout/paint on low-power phones. */
   content-visibility: auto;
@@ -108,7 +127,7 @@ const SideListRow = styled.div`
 const Side = styled.aside`
   display: flex;
   flex-direction: column;
-  gap: 2.5rem;
+  gap: var(--section-gap);
   width: 100%;
   min-width: 0;
   content-visibility: auto;
@@ -489,16 +508,16 @@ const Home = () => {
 
           <MainContent>
             <TabsRoot>
-              <div className='railHeader'>
+              <TabsHeader>
                 <h2 className='railTitle'>Explore the catalog</h2>
-              </div>
-              <HomeTabs
-                activeTab={activeTab}
-                onTabChange={handleTabChange}
-                page={page}
-                onPageChange={setPage}
-                hasNextPage={hasNextPage}
-              />
+                <HomeTabs
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  page={page}
+                  onPageChange={setPage}
+                  hasNextPage={hasNextPage}
+                />
+              </TabsHeader>
               <GridSection>
                 {tabLoading ? (
                   <StyledCardGrid>
