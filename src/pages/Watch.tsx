@@ -23,7 +23,10 @@ import {
 import { EpisodeList } from '../components/Watch/EpisodeList';
 import { canonicalAnimeSlug, watchPathFor } from '../utils/animePaths';
 import { Player } from '../components/Watch/Video/Player';
-import { PlayerLoading } from '../components/Watch/Video/PlayerLoading';
+import {
+  PlayerLoading,
+  markPosterDecoded,
+} from '../components/Watch/Video/PlayerLoading';
 import { AnimeDataList } from '../components/Watch/AnimeDataList';
 import { MediaSource } from '../components/Watch/Video/MediaSource';
 import { EpisodeListSkeleton } from '../components/Skeletons/Skeletons';
@@ -416,12 +419,29 @@ const NowPlayingButton = styled.button`
 
 const VideoPlayerContainer = styled.div`
   position: relative;
+  display: grid;
   width: 100%;
   overflow: hidden;
   background: #000;
   border-radius: 1rem;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.32);
   transition: opacity 0.2s ease-in-out;
+
+  /* The persistent loading shell and the live player composition stack
+     in ONE grid cell. Before the gate opens the shell is the only child
+     and defines the height; after the gate opens the player renders
+     underneath the shell (shell on top, pointer-events: none so every
+     click reaches the player). Same cell, same width: no height is
+     ever computed twice, and only ONE poster is ever on screen. */
+  > .watchPlayerLoadingShell {
+    grid-area: 1 / 1;
+    z-index: 2;
+    pointer-events: none;
+  }
+  > :not(.watchPlayerLoadingShell) {
+    grid-area: 1 / 1;
+    z-index: 1;
+  }
 
   // Dim + block interaction while the episode is being swapped out.
   &[data-episode-changing='true'] {
@@ -849,6 +869,7 @@ const WatchInner: React.FC = () => {
     episodeNumber?: string;
   }>();
   const navigate = useNavigate();
+  const { search: routeSearch } = useLocation();
   // reactive NSFW preference (shared per-account
   // state via useNsfw, default OFF). Flipping it anywhere re-renders this
   // page, so the gate below lifts/drops live without a reload.
@@ -1007,7 +1028,7 @@ const WatchInner: React.FC = () => {
       : null;
   const requestedEpNumber = (() => {
     try {
-      const parsed = parseRequestedEpisode(window.location.search);
+      const parsed = parseRequestedEpisode(routeSearch);
       if (typeof parsed === 'number') return parsed;
     } catch {
       // fall through to the path param below
@@ -1940,7 +1961,11 @@ const WatchInner: React.FC = () => {
   const { pathname: seoPathname } = useLocation();
   const watchSeoTitle =
     resolveDisplayTitle(animeInfo?.title) || 'Unknown Anime';
-  const watchEpNum = Number(currentEpisode.number) || Number(episodeNumber) || 1;
+  const watchEpNum =
+    Number(currentEpisode.number) ||
+    (typeof requestedEpNumber === 'number' ? requestedEpNumber : 0) ||
+    Number(episodeNumber) ||
+    1;
   const watchImage = `https://img.anili.st/media/${animeId}`;
   // The /info function canonicalises to the slug form; point structured data
   // at that final URL rather than the bare id that immediately 301s.
@@ -2105,7 +2130,31 @@ const WatchInner: React.FC = () => {
   const playerGateOpen =
     !loading && infoResolved && serverGateOpen && !emptyPoolsWaiting;
   const playerPoster = currentEpisode.image || selectedBackgroundImage;
-  const handlePlayerReady = useCallback(() => setPlayerReady(true), []);
+  // One readiness signal, deliberately deferred:
+  // `onReady` (rVFC-presented frame) proves the video CAN show a frame,
+  // but the shell must stay until the player's own poster is hidden —
+  // fading on frame-ready alone exposed that bottom-cut poster as a
+  // bare thumbnail. `onPosterHidden` (play / first pointer contact /
+  // settings) is the safe moment: by then a frame is presented behind
+  // the shell, so the shell's single opacity fade reveals it directly.
+  // While the shell is alive its poster is the ONLY poster (the
+  // player's native layer is suppressed), so there is never a second,
+  // differently-cropped copy of the same still on screen.
+  const pendingReadyRafRef = useRef<number[]>([]);
+  const handlePlayerReady = useCallback(() => {
+    const first = window.requestAnimationFrame(() => {
+      const second = window.requestAnimationFrame(() => setPlayerReady(true));
+      pendingReadyRafRef.current.push(second);
+    });
+    pendingReadyRafRef.current.push(first);
+  }, []);
+  useEffect(
+    () => () => {
+      pendingReadyRafRef.current.forEach((id) => window.cancelAnimationFrame(id));
+      pendingReadyRafRef.current = [];
+    },
+    [],
+  );
 
   // Warm the browser cache for the placeholder/player artwork the moment it
   // is known, so the loading shell shows the episode still immediately and
@@ -2116,7 +2165,11 @@ const WatchInner: React.FC = () => {
     if (!playerPoster) return;
     const warm = new Image();
     warm.decoding = 'async';
+    warm.onload = () => markPosterDecoded(playerPoster);
     warm.src = playerPoster;
+    if (warm.complete && warm.naturalWidth > 0) {
+      markPosterDecoded(playerPoster);
+    }
   }, [playerPoster]);
 
   // A new episode/language/server re-arms the shell. The timeout is a
@@ -2128,14 +2181,37 @@ const WatchInner: React.FC = () => {
     setPlayerShellVisible(true);
   }, [animeId, currentEpisode.id, language, selectedServer]);
 
-  // Crossfade hand-off: when the player reports its first frame, the shell
-  // stays mounted for the fade-out so the placeholder → video switch never
-  // hard-cuts (poster and chrome match, only the spinner dissolves).
+  // Hand-off: the persistent shell crossfades out in one motion once the
+  // native poster hides. It unmounts on the wrapper's transitionend; the
+  // timer is the backstop for reduced-motion / hidden-tab cases where no
+  // transition fires, and the 12s valve below covers a player that never
+  // reaches either signal.
   useEffect(() => {
     if (!playerReady) return undefined;
-    const timer = window.setTimeout(() => setPlayerShellVisible(false), 320);
+    const timer = window.setTimeout(() => setPlayerShellVisible(false), 700);
     return () => window.clearTimeout(timer);
   }, [playerReady]);
+
+  const handleShellFadeEnd = useCallback(
+    (event: React.TransitionEvent<HTMLDivElement>) => {
+      // Only the shell wrapper's own opacity fade ends the sequence.
+      if (
+        playerReady &&
+        event.target instanceof Element &&
+        event.target.classList.contains('watchPlayerLoadingShell')
+      ) {
+        setPlayerShellVisible(false);
+      }
+    },
+    [playerReady],
+  );
+
+  // The fade trigger itself: native poster gone → start the dissolve.
+  // `onReady` has already confirmed a presented frame, so this only
+  // flips the shell into fading — no extra paint wait needed.
+  const handlePosterHidden = useCallback(() => {
+    setPlayerReady(true);
+  }, []);
 
   useEffect(() => {
     if (!playerGateOpen || playerReady) return;
@@ -2189,6 +2265,9 @@ const WatchInner: React.FC = () => {
     return total;
   })();
   const currentEpNumber = Number(currentEpisode.number) || 0;
+  const loadingTitle = animeInfo
+    ? resolveDisplayTitle(animeInfo.title)
+    : undefined;
   const subEpisodeCount = Math.max(
     trackCounts.missing ? 0 : trackCounts.sub,
     serversSub.length > 0
@@ -2207,7 +2286,7 @@ const WatchInner: React.FC = () => {
         setSourceType={setSourceType}
         language={language}
         setLanguage={setLanguage}
-        episodeId={currentEpisode.number.toString()}
+        episodeId={watchEpNum.toString()}
         episodeTitle={currentEpisode.title}
         episodeAirDate={currentEpisode.airDate}
         episodeDescription={currentEpisode.description}
@@ -2242,8 +2321,8 @@ const WatchInner: React.FC = () => {
   const ratingRowEl = animeInfo ? (
     <WatchRatingRow>
       <span style={{ fontSize: 13, color: 'var(--global-text-muted)' }}>
-        {epRatings[currentEpisode.number]
-          ? `Rated ${epRatings[currentEpisode.number]}/10`
+        {epRatings[watchEpNum]
+          ? `Rated ${epRatings[watchEpNum]}/10`
           : 'Rate this episode'}
       </span>
       <span
@@ -2270,10 +2349,10 @@ const WatchInner: React.FC = () => {
               justifyContent: 'center',
               cursor: 'pointer',
               color:
-                (epRatings[currentEpisode.number] || 0) >= n
+                (epRatings[watchEpNum] || 0) >= n
                   ? '#fbbf24'
                   : 'var(--global-text-muted)',
-              opacity: (epRatings[currentEpisode.number] || 0) >= n ? 1 : 0.35,
+              opacity: (epRatings[watchEpNum] || 0) >= n ? 1 : 0.35,
               fontSize: 14,
             }}
           >
@@ -2292,7 +2371,7 @@ const WatchInner: React.FC = () => {
     <Comments
       loading={loading}
       mediaId={animeInfo.id}
-      episodeNumber={Number(currentEpisode.number) || 0}
+      episodeNumber={watchEpNum}
       mediaFormat={animeInfo.type}
       mediaStatus={animeInfo.status}
       episodeCount={episodes.length}
@@ -2349,7 +2428,7 @@ const WatchInner: React.FC = () => {
             <NowPlayingTitle>{watchSeoTitle}</NowPlayingTitle>
           )}
           <NowPlayingMeta>
-            {`Episode ${Number(currentEpisode.number) || watchEpNum} of ${episodes.length}`}
+            {`Episode ${watchEpNum} of ${episodes.length}`}
             {animeInfo?.type ? ` · ${animeInfo.type}` : ''}
           </NowPlayingMeta>
         </NowPlayingInfo>
@@ -2387,6 +2466,42 @@ const WatchInner: React.FC = () => {
       ref={videoPlayerContainerRef}
       data-episode-changing={isEpisodeChanging}
     >
+      {/* One loading shell for the whole boot: it is the same DOM node
+          before and after the gate opens, sitting OVER the player
+          (pointer-events: none) once the player mounts. The gate →
+          player transition therefore never unmounts/remounts a poster or
+          re-runs its fade; the player renders underneath it, and the
+          shell leaves through one opacity crossfade once the native
+          poster hides with a frame already presented beneath. */}
+      {playerShellVisible && (
+        <div
+          className={`watchPlayerLoadingShell${
+            playerReady ? ' is-fading' : ''
+          }`}
+          style={{
+            transitionDelay: playerReady ? '0s' : undefined,
+          }}
+          onTransitionEnd={handleShellFadeEnd}
+          aria-hidden={playerReady || undefined}
+        >
+          <PlayerLoading
+            poster={playerPoster}
+            title={loadingTitle}
+            aspectRatio={theaterMode ? '21 / 9' : '16 / 9'}
+            phase={
+              playerReady
+                ? 'playback'
+                : !episodeResolved || loading
+                  ? 'episodes'
+                  : 'sources'
+            }
+          />
+          <div
+            className='watchPlayerLoadingMenuSpacer'
+            aria-hidden='true'
+          />
+        </div>
+      )}
       {/* Player boots only when: episodes are ready, the title detail has
           settled (infoResolved — the NSFW gate above always gets its
           decision first, so a blocked title never initializes the player),
@@ -2432,14 +2547,7 @@ const WatchInner: React.FC = () => {
               </div>
             </div>
           </section>
-        ) : (
-          <PlayerLoading
-            poster={playerPoster}
-            phase={
-              !episodeResolved || loading ? 'episodes' : 'sources'
-            }
-          />
-        )
+        ) : null
       ) : futureEpisodeRequested ? (
         <UpcomingPanel role='status'>
           {selectedBackgroundImage ? (
@@ -2469,7 +2577,7 @@ const WatchInner: React.FC = () => {
           <div className='watchErrorContent'>
             <p className='watchErrorKicker'>
               {animeInfo?.type || 'Episode'} · Episode{' '}
-              {Number(currentEpisode.number) || watchEpNum}
+              {watchEpNum}
             </p>
             <h1>
               {animeInfo
@@ -2506,6 +2614,8 @@ const WatchInner: React.FC = () => {
           banner={selectedBackgroundImage}
           poster={playerPoster}
           onReady={handlePlayerReady}
+          suppressPoster={playerShellVisible && !playerReady}
+          onPosterHidden={handlePosterHidden}
           srcOverride={directOverride?.url ?? null}
           srcOverrideType={directOverride?.type ?? null}
           subsOverride={directOverride?.subs ?? null}
@@ -2531,15 +2641,6 @@ const WatchInner: React.FC = () => {
           onSelectServer={handleSelectServer}
           onPlayingSource={handlePlayingSource}
         />
-        {playerShellVisible && (
-          <div
-            className={`watchPlayerLoadingOverlay${
-              playerReady ? ' is-fading' : ''
-            }`}
-          >
-            <PlayerLoading poster={playerPoster} />
-          </div>
-        )}
         </>
       )}
     </VideoPlayerContainer>
@@ -2600,7 +2701,7 @@ const WatchInner: React.FC = () => {
           <div className='watchErrorContent'>
             <p className='watchErrorKicker'>
               {animeInfo?.type || 'Episode'} · Episode{' '}
-              {Number(currentEpisode.number) || watchEpNum}
+              {watchEpNum}
             </p>
             <h1>
               {animeInfo

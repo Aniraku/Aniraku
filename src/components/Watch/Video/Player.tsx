@@ -201,10 +201,21 @@ type PlayerProps = {
   // never runs handleEpisodeSelect, so without this a first-ever session
   // uploaded nothing until a click/auto-next.
   onPlaybackStart?: () => void;
-  // Fires when the first decodable frame is available. Watch keeps its
-  // loading shell over the player until this so the poster/control chrome
-  // never disappears into a blank stage while ArtPlayer boots.
+  // Fires when the first video frame has been PRESENTED (rVFC where
+  // available, loadeddata/canplay otherwise). Watch keeps its loading
+  // shell over the player until this so the poster/control chrome never
+  // disappears into a blank stage while ArtPlayer boots.
   onReady?: () => void;
+  // Suppress the player's own poster layer while Watch's loading shell
+  // is alive: two copies of the same still (shell + native, differently
+  // cropped) is the duplicate-thumbnail glitch. The shell IS the poster.
+  suppressPoster?: boolean;
+  // Fires when the native poster layer has been hidden (video:play, first
+  // pointer contact, or settings open). The shell crossfades on this
+  // signal, not on frame-ready: between the two, the shell stays BEHIND
+  // the native poster, so there is never a moment where only a bare,
+  // bottom-cut thumbnail is visible.
+  onPosterHidden?: () => void;
   animeTitle?: string;
   // Real title object behind the poster's /info link — feeds infoPathFor so
   // the slug matches Info.tsx's own infoPathFor(animeInfo) byte for byte.
@@ -1578,6 +1589,8 @@ export function Player({
   onNextEpisode,
   onPlaybackStart,
   onReady,
+  suppressPoster = false,
+  onPosterHidden,
   animeTitle,
   hasPrev = true,
   hasNext = true,
@@ -1891,6 +1904,10 @@ export function Player({
   }, []);
   const [forceMse, setForceMse] = useState(false);
   const [posterHidden, setPosterHidden] = useState(false);
+  // reset native poster when the episode changes
+  useEffect(() => {
+    setPosterHidden(false);
+  }, [episode, poster, banner]);
   // Auto-skip attempt machine: per-segment handled/failed flags so
   // the manual overlay only appears as a fallback (or after seeking back).
   const autoSkipRef = useRef(autoSkip);
@@ -1915,9 +1932,11 @@ export function Player({
   // top, covering ref resets when isLoggedIn flips mid-episode.
   const onPlaybackStartRef = useRef(onPlaybackStart);
   const onReadyRef = useRef(onReady);
+  const onPosterHiddenRef = useRef(onPosterHidden);
   const playbackStartRecordedRef = useRef(false);
   onPlaybackStartRef.current = onPlaybackStart;
   onReadyRef.current = onReady;
+  onPosterHiddenRef.current = onPosterHidden;
   const handlePlaybackEndedRef = useRef<() => Promise<void>>(
     () => Promise.resolve(),
   );
@@ -3189,6 +3208,15 @@ export function Player({
     if (!container) return;
     const myBuildId = ++buildIdRef.current;
     let disposed = false;
+    // Hoisted out of the async build block: the effect cleanup (below)
+    // cancels the pending presentation callback, and it must be able to
+    // reach these even when the async block never got far enough to run.
+    let presentedFrameHandle: number | undefined;
+    let presentedVideoEl:
+      | (HTMLVideoElement & {
+          cancelVideoFrameCallback?: (handle: number) => void;
+        })
+      | undefined;
 
     // hls.js pre-warm: the dynamic import is the single biggest startup cost
     // on the HLS path — kick it off in parallel with the ArtPlayer mount.
@@ -4427,19 +4455,80 @@ export function Player({
       Artplayer.FAST_FORWARD_VALUE = 2;
       const art = new Artplayer(playerConfig);
 
-      // First decodable frame → release Watch's loading shell. `loadeddata`
-      // fires when the poster/first frame is paintable; `canplay` covers
-      // streams that skip it. The readyState check handles a cached source
-      // that is already buffered before these listeners attach.
+      // Why we need real-player confirmation rather than frame timing:
+      //
+      // `loadeddata` only proves a frame is DECODABLE — the compositor may
+      // not have presented it yet, and dissolving early shows one black
+      // presented frame (the exact glitch this hand-off exists to hide).
+      // `requestVideoFrameCallback` fires from the presentation pipeline
+      // itself, so on Chromium/Firefox it means a frame is on screen.
+      // Safari < 15.4 lacks rVFC; there the old loadeddata/canplay pair
+      // plus Watch's double-rAF remains the best available signal.
+      //
+      // Why rVFC instead of measuring Watch-side timing (timeouts, rAFs,
+      // CSS transitions):
+      //
+      // Every proxy — a 520ms timer, a 2×rAF delay, a CSS transition end —
+      // guesses at the same unobservable event ("has a frame been
+      // presented?") and occasionally guesses wrong: too early shows
+      // black, too late leaves the shell visibly lagging behind playback
+      // that already started. rVFC observes the event. It is also the
+      // cheapest signal: one callback registration on the live element,
+      // no polling, no timers left running under the player.
       let playerReadyNotified = false;
       const notifyPlayerReady = () => {
+        if (disposed || buildIdRef.current !== myBuildId) return;
         if (playerReadyNotified) return;
         playerReadyNotified = true;
         onReadyRef.current?.();
       };
-      art.on('video:loadeddata', notifyPlayerReady);
-      art.on('video:canplay', notifyPlayerReady);
-      if (art.video && art.video.readyState >= 2) notifyPlayerReady();
+
+      const videoEl = art.video as
+        | (HTMLVideoElement & {
+            requestVideoFrameCallback?: (
+              cb: (now: DOMHighResTimeStamp, meta: unknown) => void,
+            ) => number;
+            cancelVideoFrameCallback?: (handle: number) => void;
+          })
+        | undefined;
+      presentedVideoEl = videoEl;
+      const waitForPresentedFrame = () => {
+        if (!videoEl || playerReadyNotified) return;
+        if (typeof videoEl.requestVideoFrameCallback === 'function') {
+          // One registration only — a second rVFC queued while paused
+          // waits for the NEXT presented frame, which is exactly the
+          // multi-second shell lag this hand-off must not have. If this
+          // element is already ≥2, the queued callback fires on the next
+          // presented frame; the duplicate call below was the bug.
+          if (presentedFrameHandle != null) return;
+          presentedFrameHandle = videoEl.requestVideoFrameCallback(() => {
+            notifyPlayerReady();
+          });
+          // A paused element may never present another frame (autoplay
+          // blocked before any play call). If it already holds a decoded
+          // frame, signal now anyway — the shell poster underneath is
+          // pixel-identical, so there is nothing to flash; waiting for a
+          // presentation that may never come leaves the shell lagging
+          // seconds behind a paused-but-ready player.
+          if (videoEl.readyState >= 2) notifyPlayerReady();
+        } else {
+          // No rVFC (older Safari): fall back to the decodable-frame
+          // events; Watch's double-rAF still guards one presentational
+          // frame there.
+          art.on('video:loadeddata', notifyPlayerReady);
+          art.on('video:canplay', notifyPlayerReady);
+          if (videoEl.readyState >= 2) notifyPlayerReady();
+        }
+      };
+      // rVFC only fires for frames that will be presented — register it
+      // before any playback attempt so the first presented frame is
+      // never missed, and cancel it on teardown below.
+      waitForPresentedFrame();
+      if (videoEl && videoEl.readyState >= 2) {
+        // Already buffered before listeners attached: still route
+        // through the presentation callback rather than signalling now.
+        waitForPresentedFrame();
+      }
 
       // Horizontal volume adapter: stock ArtPlayer drives its volume slider
       // in vertical terms (inline height on the fill, inline top on the
@@ -4690,11 +4779,24 @@ export function Player({
       // panel opens (its popup renders above the strip into the poster's
       // area). The CSS bottom-cut on `.watch-art-poster` is what lets these
       // pointer events reach ArtPlayer in the first place.
-      art.on('video:play', () => setPosterHidden(true));
-      art.on('video:playing', () => setPosterHidden(true));
-      art.on('mousemove', () => setPosterHidden(true));
+      //
+      // Each hide also notifies Watch (once): the loading shell fades on
+      // THIS signal, not on frame-ready. Between frame-ready and poster-
+      // hide the shell stays behind the native poster (z2), so the viewer
+      // sees the live poster layer — never a bare bottom-cut thumbnail.
+      let posterHiddenNotified = false;
+      const hideNativePoster = () => {
+        setPosterHidden(true);
+        if (!posterHiddenNotified) {
+          posterHiddenNotified = true;
+          onPosterHiddenRef.current?.();
+        }
+      };
+      art.on('video:play', hideNativePoster);
+      art.on('video:playing', hideNativePoster);
+      art.on('mousemove', hideNativePoster);
       art.on('setting', (show) => {
-        if (show) setPosterHidden(true);
+        if (show) hideNativePoster();
       });
 
       // Throttled clock (re-renders the Skip Intro/Outro prompt overlay) + watch
@@ -5116,6 +5218,12 @@ export function Player({
 
     return () => {
       disposed = true;
+      if (
+        presentedFrameHandle != null &&
+        typeof presentedVideoEl?.cancelVideoFrameCallback === 'function'
+      ) {
+        presentedVideoEl.cancelVideoFrameCallback(presentedFrameHandle);
+      }
       // Rebuild/unmount: drop this build's keyboard listener — the next
       // build re-attaches only after its own ArtPlayer instance exists, so
       // there is never a listener without a player nor a stacked second one.
@@ -5289,7 +5397,9 @@ export function Player({
   return (
     <div
       style={{
-        animation: 'popIn 0.25s ease-in-out',
+        // No entrance scale/pop on the player root: it mounts underneath
+        // the loading shell, and a 0.98→1 zoom would read as a glitch the
+        // moment the shell dissolves over it.
         position: 'relative',
       }}
       className='player-cc'
@@ -5329,7 +5439,7 @@ export function Player({
               ref={artMountRef}
               style={{ width: '100%', height: '100%' }}
             />
-            {(poster || banner) && !posterHidden && (
+            {(poster || banner) && !posterHidden && !suppressPoster && (
               <div
                 className='watch-art-poster'
                 onClick={() => {
