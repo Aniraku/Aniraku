@@ -1850,7 +1850,9 @@
   will-change: transform, opacity;
 }
 
-/* A slow drift keeps the still alive without reading as video. */
+/* A slow drift keeps the still alive without reading as video. The
+   range stays tight (1.02→1.05) so the dissolve into the live frame
+   never jumps. */
 .watchPlayerLoadingPoster.is-loaded {
   opacity: 1;
   animation: watchPlayerLoadingDrift 18s ease-out forwards;
@@ -1858,11 +1860,17 @@
 
 @keyframes watchPlayerLoadingDrift {
   from {
-    transform: scale(1.035);
+    transform: scale(1.02);
   }
   to {
-    transform: scale(1.095);
+    transform: scale(1.05);
   }
+}
+
+/* During the hand-off the drift freezes — the poster must hold still
+   under the dissolve, not keep zooming into the live frame. */
+.watchPlayerLoadingOverlay.is-fading .watchPlayerLoadingPoster {
+  animation-play-state: paused;
 }
 
 /* Photo scrim + vignette: keeps the centre readable at any poster. */
@@ -2054,17 +2062,21 @@
 }
 
 /* Keeps the loading shell over the real player until ArtPlayer has a
-   decodable first frame. Absolute so it never changes the player's height;
-   the same poster means the hand-off reads as one frame resolving rather
-   than a hard cut. On ready the shell dissolves (is-fading). */
+   decodable first frame. The shell is pinned to the TOP of the container
+   and sized by the viewport aspect ratio passed from Watch, so it covers
+   only the video frame — the action menu below stays visible and
+   interactive the whole time, and nothing shifts when the shell leaves.
+   On ready the shell dissolves (is-fading). */
 .watchPlayerLoadingOverlay {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  left: 0;
   z-index: 30;
   overflow: hidden;
   background: #000;
   border-radius: inherit;
-  transition: opacity 0.3s ease;
+  transition: opacity 0.45s ease;
 }
 
 .watchPlayerLoadingOverlay.is-fading {
@@ -2079,16 +2091,22 @@
 }
 
 .watchPlayerLoadingOverlay .watchPlayerLoading {
-  display: flex;
-  flex-direction: column;
   height: 100%;
   border-radius: inherit;
 }
 
 .watchPlayerLoadingOverlay .watchPlayerLoadingStage {
-  flex: 1 1 auto;
-  height: auto;
-  aspect-ratio: auto;
+  height: 100%;
+}
+
+/* Standalone gate shell: reserve the player's 2.1rem action row below
+   the stage (empty, aria-hidden) so the live menu never pushes the page
+   down when ArtPlayer mounts. In the overlay variant the real menu is
+   already on screen, so no spacer is rendered there. */
+.watchPlayerLoadingMenuSpacer {
+  height: 2.1rem;
+  background: var(--global-div-tr);
+  border-top: 1px solid var(--global-border-color);
 }
 
 /* ── Subtitle range rows: readable values, full-width sliders ────────────
