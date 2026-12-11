@@ -346,6 +346,20 @@ export async function anilistQuery(
   }`;
   const inflight = anilistInflight.get(key);
   if (inflight) return inflight;
+
+  // Short-TTL response cache for public metadata reads. Most callers go
+  // straight to anilistQuery (supplementary info, sync batch, relations)
+  // without the session-storage wrappers the list/detail fetchers use, so
+  // revisiting a page re-fired identical POSTs. 60s keeps airing/count
+  // data fresh enough while collapsing remount storms; errors are never
+  // cached, and user-scoped traffic never reaches this layer (Apollo +
+  // authService carry their own authenticated reads to official AniList).
+  const cached = anilistResponseCache.get(key);
+  if (cached && Date.now() - cached.at < ANILIST_CACHE_TTL_MS) {
+    return cached.data;
+  }
+  if (cached) anilistResponseCache.delete(key);
+
   const post = (endpoint: string) =>
     graphqlAxios.post(
       endpoint,
@@ -382,7 +396,9 @@ export async function anilistQuery(
           );
         }
         reportAnilistStatus(false);
-        return (data as any)?.data;
+        const result = (data as any)?.data;
+        cacheAnilistResponse(key, result);
+        return result;
       } catch (err) {
         lastError = err;
         const status = (err as { response?: { status?: number } })?.response
@@ -416,6 +432,20 @@ export async function anilistQuery(
 }
 
 const anilistInflight = new Map<string, Promise<unknown>>();
+
+/** Bounded 60s memo for successful public-metadata reads (see anilistQuery). */
+const ANILIST_CACHE_TTL_MS = 60_000;
+const ANILIST_CACHE_MAX = 80;
+const anilistResponseCache = new Map<string, { data: unknown; at: number }>();
+
+function cacheAnilistResponse(key: string, data: unknown): void {
+  if (data == null) return;
+  if (anilistResponseCache.size >= ANILIST_CACHE_MAX) {
+    const oldest = anilistResponseCache.keys().next().value;
+    if (oldest !== undefined) anilistResponseCache.delete(oldest);
+  }
+  anilistResponseCache.set(key, { data, at: Date.now() });
+}
 
 // Session-storage cache (unchanged behaviour)
 
