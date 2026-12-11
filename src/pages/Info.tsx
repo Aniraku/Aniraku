@@ -67,7 +67,8 @@ import {
 // Runtime SEO through the shared helper: title, description, keywords,
 // og/twitter, canonical, JSON-LD, and cleanup.
 import { SITE_URL, useSeo } from '../utils/seo';
-import { anilistQuery, infoPath } from '../hooks/useApi';
+import { anilistQuery, infoPath, ANIRAKU_API_BASE } from '../hooks/useApi';
+import { ensureTrackCounts, useTrackCounts } from '../lib/audioTracks';
 import { infoPathFor, watchPathFor } from '../utils/animePaths';
 import {
   resolveCharacterName,
@@ -1779,9 +1780,17 @@ const EpImageListHeader = styled.div`
 const EpMetaIcons = styled.div`
   display: flex;
   flex-shrink: 0;
-  gap: 0.25rem;
+  gap: 0.35rem;
   align-items: center;
   margin-bottom: 0.1rem;
+`;
+
+/* Dub mark sits with the CC mark; ember keeps it found in the quiet meta
+   row without turning it into a second badge. */
+const DubMark = styled.span`
+  display: inline-flex;
+  align-items: center;
+  color: var(--primary-accent);
 `;
 
 const EpGridContent = styled.div`
@@ -1975,67 +1984,80 @@ const EpAirDate = styled.div`
 const EpRangeNav = styled.div`
   display: inline-flex;
   flex-shrink: 0;
-  align-items: stretch;
+  gap: 0.15rem;
+  align-items: center;
+  padding: 0.2rem;
   overflow: hidden;
-  background-color: var(--surface-2);
+  background-color: var(--surface-1);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-pill);
 `;
 
 const EpRangeBtn = styled.button`
-  display: flex;
+  display: grid;
   flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  min-height: 2.75rem;
-  color: var(--global-text);
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  padding: 0;
+  color: var(--global-text-muted);
   cursor: pointer;
   background: none;
   border: none;
+  border-radius: 50%;
   transition:
     background-color 0.15s ease,
     color 0.15s ease;
 
   &:hover:not(:disabled) {
-    color: var(--primary-accent);
+    color: var(--global-text);
     background-color: var(--global-button-hover-bg);
   }
   &:focus-visible {
     outline: 2px solid var(--primary-accent);
-    outline-offset: -2px;
+    outline-offset: 2px;
   }
   &:disabled {
     cursor: default;
-    opacity: 0.35;
+    opacity: 0.3;
+  }
+
+  @media (pointer: coarse) {
+    width: 2.75rem;
+    height: 2.75rem;
   }
 `;
 
 const EpRangeLabel = styled.span`
   display: inline-flex;
-  gap: 0.3rem;
+  gap: 0.4rem;
   align-items: baseline;
   justify-content: center;
-  padding: 0.5rem 0.7rem;
-  font-size: 0.8rem;
-  font-weight: 600;
+  min-width: 7.5rem;
+  padding: 0 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   color: var(--global-text);
-  border-right: 1px solid var(--line-soft);
-  border-left: 1px solid var(--line-soft);
 `;
 
 const EpRangeTotal = styled.span`
-  font-weight: 400;
   color: var(--global-text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0;
 `;
 
 // single-interval fallback: `{...Gt, alignContent: 'center'}`
 const EpIntervalBox = styled.div`
-  padding: 0.5rem 0.85rem;
-  font-size: 0.8rem;
+  padding: 0.6rem 0.95rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
   color: var(--global-text);
-  background-color: var(--surface-2);
+  background-color: var(--surface-1);
   border: 1px solid var(--line-soft);
   border-radius: var(--radius-pill);
   text-align: center;
@@ -3224,6 +3246,14 @@ const Info: React.FC = () => {
   const [showAllTags, setShowAllTags] = useState(false);
   const titleLogo = useTitleLogo(animeId || '');
   const [titleLogoFailed, setTitleLogoFailed] = useState(false);
+  // Whole-anime sub/dub counts power the CC + mic marks on every episode
+  // row. The hook reads the local store; the effect warms it once per title
+  // through the backend's fast /track endpoint.
+  const trackCounts = useTrackCounts(animeId || '');
+  useEffect(() => {
+    if (!animeId) return;
+    void ensureTrackCounts(animeId, ANIRAKU_API_BASE);
+  }, [animeId]);
   useEffect(() => {
     setTitleLogoFailed(false);
   }, [titleLogo, animeId]);
@@ -3917,9 +3947,10 @@ const Info: React.FC = () => {
           (ep.title || '').toLowerCase().includes(episodeQuery),
       )
     : episodes.slice(episodeInterval[0], episodeInterval[1] + 1);
-  // DubCount — passed from Watch's context there; the Info route
-  // has no progress/dub source → the dub meta icon stays hidden (flagged).
-  const dubCount: number | null = null;
+  // Whole-anime dub high-water mark from lib/audioTracks; null when the
+  // backend has no track data (then no mic mark, never a guess).
+  const dubCount: number | null =
+    trackCounts && !trackCounts.missing ? trackCounts.dub : null;
 
   // Compact-details middle rows (Duration → End Date): rendered inline when
   // the anime has prequel/sequel (cut at End Date), otherwise parked inside
@@ -4923,7 +4954,7 @@ const Info: React.FC = () => {
                   </EpisodesHeader>
                   <EpToolbar>
                     {intervalOptions.length > 1 ? (
-                      <EpRangeNav>
+                      <EpRangeNav role='group' aria-label='Episode range'>
                         <EpRangeBtn
                           type='button'
                           aria-label='Previous episodes'
@@ -4932,9 +4963,11 @@ const Info: React.FC = () => {
                         >
                           <FaChevronLeft aria-hidden='true' />
                         </EpRangeBtn>
-                        <EpRangeLabel>
-                          {episodeInterval[0] + 1}–{episodeInterval[1] + 1}
-                          <EpRangeTotal>/{episodes.length}</EpRangeTotal>
+                        <EpRangeLabel aria-live='polite'>
+                          <span>
+                            {episodeInterval[0] + 1}–{episodeInterval[1] + 1}
+                          </span>
+                          <EpRangeTotal>/ {episodes.length}</EpRangeTotal>
                         </EpRangeLabel>
                         <EpRangeBtn
                           type='button'
@@ -4948,10 +4981,10 @@ const Info: React.FC = () => {
                         </EpRangeBtn>
                       </EpRangeNav>
                     ) : (
-                      /* Shows the raw interval bounds (e.g. "1 - 100") even
+                      /* Shows the raw interval bounds (e.g. "1–100") even
                          when fewer episodes exist. */
                       <EpIntervalBox>
-                        {`${episodeInterval[0] + 1} - ${episodeInterval[1] + 1}`}
+                        {`${episodeInterval[0] + 1}–${episodeInterval[1] + 1}`}
                       </EpIntervalBox>
                     )}
                     <EpFilter>
@@ -5069,7 +5102,16 @@ const Info: React.FC = () => {
                                       <CcMetaIcon size='0.9rem' />
                                       {dubCount !== null &&
                                         ep.number <= dubCount && (
-                                          <FaMicrophone size='0.75rem' />
+                                          <DubMark
+                                            role='img'
+                                            title='Dub audio available'
+                                            aria-label='Dub audio available'
+                                          >
+                                            <FaMicrophone
+                                              size='0.75rem'
+                                              aria-hidden='true'
+                                            />
+                                          </DubMark>
                                         )}
                                       {isFiller && (
                                         <FillerTagIcon size='0.9rem' />
@@ -5116,7 +5158,16 @@ const Info: React.FC = () => {
                                 <EpMetaIcons>
                                   <CcMetaIcon size='0.9rem' />
                                   {dubCount !== null && ep.number <= dubCount && (
-                                    <FaMicrophone size='0.75rem' />
+                                    <DubMark
+                                      role='img'
+                                      title='Dub audio available'
+                                      aria-label='Dub audio available'
+                                    >
+                                      <FaMicrophone
+                                        size='0.75rem'
+                                        aria-hidden='true'
+                                      />
+                                    </DubMark>
                                   )}
                                   {isFiller && <FillerTagIcon size='0.9rem' />}
                                   {rated > 0 && (
