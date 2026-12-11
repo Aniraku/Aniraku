@@ -22,7 +22,7 @@ const DEFAULT_VISIBLE = 14;
 const Panel = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.9rem;
   min-width: 0;
   overflow: hidden;
 `;
@@ -60,12 +60,12 @@ const PanelHeader = styled.header`
 const CardList = styled.div`
   display: flex;
   flex-direction: row;
-  gap: 0.8rem;
+  gap: 0.9rem;
   width: 100%;
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
-  padding-bottom: 0.25rem;
+  padding-bottom: 0.5rem;
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -127,44 +127,51 @@ const CardContent = styled.div`
   z-index: var(--z-index-above, 1);
   display: flex;
   flex-direction: column;
-  gap: 0.18rem;
+  gap: 0.28rem;
   min-width: 0;
-  padding: 0.55rem 0.05rem 0;
+  padding: 0.65rem 0.05rem 0;
 `;
 
 const Title = styled.span`
   overflow: hidden;
-  font-size: 0.84rem;
+  font-size: 0.88rem;
   font-weight: 620;
-  line-height: 1.3;
+  line-height: 1.32;
   letter-spacing: -0.015em;
   color: var(--global-text);
   text-overflow: ellipsis;
   white-space: nowrap;
 `;
 
-// Big italic rank numeral over the poster's bottom-left corner — index+1
-// of the visible list.
+// Rank chip flush with the poster's top-left corner: a flat ember square
+// whose outer corner is clipped by the poster's own radius, so it reads as
+// part of the frame. It sits clear of the card copy below the artwork.
 const RankNumeral = styled.span`
   position: absolute;
-  bottom: -0.3rem;
-  left: 0.2rem;
+  top: 0;
+  left: 0;
   z-index: var(--z-index-above, 2);
-  font-size: 2.4rem;
+  display: grid;
+  place-items: center;
+  min-width: 1.9rem;
+  height: 1.9rem;
+  padding: 0 0.3rem;
+  font-size: 0.9rem;
   font-weight: 800;
-  font-style: italic;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
-  color: #fff;
+  color: var(--primary-accent-contrast);
   pointer-events: none;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  background-color: var(--primary-accent);
+  border-radius: 0 0 0.6rem 0;
 `;
 
 const Details = styled.div`
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 0.55rem;
+  gap: 0.32rem 0.6rem;
   align-items: center;
-  font-size: 0.72rem;
+  font-size: 0.73rem;
   font-weight: 500;
   color: var(--global-text-muted);
   font-variant-numeric: tabular-nums;
@@ -176,10 +183,9 @@ const Details = styled.div`
 
 const Summary = styled.span`
   display: -webkit-box;
-  margin-top: 0.15rem;
   overflow: hidden;
   color: var(--global-text-muted);
-  font-size: 0.66rem;
+  font-size: 0.74rem;
   font-weight: 450;
   line-height: 1.45;
   -webkit-box-orient: vertical;

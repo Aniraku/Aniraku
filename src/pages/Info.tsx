@@ -1648,7 +1648,7 @@ const EpisodesHeader = styled.div`
   gap: 1rem;
   align-items: baseline;
   justify-content: space-between;
-  padding: 0.9rem 1rem 0.75rem;
+  padding: 1rem 1.1rem 0.85rem;
   border-bottom: 1px solid var(--line-soft);
 
   h2 {
@@ -1666,8 +1666,9 @@ const EpisodesHeader = styled.div`
   }
   span {
     color: var(--global-text-muted);
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 600;
+    letter-spacing: -0.005em;
     white-space: nowrap;
   }
 `;
@@ -1675,11 +1676,11 @@ const EpisodesHeader = styled.div`
 const EpisodeGrid = styled.div<{ $mode: EpisodeMode }>`
   display: grid;
   flex-grow: 1;
-  gap: 0.35rem;
+  gap: 0.5rem;
   align-content: start;
   min-height: 0;
   max-height: min(62vh, 46rem);
-  padding: 0.65rem;
+  padding: 0.75rem;
   overflow-y: auto;
   scrollbar-width: thin;
   /* min(20rem,100%): a fixed 20rem track overflowed the panel below ~344px
@@ -1709,7 +1710,9 @@ const EpisodeButton = styled(Link).attrs({ className: 'animFadeIn' })<{
   align-items: center;
   justify-content: center;
   min-height: 2.75rem;
-  max-height: 100px;
+  /* Row layouts own their height (thumbnail + two lines of copy); the old
+     fixed 100px cap clipped the imageList copy into the title. */
+  max-height: ${({ $row }) => ($row ? 'none' : '100px')};
   padding: var(--episode-item-padding);
   color: var(--episode-item-color);
   text-align: var(--episode-item-text-align);
@@ -1748,7 +1751,7 @@ const EpisodeButton = styled(Link).attrs({ className: 'animFadeIn' })<{
     transform: scale(1);
   }
   @media (max-width: 500px) {
-    max-height: 80px;
+    max-height: ${({ $row }) => ($row ? 'none' : '80px')};
   }
 `;
 
@@ -1760,7 +1763,9 @@ const EpLink = styled.div`
 
 const EpImageListContent = styled.div`
   display: flex;
-  gap: 0;
+  gap: 0.75rem;
+  align-items: center;
+  min-width: 0;
 `;
 
 // (align/justify + gap rules)
@@ -1803,17 +1808,19 @@ const EpListTitleGroup = styled.div`
 const EpImageWrapper = styled.div`
   position: relative;
   flex-shrink: 0;
+  align-self: center;
   width: 150px;
   height: 100px;
-  margin: 0;
+  margin: 0.4rem 0 0.4rem 0.4rem;
   overflow: hidden;
   background-color: var(--global-card-bg);
   border-radius: var(--global-border-radius);
-  box-shadow: 0 0 10px var(--global-shadow);
+  box-shadow: 0 4px 14px rgb(0 0 0 / 28%);
 
   @media (max-width: 500px) {
     width: 120px;
     height: 80px;
+    margin: 0.3rem 0 0.3rem 0.3rem;
   }
 `;
 
@@ -1879,38 +1886,54 @@ const EpLabel = styled.span`
 
 const EpEpisodeNumber = styled.span<{ $strong?: boolean }>`
   display: -webkit-box;
+  min-width: 0;
   overflow: hidden;
-  line-height: 1rem;
+  line-height: 1.2;
   text-overflow: ellipsis;
   -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
-  ${({ $strong }) => ($strong ? 'font-weight: 500;' : '')}
+  ${({ $strong }) =>
+    $strong
+      ? `
+      font-size: 0.95rem;
+      font-weight: 650;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--global-text);
+      -webkit-line-clamp: 2;
+    `
+      : ''}
+
+  @media (max-width: 500px) {
+    ${({ $strong }) => ($strong ? 'font-size: 0.88rem;' : '')}
+  }
 `;
 
-// (+ ≤500 gap/padding)
 const EpDescriptionWrapper = styled.div`
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.45rem;
+  justify-content: center;
   width: 100%;
-  padding: 0.5rem;
+  min-width: 0;
+  padding: 0.55rem 0.85rem 0.55rem 0;
 
   @media (max-width: 500px) {
-    gap: 0.15rem;
-    padding: 0.25rem 0.5rem;
+    gap: 0.4rem;
+    padding: 0.45rem 0.65rem 0.45rem 0;
   }
 `;
 
 const EpDescription = styled.div`
   display: -webkit-box;
-  height: 100%;
+  margin: 0;
   overflow: hidden;
-  font-size: 0.65rem;
-  line-height: 0.8rem;
+  font-size: 0.76rem;
+  line-height: 1.45;
   color: var(--episode-description-color);
   text-overflow: ellipsis;
-  -webkit-line-clamp: 4;
+  -webkit-line-clamp: 3;
   word-break: break-word;
   filter: var(--episode-description-filter);
   transition:
@@ -1919,8 +1942,9 @@ const EpDescription = styled.div`
   -webkit-box-orient: vertical;
 
   @media (max-width: 500px) {
-    font-size: 0.6rem;
-    -webkit-line-clamp: 3;
+    font-size: 0.72rem;
+    line-height: 1.4;
+    -webkit-line-clamp: 2;
   }
 `;
 
@@ -1929,14 +1953,17 @@ const EpImageListFooter = styled.div`
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
+  margin-top: 0.1rem;
 `;
 
 const EpAirDate = styled.div`
-  font-size: 0.65rem;
+  color: var(--global-text-muted);
+  font-size: 0.7rem;
+  white-space: nowrap;
   text-align: end;
 
   @media (max-width: 500px) {
-    font-size: 0.6rem;
+    font-size: 0.66rem;
   }
 `;
 
@@ -2030,67 +2057,78 @@ const TabBar = styled.div`
   box-sizing: border-box;
   display: inline-flex;
   align-self: flex-start;
-  gap: 0.2rem;
-  align-items: stretch;
-  min-height: 3.05rem;
+  gap: 1.6rem;
+  align-items: center;
   max-width: 100%;
-  padding: 0.28rem;
+  padding: 0.25rem 0;
+  margin: -0.25rem 0;
   overflow-x: auto;
   white-space: nowrap;
-  background: rgba(13, 18, 16, 0.62);
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius-pill);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
   scrollbar-width: none;
   -ms-overflow-style: none;
 
   &::-webkit-scrollbar {
     display: none;
   }
-  @media (max-width: 550px) {
-    display: flex;
-    width: 100%;
+  @media (max-width: 700px) {
+    gap: 1.15rem;
   }
 `;
 
-/* Section tabs — segmented pills, the active tab is the white block. */
+/* Section tabs — the same text-and-underline tab language as the catalog
+   sort tabs. The active section is full ink with an ember underline. */
 const Tab = styled.button<{ $active?: boolean }>`
-  display: flex;
-  flex: 0 1 auto;
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  min-height: 2.75rem;
-  padding: 0 1.25rem;
+  min-height: 2.5rem;
+  padding: 0;
   line-height: 1.2;
-  font-size: 0.84rem;
-  font-weight: 650;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
   color: ${({ $active }) =>
-    $active ? 'var(--primary-accent-contrast)' : 'var(--global-text-muted)'};
+    $active ? 'var(--global-text)' : 'var(--global-text-muted)'};
   cursor: pointer;
-  background-color: ${({ $active }) =>
-    $active ? 'var(--global-text)' : 'transparent'};
-  border: 1px solid transparent;
-  border-radius: var(--radius-pill);
-  transition:
-    color 160ms ease,
-    background-color 160ms ease;
+  background: none;
+  border: 0;
+  transition: color 160ms ease;
   -webkit-tap-highlight-color: transparent;
 
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0.4rem;
+    left: 0;
+    height: 2px;
+    background-color: var(--primary-accent);
+    border-radius: 2px;
+    transform: scaleX(${({ $active }) => ($active ? 1 : 0)});
+    transform-origin: left;
+    transition: transform 0.24s
+      var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+  }
+
   &:hover {
-    color: ${({ $active }) =>
-      $active ? 'var(--primary-accent-contrast)' : 'var(--global-text)'};
-    background-color: ${({ $active }) =>
-      $active ? 'var(--global-text)' : 'rgba(244, 241, 234, 0.08)'};
+    color: var(--global-text);
   }
   &:focus-visible {
     outline: 2px solid var(--primary-accent);
     outline-offset: 2px;
+    border-radius: 4px;
   }
-  @media (max-width: 550px) {
-    padding: 0 0.9rem;
-    flex: 1 1 auto;
+
+  @media (pointer: coarse) {
+    min-height: 2.75rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: none;
+    }
   }
 `;
 
@@ -2997,7 +3035,7 @@ const EpToolbar = styled.div`
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
-  padding: 0.55rem 0.65rem;
+  padding: 0.7rem 0.85rem;
   background-color: transparent;
   border-bottom: 1px solid var(--line-soft);
 
