@@ -5289,7 +5289,9 @@ export function Player({
   return (
     <div
       style={{
-        animation: 'popIn 0.25s ease-in-out',
+        // No entrance scale/pop on the player root: it mounts underneath
+        // the loading shell, and a 0.98→1 zoom would read as a glitch the
+        // moment the shell dissolves over it.
         position: 'relative',
       }}
       className='player-cc'

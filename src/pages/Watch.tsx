@@ -2128,13 +2128,20 @@ const WatchInner: React.FC = () => {
     setPlayerShellVisible(true);
   }, [animeId, currentEpisode.id, language, selectedServer]);
 
-  // Crossfade hand-off: when the player reports its first frame, the shell
-  // stays mounted for the fade-out so the placeholder → video switch never
-  // hard-cuts (poster and chrome match, only the spinner dissolves).
+  // Crossfade hand-off: ArtPlayer reports its first PAINTED frame
+  // (loadeddata/canplay) only after that frame is on screen, so the shell
+  // can dissolve straight away — the picture underneath is already there.
+  // The shell covers only the video frame (never the menu below), freezes
+  // its poster still, and unmounts on transitionend (timer is the backstop
+  // for reduced-motion / hidden-tab cases where no transition fires).
   useEffect(() => {
     if (!playerReady) return undefined;
-    const timer = window.setTimeout(() => setPlayerShellVisible(false), 320);
+    const timer = window.setTimeout(() => setPlayerShellVisible(false), 520);
     return () => window.clearTimeout(timer);
+  }, [playerReady]);
+
+  const handleShellFadeEnd = useCallback(() => {
+    if (playerReady) setPlayerShellVisible(false);
   }, [playerReady]);
 
   useEffect(() => {
@@ -2442,6 +2449,8 @@ const WatchInner: React.FC = () => {
             poster={playerPoster}
             title={loadingTitle}
             episodeLabel={loadingEpisodeLabel}
+            aspectRatio={theaterMode ? '21 / 9' : '16 / 9'}
+            menuSpacer
             phase={
               !episodeResolved || loading ? 'episodes' : 'sources'
             }
@@ -2543,11 +2552,16 @@ const WatchInner: React.FC = () => {
             className={`watchPlayerLoadingOverlay${
               playerReady ? ' is-fading' : ''
             }`}
+            style={{
+              aspectRatio: theaterMode ? '21 / 9' : '16 / 9',
+            }}
+            onTransitionEnd={handleShellFadeEnd}
           >
             <PlayerLoading
               poster={playerPoster}
               title={loadingTitle}
               episodeLabel={loadingEpisodeLabel}
+              aspectRatio={theaterMode ? '21 / 9' : '16 / 9'}
             />
           </div>
         )}

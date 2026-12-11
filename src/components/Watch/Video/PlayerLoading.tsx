@@ -12,23 +12,33 @@ const PHASE_HINT: Record<PlayerLoadingPhase, string> = {
 /**
  * The player's holding frame while episodes and sources are resolved.
  *
- * It keeps the real player's 16:9 footprint (so the switch to ArtPlayer
- * does not move the page), but the stage is a designed moment rather than a
- * placeholder: the episode still drifts slowly behind a cinematic scrim,
- * the title and current phase sit under a branded ember loader, and one
- * indeterminate hairline runs along the bottom. No invented percentage, no
- * countdown, no fake control chrome.
+ * It keeps the real player's footprint — the same aspect ratio as the live
+ * viewport, plus the 2.1rem action-menu row the player renders below it —
+ * so mounting ArtPlayer underneath never moves the page. During the
+ * hand-off the shell covers only the video frame (never the menu), freezes
+ * its poster still, and dissolves while the first frame is already PAINTED
+ * behind it, so the poster → video switch reads as one continuous picture:
+ * no flash, no scale pop, no late layout shift.
+ *
+ * It carries no invented percentage or countdown, because the source
+ * fan-out cannot report either honestly.
  */
 export const PlayerLoading = ({
   poster,
   phase = 'playback',
   title,
   episodeLabel,
+  aspectRatio,
+  menuSpacer = false,
 }: {
   poster?: string;
   phase?: PlayerLoadingPhase;
   title?: string;
   episodeLabel?: string;
+  /** Live viewport ratio ('16 / 9' / '21 / 9') — keeps the frame identical. */
+  aspectRatio?: string;
+  /** Reserve the player's 2.1rem action-menu row below the stage. */
+  menuSpacer?: boolean;
 }) => {
   const [posterLoaded, setPosterLoaded] = useState(false);
 
@@ -48,7 +58,10 @@ export const PlayerLoading = ({
       aria-live='polite'
       aria-label={title ? `${title}: ${status}` : status}
     >
-      <div className='watchPlayerLoadingStage'>
+      <div
+        className='watchPlayerLoadingStage'
+        style={aspectRatio ? { aspectRatio } : undefined}
+      >
         {poster ? (
           <img
             className={`watchPlayerLoadingPoster${
@@ -76,6 +89,9 @@ export const PlayerLoading = ({
           <span className='watchPlayerLoadingFill' />
         </div>
       </div>
+      {menuSpacer ? (
+        <div className='watchPlayerLoadingMenuSpacer' aria-hidden='true' />
+      ) : null}
     </div>
   );
 };
