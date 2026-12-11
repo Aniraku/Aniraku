@@ -10,6 +10,21 @@ const PHASE_HINT: Record<PlayerLoadingPhase, string> = {
 };
 
 /**
+ * Posters already decoded this session (warmed by Watch or shown by an
+ * earlier shell). The gate shell is replaced by the boot overlay at the
+ * same instant the player mounts — a remounted shell must render the still
+ * at full opacity immediately, never replay the fade-in over a picture
+ * that is already on screen.
+ */
+const decodedPosters = new Set<string>();
+
+/** Watch warms the still ahead of time; registering it here lets the next
+ * shell render it at full opacity on first paint (no fade, no flash). */
+export function markPosterDecoded(src: string | undefined): void {
+  if (src) decodedPosters.add(src);
+}
+
+/**
  * The player's holding frame while episodes and sources are resolved.
  *
  * It keeps the real player's footprint — the same aspect ratio as the live
@@ -40,12 +55,15 @@ export const PlayerLoading = ({
   /** Reserve the player's 2.1rem action-menu row below the stage. */
   menuSpacer?: boolean;
 }) => {
-  const [posterLoaded, setPosterLoaded] = useState(false);
+  const [posterLoaded, setPosterLoaded] = useState(
+    () => !!poster && decodedPosters.has(poster),
+  );
 
-  // Poster changes (episode switch) re-arm the fade — a stale loaded flag
-  // must not reveal a not-yet-decoded new image.
+  // Poster changes (episode switch) re-arm the fade ONLY when the new
+  // still has not been decoded yet — a warmed still swaps in instantly,
+  // with no black flash and no repeated fade.
   useEffect(() => {
-    setPosterLoaded(false);
+    setPosterLoaded(!!poster && decodedPosters.has(poster));
   }, [poster]);
 
   const hint = PHASE_HINT[phase];
@@ -71,7 +89,10 @@ export const PlayerLoading = ({
             alt=''
             decoding='async'
             fetchPriority='high'
-            onLoad={() => setPosterLoaded(true)}
+            onLoad={() => {
+              if (poster) decodedPosters.add(poster);
+              setPosterLoaded(true);
+            }}
           />
         ) : null}
         <div className='watchPlayerLoadingVeil' aria-hidden='true' />

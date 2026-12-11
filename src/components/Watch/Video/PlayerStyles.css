@@ -1843,40 +1843,24 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  filter: saturate(1.02) brightness(0.9);
+  /* Deliberately NO filter and NO scale: the shell still must be
+     pixel-identical to the live frame it dissolves into. Brightness .9
+     and a slow zoom read as a one-frame glitch at the hand-off. */
   opacity: 0;
-  transform: scale(1.035);
-  transition: opacity 0.6s ease;
-  will-change: transform, opacity;
+  transition: opacity 0.4s ease;
 }
 
-/* A slow drift keeps the still alive without reading as video. The
-   range stays tight (1.02→1.05) so the dissolve into the live frame
-   never jumps. */
+/* Once decoded the still is simply there — flat, unfiltered, full-frame,
+   exactly as the video element will present its first frame. */
 .watchPlayerLoadingPoster.is-loaded {
   opacity: 1;
-  animation: watchPlayerLoadingDrift 18s ease-out forwards;
-}
-
-@keyframes watchPlayerLoadingDrift {
-  from {
-    transform: scale(1.02);
-  }
-  to {
-    transform: scale(1.05);
-  }
-}
-
-/* During the hand-off the drift freezes — the poster must hold still
-   under the dissolve, not keep zooming into the live frame. */
-.watchPlayerLoadingOverlay.is-fading .watchPlayerLoadingPoster {
-  animation-play-state: paused;
 }
 
 /* Photo scrim + vignette: keeps the centre readable at any poster. */
 .watchPlayerLoadingVeil {
   position: absolute;
   inset: 0;
+  transition: opacity 0.32s ease;
   background:
     radial-gradient(
       ellipse at 50% 42%,
@@ -1903,6 +1887,7 @@
   justify-content: center;
   padding: 2rem 1.5rem 3.5rem;
   text-align: center;
+  transition: opacity 0.28s ease;
 }
 
 .watchPlayerLoadingMark {
@@ -1989,6 +1974,7 @@
   overflow: hidden;
   background: rgb(255 255 255 / 14%);
   border-radius: 999px;
+  transition: opacity 0.28s ease;
 }
 
 .watchPlayerLoadingFill {
@@ -2074,18 +2060,35 @@
   left: 0;
   z-index: 30;
   overflow: hidden;
-  background: #000;
+  /* Transparent on purpose: the poster is the topmost visible layer, so
+     its crossfade reveals the live frame directly — never a black box. */
+  background: transparent;
   border-radius: inherit;
-  transition: opacity 0.45s ease;
 }
 
-.watchPlayerLoadingOverlay.is-fading {
+/* Staged dissolve: the veil, loader and track step aside first, then the
+   poster crossfades into the already-painted live frame. Two moving
+   layers at once is what read as a glitch; staged, it is one motion. */
+.watchPlayerLoadingOverlay.is-fading .watchPlayerLoadingVeil,
+.watchPlayerLoadingOverlay.is-fading .watchPlayerLoadingCenter,
+.watchPlayerLoadingOverlay.is-fading .watchPlayerLoadingTrack {
   opacity: 0;
-  pointer-events: none;
+}
+
+.watchPlayerLoadingOverlay.is-fading .watchPlayerLoadingPoster {
+  opacity: 0;
+  transition: opacity 0.45s ease 0.18s;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .watchPlayerLoadingOverlay {
+    transition: none;
+  }
+
+  .watchPlayerLoadingVeil,
+  .watchPlayerLoadingCenter,
+  .watchPlayerLoadingTrack,
+  .watchPlayerLoadingPoster {
     transition: none;
   }
 }

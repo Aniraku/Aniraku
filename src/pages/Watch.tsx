@@ -23,7 +23,10 @@ import {
 import { EpisodeList } from '../components/Watch/EpisodeList';
 import { canonicalAnimeSlug, watchPathFor } from '../utils/animePaths';
 import { Player } from '../components/Watch/Video/Player';
-import { PlayerLoading } from '../components/Watch/Video/PlayerLoading';
+import {
+  PlayerLoading,
+  markPosterDecoded,
+} from '../components/Watch/Video/PlayerLoading';
 import { AnimeDataList } from '../components/Watch/AnimeDataList';
 import { MediaSource } from '../components/Watch/Video/MediaSource';
 import { EpisodeListSkeleton } from '../components/Skeletons/Skeletons';
@@ -2105,7 +2108,27 @@ const WatchInner: React.FC = () => {
   const playerGateOpen =
     !loading && infoResolved && serverGateOpen && !emptyPoolsWaiting;
   const playerPoster = currentEpisode.image || selectedBackgroundImage;
-  const handlePlayerReady = useCallback(() => setPlayerReady(true), []);
+  // ArtPlayer reports its first decodable frame through `onReady`; the
+  // loading shell stays on top until then so no blank stage/fresh poster
+  // flashes between the thumbnail frame and playback. The two rAFs wait
+  // for the browser to actually PAINT that frame before React re-renders
+  // the fade — signalling at loadeddata alone can still show one black
+  // presented frame between the shell dissolving and the video painting.
+  const pendingReadyRafRef = useRef<number[]>([]);
+  const handlePlayerReady = useCallback(() => {
+    const first = window.requestAnimationFrame(() => {
+      const second = window.requestAnimationFrame(() => setPlayerReady(true));
+      pendingReadyRafRef.current.push(second);
+    });
+    pendingReadyRafRef.current.push(first);
+  }, []);
+  useEffect(
+    () => () => {
+      pendingReadyRafRef.current.forEach((id) => window.cancelAnimationFrame(id));
+      pendingReadyRafRef.current = [];
+    },
+    [],
+  );
 
   // Warm the browser cache for the placeholder/player artwork the moment it
   // is known, so the loading shell shows the episode still immediately and
@@ -2116,7 +2139,11 @@ const WatchInner: React.FC = () => {
     if (!playerPoster) return;
     const warm = new Image();
     warm.decoding = 'async';
+    warm.onload = () => markPosterDecoded(playerPoster);
     warm.src = playerPoster;
+    if (warm.complete && warm.naturalWidth > 0) {
+      markPosterDecoded(playerPoster);
+    }
   }, [playerPoster]);
 
   // A new episode/language/server re-arms the shell. The timeout is a
@@ -2128,21 +2155,32 @@ const WatchInner: React.FC = () => {
     setPlayerShellVisible(true);
   }, [animeId, currentEpisode.id, language, selectedServer]);
 
-  // Crossfade hand-off: ArtPlayer reports its first PAINTED frame
-  // (loadeddata/canplay) only after that frame is on screen, so the shell
-  // can dissolve straight away — the picture underneath is already there.
-  // The shell covers only the video frame (never the menu below), freezes
-  // its poster still, and unmounts on transitionend (timer is the backstop
-  // for reduced-motion / hidden-tab cases where no transition fires).
+  // Crossfade hand-off: ArtPlayer reports its first frame, Watch waits two
+  // rAFs so that frame is actually PAINTED, then the shell dissolves in two
+  // stages (UI/scrim first, poster crossfade last). The shell unmounts on
+  // the poster's transitionend; the timer is the backstop for
+  // reduced-motion / hidden-tab cases where no transition fires.
   useEffect(() => {
     if (!playerReady) return undefined;
-    const timer = window.setTimeout(() => setPlayerShellVisible(false), 520);
+    const timer = window.setTimeout(() => setPlayerShellVisible(false), 800);
     return () => window.clearTimeout(timer);
   }, [playerReady]);
 
-  const handleShellFadeEnd = useCallback(() => {
-    if (playerReady) setPlayerShellVisible(false);
-  }, [playerReady]);
+  const handleShellFadeEnd = useCallback(
+    (event: React.TransitionEvent<HTMLDivElement>) => {
+      // Only the poster's own fade ends the sequence — the veil/UI
+      // transitions finish earlier and must not unmount the shell
+      // mid-crossfade.
+      if (
+        playerReady &&
+        event.target instanceof Element &&
+        event.target.classList.contains('watchPlayerLoadingPoster')
+      ) {
+        setPlayerShellVisible(false);
+      }
+    },
+    [playerReady],
+  );
 
   useEffect(() => {
     if (!playerGateOpen || playerReady) return;
