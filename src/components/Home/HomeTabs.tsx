@@ -2,22 +2,27 @@ import React, { useEffect, useState } from 'react';
 import styled from 'styled-components';
 import { IoChevronBack, IoChevronForward } from 'react-icons/io5';
 
-// HomeTabs — NEWEST / POPULAR / TOP RATED tabs with a compact
-// ‹ page › pager and a digits-only go-to-page input (commits onBlur/Enter).
+// HomeTabs — Newest / Popular / Top Rated sort tabs with a ‹ page ›
+// stepper. Text tabs with an ember underline; the page number between the
+// arrows is still the digits-only go-to-page field (commits onBlur/Enter).
 
 const TabsRow = styled.div`
   display: flex;
+  gap: 1.5rem;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  min-width: 0;
 `;
 
+/* Only the narrowest phones scroll the tabs; the padding keeps the focus
+   ring inside the clip box without changing the layout. */
 const ScrollableTabContainer = styled.div`
   flex-grow: 1;
-  overflow: auto;
+  min-width: 0;
+  padding: 0.25rem 0;
+  margin: -0.25rem 0;
+  overflow-x: auto;
   scrollbar-width: none;
-  mask-image: var(--home-tab-mask, none);
-  -webkit-mask-image: var(--home-tab-mask, none);
 
   &::-webkit-scrollbar {
     display: none;
@@ -26,102 +31,141 @@ const ScrollableTabContainer = styled.div`
 
 const TabsContainer = styled.div`
   display: flex;
+  gap: 1.75rem;
   width: max-content;
-  max-width: 100%;
-  overflow: hidden;
-  gap: 0.375rem;
-  border: none;
-  border-radius: 0;
+
+  @media (max-width: 560px) {
+    gap: 1.15rem;
+  }
 `;
 
-/* Segmented tab — the active tab is the solid white block with dark text,
-   the house signature. */
+/* Text tab, no track and no pill: the active sort is set in full ink and
+   marked by an ember underline that grows in from the left. */
 const Tab = styled.button<{ $isActive: boolean }>`
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.25rem;
+  min-height: 2.5rem;
+  padding: 0;
   margin: 0;
-  overflow: hidden;
-  font-size: 0.95rem;
-  font-weight: 600;
   font-family: var(--app-font-family);
+  font-size: 0.92rem;
+  font-weight: 600;
   letter-spacing: -0.01em;
   white-space: nowrap;
   color: ${({ $isActive }) =>
-    $isActive ? 'var(--primary-accent-contrast)' : 'var(--global-text-muted)'};
+    $isActive ? 'var(--global-text)' : 'var(--global-text-muted)'};
   cursor: pointer;
-  background-color: ${({ $isActive }) =>
-    $isActive ? 'var(--global-text)' : 'transparent'};
-  border: 1px solid
-    ${({ $isActive }) =>
-      $isActive ? 'var(--global-text)' : 'transparent'};
-  border-radius: var(--radius-pill);
+  background: none;
+  border: 0;
+  transition: color 0.18s ease;
 
-  &:hover,
-  &:active {
-    color: ${({ $isActive }) =>
-      $isActive ? 'var(--primary-accent-contrast)' : 'var(--global-text)'};
+  &::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 0.4rem;
+    left: 0;
+    height: 2px;
+    background-color: var(--primary-accent);
+    border-radius: 2px;
+    transform: scaleX(${({ $isActive }) => ($isActive ? 1 : 0)});
+    transform-origin: left;
+    transition: transform 0.24s
+      var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
   }
 
-  @media (max-width: 500px) {
-    padding: 0.5rem 1rem;
-    /* mobile pass: ~36px → 44px tap target */
+  &:hover {
+    color: var(--global-text);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  @media (pointer: coarse) {
     min-height: 2.75rem;
+  }
+  @media (max-width: 560px) {
+    font-size: 0.9rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      transition: none;
+    }
   }
 `;
 
 const Pager = styled.div`
   display: flex;
-  flex-shrink: 0;
+  flex: 0 0 auto;
+  gap: 0.1rem;
   align-items: center;
-  max-width: max-content;
-  overflow: hidden;
-  border: 1px solid var(--global-border-color);
-  border-radius: var(--radius-sm);
 `;
 
-const PageButton = styled.button<{ $disabled?: boolean }>`
-  padding: 0.5rem 0.75rem;
+const PageButton = styled.button`
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
   color: var(--global-text);
-  cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
-  background-color: var(--global-div);
-  border: none;
-  font-size: 0.95rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: ${({ $disabled }) => ($disabled ? 0.5 : 1)};
-  transition: filter 0.15s ease;
+  font-size: 1rem;
+  cursor: pointer;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    opacity 0.15s ease;
 
-  &:not(:disabled):hover {
-    filter: brightness(1.5);
+  &:hover:not(:disabled) {
+    background-color: var(--global-button-hover-bg);
+    border-color: var(--line-soft);
+  }
+  &:active:not(:disabled) {
+    transform: scale(0.94);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
   }
 
-  @media (max-width: 500px) {
-    /* mobile pass: pager chevrons ~35px → 44px tap target */
-    min-height: 2.75rem;
+  @media (pointer: coarse) {
+    width: 2.75rem;
+    height: 2.75rem;
   }
 `;
 
+/* No box: the number reads as a label. The width follows the digits (set
+   inline in ch) so a three-digit page is never clipped. */
 const PageInput = styled.input`
-  width: 1.5rem;
-  padding: 0.5rem;
-  color: var(--global-text);
+  box-sizing: content-box;
+  padding: 0;
+  color: var(--global-text-muted);
   font-family: var(--app-font-family);
-  font-size: 0.75rem;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
   text-align: center;
-  background-color: var(--global-div);
+  background-color: transparent;
   border: none;
+  border-radius: 2px;
   outline: none;
-  opacity: 0.5;
+  transition: color 0.15s ease;
 
-  &::placeholder {
-    color: var(--global-placeholder-text, var(--global-text-muted));
-  }
+  &:hover,
   &:focus {
-    opacity: 1;
+    color: var(--global-text);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--primary-accent);
+    outline-offset: 2px;
   }
 `;
 
@@ -182,8 +226,8 @@ export const HomeTabs: React.FC<{
       {showPager && (
         <Pager>
           <PageButton
+            type='button'
             onClick={() => onPageChange(Math.max(1, page - 1))}
-            $disabled={page <= 1}
             disabled={page <= 1}
             title='Previous Page'
           >
@@ -194,6 +238,8 @@ export const HomeTabs: React.FC<{
             inputMode='numeric'
             value={inputValue}
             title='Go to page'
+            aria-label='Go to page'
+            style={{ width: `${Math.max(1, inputValue.length)}ch` }}
             onChange={(e) => {
               const v = e.target.value.replace(/\D/g, '');
               setInputValue(v);
@@ -210,8 +256,8 @@ export const HomeTabs: React.FC<{
             onBlur={commitPage}
           />
           <PageButton
+            type='button'
             onClick={() => onPageChange(page + 1)}
-            $disabled={!hasNextPage}
             disabled={!hasNextPage}
             title='Next Page'
           >

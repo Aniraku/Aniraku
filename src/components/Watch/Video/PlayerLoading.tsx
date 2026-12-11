@@ -1,36 +1,22 @@
 import { useEffect, useState } from 'react';
-import {
-  MdCheck,
-  MdCheckBoxOutlineBlank,
-  MdFullscreen,
-  MdPhotoCamera,
-  MdPictureInPictureAlt,
-  MdPlayArrow,
-  MdSettings,
-  MdSkipNext,
-  MdSkipPrevious,
-  MdTheaters,
-  MdVolumeUp,
-} from 'react-icons/md';
 
-/** What the shell is waiting on — drives the delayed reassurance hint. */
+/** What the shell is waiting on — drives the visible phase line. */
 export type PlayerLoadingPhase = 'episodes' | 'sources' | 'playback';
 
 const PHASE_HINT: Record<PlayerLoadingPhase, string> = {
   episodes: 'Loading episodes…',
-  sources: 'Finding sources…',
+  sources: 'Finding the best source…',
   playback: 'Preparing playback…',
 };
 
 /**
- * The real player's frame while the source list is still being fetched.
+ * The player's holding frame while episodes and sources are resolved.
  *
- * It intentionally mirrors ArtPlayer's dimensions and chrome (16:9 stage +
- * the 2.1rem action row) so the switch to the live player has no layout
- * shift. The episode still fades in once decoded (a raw <img> pop on a slow
- * thumbnail reads as a broken stage), and a CSS-delayed phase hint reassures
- * the viewer after a few seconds that waiting is expected — no JS timers,
- * so reduced-motion still shows the hint statically.
+ * It keeps the real player's 16:9 footprint (so the switch to ArtPlayer
+ * does not move the page) but drops the fake control chrome: a blurred
+ * episode still, one ember ring, the current phase in plain language, and
+ * an indeterminate hairline. There is no invented percentage and no
+ * countdown, because the source fan-out cannot report either honestly.
  */
 export const PlayerLoading = ({
   poster,
@@ -47,11 +33,14 @@ export const PlayerLoading = ({
     setPosterLoaded(false);
   }, [poster]);
 
+  const hint = PHASE_HINT[phase];
+
   return (
     <div
       className='watchPlayerLoading'
       role='status'
-      aria-label='Loading video player'
+      aria-live='polite'
+      aria-label={hint}
     >
       <div className='watchPlayerLoadingStage'>
         {poster ? (
@@ -66,50 +55,14 @@ export const PlayerLoading = ({
             onLoad={() => setPosterLoaded(true)}
           />
         ) : null}
-        <div className='watchPlayerLoadingScrim' aria-hidden='true' />
-        <div className='watchPlayerLoadingSpinner' aria-hidden='true' />
-        <span className='watchPlayerLoadingHint' aria-hidden='true'>
-          {PHASE_HINT[phase]}
-        </span>
-
-        <div className='watchPlayerLoadingBottom' aria-hidden='true'>
-          <div className='watchPlayerLoadingProgress'>
-            <span className='watchPlayerLoadingProgressFill' />
-          </div>
-          <div className='watchPlayerLoadingControls'>
-            <div className='watchPlayerLoadingPill watchPlayerLoadingPill--left'>
-              <span className='watchPlayerLoadingPlay'>
-                <MdPlayArrow />
-              </span>
-              <MdSkipPrevious className='watchPlayerLoadingIcon' />
-              <MdSkipNext className='watchPlayerLoadingIcon' />
-              <MdVolumeUp className='watchPlayerLoadingIcon' />
-              <span className='watchPlayerLoadingTime'>0:00 / 0:00</span>
-            </div>
-            <div className='watchPlayerLoadingPill watchPlayerLoadingPill--right'>
-              <MdPictureInPictureAlt className='watchPlayerLoadingIcon' />
-              <MdPhotoCamera className='watchPlayerLoadingIcon' />
-              <MdSettings className='watchPlayerLoadingIcon' />
-              <MdTheaters className='watchPlayerLoadingIcon' />
-              <MdFullscreen className='watchPlayerLoadingIcon' />
-            </div>
-          </div>
+        <div className='watchPlayerLoadingVeil' aria-hidden='true' />
+        <div className='watchPlayerLoadingCenter'>
+          <span className='watchPlayerLoadingSpinner' aria-hidden='true' />
+          <span className='watchPlayerLoadingHint'>{hint}</span>
         </div>
-      </div>
-
-      <div className='player-menu watchPlayerLoadingMenu' aria-hidden='true'>
-        <span className='watchPlayerLoadingMenuChip'>
-          <MdCheck /> Autoplay
-        </span>
-        <span className='watchPlayerLoadingMenuChip'>
-          <MdCheck /> Auto Skip
-        </span>
-        <span className='watchPlayerLoadingMenuChip'>
-          <MdCheck /> Auto Next
-        </span>
-        <span className='watchPlayerLoadingMenuChip'>
-          <MdCheckBoxOutlineBlank /> Lights On
-        </span>
+        <div className='watchPlayerLoadingTrack' aria-hidden='true'>
+          <span className='watchPlayerLoadingFill' />
+        </div>
       </div>
     </div>
   );

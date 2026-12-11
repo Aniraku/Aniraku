@@ -1816,22 +1816,24 @@
 }
 
 /* ── Player loading shell ─────────────────────────────────────────────────
-   Mirrors the live ArtPlayer frame (16:9 stage + the 2.1rem action row),
-   with the episode still as the first frame and the real control chrome at
-   0:00 / 0:00. The real player replaces it in place when the source lands. */
+   A quiet cinematic holding frame: the episode still as an ambient
+   backdrop, one ember ring, the current phase in plain language, and one
+   indeterminate hairline. No invented controls, percentage or countdown —
+   the source fan-out cannot report any of those honestly. */
 .watchPlayerLoading {
   width: 100%;
   overflow: hidden;
-  background: #000;
+  background: #050706;
   border-radius: var(--global-border-radius);
 }
 
 .watchPlayerLoadingStage {
   position: relative;
+  isolation: isolate;
   width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-  background: #000;
+  background: #050706;
 }
 
 .watchPlayerLoadingPoster {
@@ -1841,38 +1843,50 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  /* Fade in once decoded — a hard pop on a slow thumbnail reads as a
-     broken stage. The black backdrop is behind it either way. */
+  /* Soft ambient art, not a readable hero: blurring the still keeps the
+     focus on the phase line and avoids a false "paused frame" look. */
+  filter: blur(14px) saturate(1.05) brightness(0.72);
   opacity: 0;
-  transition: opacity 0.35s ease;
+  transform: scale(1.04);
+  transition: opacity 0.5s ease;
 }
 
 .watchPlayerLoadingPoster.is-loaded {
-  opacity: 1;
+  opacity: 0.55;
 }
 
-.watchPlayerLoadingScrim {
+.watchPlayerLoadingVeil {
   position: absolute;
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(0, 0, 0, 0.12) 0%,
-    rgba(0, 0, 0, 0.08) 52%,
-    rgba(0, 0, 0, 0.72) 100%
+    rgb(5 7 6 / 30%) 0%,
+    rgb(5 7 6 / 45%) 52%,
+    rgb(5 7 6 / 88%) 100%
   );
 }
 
-.watchPlayerLoadingSpinner {
+.watchPlayerLoadingCenter {
   position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 56px;
-  height: 56px;
-  margin: -28px 0 0 -28px;
-  border: 2px solid rgba(255, 255, 255, 0.18);
-  border-top-color: #fff;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.watchPlayerLoadingSpinner {
+  width: 44px;
+  height: 44px;
+  border: 2px solid rgb(255 255 255 / 16%);
+  border-top-color: var(--primary-accent, #ff5c3d);
+  border-right-color: var(--primary-accent, #ff5c3d);
   border-radius: 50%;
-  animation: watchPlayerLoadingSpin 0.85s linear infinite;
+  animation: watchPlayerLoadingSpin 0.9s linear infinite;
 }
 
 @keyframes watchPlayerLoadingSpin {
@@ -1881,224 +1895,86 @@
   }
 }
 
-/* Reassurance hint under the spinner. CSS-delayed (no JS timer): appears
-   after 4s so a normal fast fetch never sees it, while a slow backend
-   fan-out gets an explicit "this is expected, not broken" cue. */
 .watchPlayerLoadingHint {
-  position: absolute;
-  top: calc(50% + 44px);
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: 88%;
-  overflow: hidden;
-  color: rgba(255, 255, 255, 0.78);
-  font-size: 13px;
-  font-weight: 550;
-  letter-spacing: 0.01em;
-  text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  animation: watchPlayerLoadingHintIn 0.45s ease both;
-  animation-delay: 4s;
+  max-width: 90%;
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  line-height: 1.4;
+  text-shadow: 0 1px 10px rgb(0 0 0 / 65%);
 }
 
-@keyframes watchPlayerLoadingHintIn {
+/* No honest percentage exists for the source fan-out — a short sweep
+   signals "working" without pretending to measure it. */
+.watchPlayerLoadingTrack {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  left: 1rem;
+  z-index: 1;
+  height: 3px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 16%);
+  border-radius: 999px;
+}
+
+.watchPlayerLoadingFill {
+  display: block;
+  width: 34%;
+  height: 100%;
+  background: var(--primary-accent, #ff5c3d);
+  border-radius: inherit;
+  animation: watchPlayerLoadingSweep 2s
+    var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)) infinite;
+}
+
+@keyframes watchPlayerLoadingSweep {
   from {
-    opacity: 0;
+    transform: translateX(-110%);
   }
   to {
-    opacity: 1;
+    transform: translateX(310%);
   }
 }
 
 @media (max-width: 760px) {
+  .watchPlayerLoadingSpinner {
+    width: 38px;
+    height: 38px;
+  }
+
   .watchPlayerLoadingHint {
-    top: calc(50% + 40px);
-    font-size: 12px;
+    font-size: 0.76rem;
+  }
+
+  .watchPlayerLoadingTrack {
+    right: 0.75rem;
+    bottom: 0.75rem;
+    left: 0.75rem;
   }
 }
 
-/* Reduced motion: no fade animation, show the hint at its final state. */
 @media (prefers-reduced-motion: reduce) {
   .watchPlayerLoadingPoster {
     transition: none;
   }
 
-  .watchPlayerLoadingHint {
-    animation-duration: 0.01s;
-    animation-delay: 4s;
-  }
-}
-
-.watchPlayerLoadingBottom {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  padding: 0 12px 10px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
-}
-
-.watchPlayerLoadingProgress {
-  height: 4px;
-  margin-bottom: 10px;
-  overflow: hidden;
-  background: rgba(255, 255, 255, 0.32);
-  border-radius: 3px;
-}
-
-.watchPlayerLoadingProgressFill {
-  display: block;
-  width: 0;
-  height: 100%;
-  background: var(--primary-accent, #ff5c3d);
-  border-radius: 3px;
-  /* Indeterminate sweep: the source fetch has no honest percentage, so a
-     slow repeating sweep signals "working" without faking progress. */
-  animation: watchPlayerLoadingSweep 2.6s ease-in-out infinite;
-}
-
-@keyframes watchPlayerLoadingSweep {
-  0% {
-    width: 0;
-    opacity: 1;
-  }
-  55% {
-    width: 72%;
-    opacity: 1;
-  }
-  100% {
-    width: 100%;
-    opacity: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .watchPlayerLoadingProgressFill {
-    animation: none;
-    width: 34%;
-    opacity: 0.5;
-  }
-}
-
-.watchPlayerLoadingControls {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  height: 40px;
-}
-
-.watchPlayerLoadingPill {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 40px;
-  padding: 0 12px;
-  color: #fff;
-  background: rgba(20, 20, 20, 0.78);
-  border-radius: 999px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-.watchPlayerLoadingPill--left {
-  padding-left: 0;
-}
-
-.watchPlayerLoadingPlay {
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  color: #0b0d0b;
-  font-size: 1.35rem;
-  background: var(--global-text, #f4f1ea);
-  border-radius: 50%;
-}
-
-.watchPlayerLoadingIcon {
-  flex: 0 0 auto;
-  font-size: 1.2rem;
-  opacity: 0.92;
-}
-
-.watchPlayerLoadingTime {
-  min-width: 6.6rem;
-  color: #fff;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.watchPlayerLoadingMenu {
-  height: auto;
-  min-height: 2.1rem;
-  margin-top: 0;
-}
-
-.watchPlayerLoadingMenuChip {
-  display: inline-flex;
-  gap: 0.22rem;
-  align-items: center;
-  padding: 0 0.5rem;
-  color: var(--global-text-muted);
-  font-size: 0.72rem;
-  font-weight: 550;
-  white-space: nowrap;
-}
-
-.watchPlayerLoadingMenuChip svg {
-  color: var(--primary-accent, #ff5c3d);
-  font-size: 0.9rem;
-}
-
-@media (max-width: 760px) {
-  .watchPlayerLoadingSpinner {
-    width: 46px;
-    height: 46px;
-    margin: -23px 0 0 -23px;
-  }
-
-  .watchPlayerLoadingPill--right {
-    display: none;
-  }
-
-  .watchPlayerLoadingPill--left {
-    width: 100%;
-    justify-content: flex-start;
-    padding-right: 10px;
-    background: rgba(20, 20, 20, 0.62);
-  }
-
-  .watchPlayerLoadingTime {
-    margin-left: auto;
-    min-width: 0;
-    font-size: 11px;
-  }
-
-  .watchPlayerLoadingIcon {
-    font-size: 1.05rem;
-  }
-
-  .watchPlayerLoadingMenu {
-    justify-content: flex-start;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
   .watchPlayerLoadingSpinner {
     animation-duration: 2.4s;
+  }
+
+  .watchPlayerLoadingFill {
+    width: 38%;
+    animation: none;
+    transform: none;
   }
 }
 
 /* Keeps the loading shell over the real player until ArtPlayer has a
    decodable first frame. Absolute so it never changes the player's height;
-   the same poster and chrome mean the hand-off is invisible. On ready the
-   shell DISSOLVES (is-fading) instead of unmounting in a hard cut. */
+   the same poster means the hand-off reads as one frame resolving rather
+   than a hard cut. On ready the shell dissolves (is-fading). */
 .watchPlayerLoadingOverlay {
   position: absolute;
   inset: 0;
@@ -2131,10 +2007,6 @@
   flex: 1 1 auto;
   height: auto;
   aspect-ratio: auto;
-}
-
-.watchPlayerLoadingOverlay .watchPlayerLoadingMenu {
-  flex: 0 0 2.1rem;
 }
 
 /* ── Subtitle range rows: readable values, full-width sliders ────────────
