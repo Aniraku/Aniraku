@@ -869,6 +869,7 @@ const WatchInner: React.FC = () => {
     episodeNumber?: string;
   }>();
   const navigate = useNavigate();
+  const { search: routeSearch } = useLocation();
   // reactive NSFW preference (shared per-account
   // state via useNsfw, default OFF). Flipping it anywhere re-renders this
   // page, so the gate below lifts/drops live without a reload.
@@ -1027,7 +1028,7 @@ const WatchInner: React.FC = () => {
       : null;
   const requestedEpNumber = (() => {
     try {
-      const parsed = parseRequestedEpisode(window.location.search);
+      const parsed = parseRequestedEpisode(routeSearch);
       if (typeof parsed === 'number') return parsed;
     } catch {
       // fall through to the path param below
@@ -1960,7 +1961,11 @@ const WatchInner: React.FC = () => {
   const { pathname: seoPathname } = useLocation();
   const watchSeoTitle =
     resolveDisplayTitle(animeInfo?.title) || 'Unknown Anime';
-  const watchEpNum = Number(currentEpisode.number) || Number(episodeNumber) || 1;
+  const watchEpNum =
+    Number(currentEpisode.number) ||
+    (typeof requestedEpNumber === 'number' ? requestedEpNumber : 0) ||
+    Number(episodeNumber) ||
+    1;
   const watchImage = `https://img.anili.st/media/${animeId}`;
   // The /info function canonicalises to the slug form; point structured data
   // at that final URL rather than the bare id that immediately 301s.
@@ -2281,7 +2286,7 @@ const WatchInner: React.FC = () => {
         setSourceType={setSourceType}
         language={language}
         setLanguage={setLanguage}
-        episodeId={currentEpisode.number.toString()}
+        episodeId={watchEpNum.toString()}
         episodeTitle={currentEpisode.title}
         episodeAirDate={currentEpisode.airDate}
         episodeDescription={currentEpisode.description}
@@ -2316,8 +2321,8 @@ const WatchInner: React.FC = () => {
   const ratingRowEl = animeInfo ? (
     <WatchRatingRow>
       <span style={{ fontSize: 13, color: 'var(--global-text-muted)' }}>
-        {epRatings[currentEpisode.number]
-          ? `Rated ${epRatings[currentEpisode.number]}/10`
+        {epRatings[watchEpNum]
+          ? `Rated ${epRatings[watchEpNum]}/10`
           : 'Rate this episode'}
       </span>
       <span
@@ -2344,10 +2349,10 @@ const WatchInner: React.FC = () => {
               justifyContent: 'center',
               cursor: 'pointer',
               color:
-                (epRatings[currentEpisode.number] || 0) >= n
+                (epRatings[watchEpNum] || 0) >= n
                   ? '#fbbf24'
                   : 'var(--global-text-muted)',
-              opacity: (epRatings[currentEpisode.number] || 0) >= n ? 1 : 0.35,
+              opacity: (epRatings[watchEpNum] || 0) >= n ? 1 : 0.35,
               fontSize: 14,
             }}
           >
@@ -2366,7 +2371,7 @@ const WatchInner: React.FC = () => {
     <Comments
       loading={loading}
       mediaId={animeInfo.id}
-      episodeNumber={Number(currentEpisode.number) || 0}
+      episodeNumber={watchEpNum}
       mediaFormat={animeInfo.type}
       mediaStatus={animeInfo.status}
       episodeCount={episodes.length}
@@ -2423,7 +2428,7 @@ const WatchInner: React.FC = () => {
             <NowPlayingTitle>{watchSeoTitle}</NowPlayingTitle>
           )}
           <NowPlayingMeta>
-            {`Episode ${Number(currentEpisode.number) || watchEpNum} of ${episodes.length}`}
+            {`Episode ${watchEpNum} of ${episodes.length}`}
             {animeInfo?.type ? ` · ${animeInfo.type}` : ''}
           </NowPlayingMeta>
         </NowPlayingInfo>
@@ -2572,7 +2577,7 @@ const WatchInner: React.FC = () => {
           <div className='watchErrorContent'>
             <p className='watchErrorKicker'>
               {animeInfo?.type || 'Episode'} · Episode{' '}
-              {Number(currentEpisode.number) || watchEpNum}
+              {watchEpNum}
             </p>
             <h1>
               {animeInfo
@@ -2696,7 +2701,7 @@ const WatchInner: React.FC = () => {
           <div className='watchErrorContent'>
             <p className='watchErrorKicker'>
               {animeInfo?.type || 'Episode'} · Episode{' '}
-              {Number(currentEpisode.number) || watchEpNum}
+              {watchEpNum}
             </p>
             <h1>
               {animeInfo
