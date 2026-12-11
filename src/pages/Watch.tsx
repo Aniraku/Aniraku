@@ -429,12 +429,14 @@ const VideoPlayerContainer = styled.div`
 
   /* The persistent loading shell and the live player composition stack
      in ONE grid cell. Before the gate opens the shell is the only child
-     and defines the height; after the gate opens the player is the only
-     child, and the shell — absolutely positioned behind it — contributes
-     nothing. Same cell, same width: no height is ever computed twice. */
+     and defines the height; after the gate opens the player renders
+     underneath the shell (shell on top, pointer-events: none so every
+     click reaches the player). Same cell, same width: no height is
+     ever computed twice, and only ONE poster is ever on screen. */
   > .watchPlayerLoadingShell {
     grid-area: 1 / 1;
-    z-index: 0;
+    z-index: 2;
+    pointer-events: none;
   }
   > :not(.watchPlayerLoadingShell) {
     grid-area: 1 / 1;
@@ -2123,12 +2125,16 @@ const WatchInner: React.FC = () => {
   const playerGateOpen =
     !loading && infoResolved && serverGateOpen && !emptyPoolsWaiting;
   const playerPoster = currentEpisode.image || selectedBackgroundImage;
-  // ArtPlayer reports its first decodable frame through `onReady`; the
-  // shell stays on top until that frame is actually PRESENTED. The
-  // double rAF only confirms a paint happened — it cannot prove the video
-  // frame itself is on screen (loadeddata can precede presentation), so
-  // the crossfade still starts from an identical poster still and the
-  // presented frame simply continues it.
+  // One readiness signal, deliberately deferred:
+  // `onReady` (rVFC-presented frame) proves the video CAN show a frame,
+  // but the shell must stay until the player's own poster is hidden —
+  // fading on frame-ready alone exposed that bottom-cut poster as a
+  // bare thumbnail. `onPosterHidden` (play / first pointer contact /
+  // settings) is the safe moment: by then a frame is presented behind
+  // the shell, so the shell's single opacity fade reveals it directly.
+  // While the shell is alive its poster is the ONLY poster (the
+  // player's native layer is suppressed), so there is never a second,
+  // differently-cropped copy of the same still on screen.
   const pendingReadyRafRef = useRef<number[]>([]);
   const handlePlayerReady = useCallback(() => {
     const first = window.requestAnimationFrame(() => {
@@ -2170,10 +2176,11 @@ const WatchInner: React.FC = () => {
     setPlayerShellVisible(true);
   }, [animeId, currentEpisode.id, language, selectedServer]);
 
-  // Hand-off: once the first frame is presented, the persistent shell
-  // crossfades out in one motion (opacity only). It unmounts on the
-  // header's transitionend; the timer is the backstop for
-  // reduced-motion / hidden-tab cases where no transition fires.
+  // Hand-off: the persistent shell crossfades out in one motion once the
+  // native poster hides. It unmounts on the wrapper's transitionend; the
+  // timer is the backstop for reduced-motion / hidden-tab cases where no
+  // transition fires, and the 12s valve below covers a player that never
+  // reaches either signal.
   useEffect(() => {
     if (!playerReady) return undefined;
     const timer = window.setTimeout(() => setPlayerShellVisible(false), 700);
@@ -2193,6 +2200,13 @@ const WatchInner: React.FC = () => {
     },
     [playerReady],
   );
+
+  // The fade trigger itself: native poster gone → start the dissolve.
+  // `onReady` has already confirmed a presented frame, so this only
+  // flips the shell into fading — no extra paint wait needed.
+  const handlePosterHidden = useCallback(() => {
+    setPlayerReady(true);
+  }, []);
 
   useEffect(() => {
     if (!playerGateOpen || playerReady) return;
@@ -2246,8 +2260,6 @@ const WatchInner: React.FC = () => {
     return total;
   })();
   const currentEpNumber = Number(currentEpisode.number) || 0;
-  // Copy for the loading shell (gate shell + boot overlay share it).
-  const loadingEpisodeLabel = `Episode ${currentEpNumber || watchEpNum}`;
   const loadingTitle = animeInfo
     ? resolveDisplayTitle(animeInfo.title)
     : undefined;
@@ -2450,11 +2462,12 @@ const WatchInner: React.FC = () => {
       data-episode-changing={isEpisodeChanging}
     >
       {/* One loading shell for the whole boot: it is the same DOM node
-          before and after the gate opens, sitting BEHIND the player once
-          the player mounts. The gate → player transition therefore never
-          unmounts/remounts a poster or re-runs its fade; only the player
-          layer appears above it, and the shell leaves through a single
-          opacity crossfade once a frame is presented. */}
+          before and after the gate opens, sitting OVER the player
+          (pointer-events: none) once the player mounts. The gate →
+          player transition therefore never unmounts/remounts a poster or
+          re-runs its fade; the player renders underneath it, and the
+          shell leaves through one opacity crossfade once the native
+          poster hides with a frame already presented beneath. */}
       {playerShellVisible && (
         <div
           className={`watchPlayerLoadingShell${
@@ -2469,7 +2482,6 @@ const WatchInner: React.FC = () => {
           <PlayerLoading
             poster={playerPoster}
             title={loadingTitle}
-            episodeLabel={loadingEpisodeLabel}
             aspectRatio={theaterMode ? '21 / 9' : '16 / 9'}
             phase={
               playerReady
@@ -2597,6 +2609,8 @@ const WatchInner: React.FC = () => {
           banner={selectedBackgroundImage}
           poster={playerPoster}
           onReady={handlePlayerReady}
+          suppressPoster={playerShellVisible && !playerReady}
+          onPosterHidden={handlePosterHidden}
           srcOverride={directOverride?.url ?? null}
           srcOverrideType={directOverride?.type ?? null}
           subsOverride={directOverride?.subs ?? null}

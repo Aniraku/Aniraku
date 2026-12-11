@@ -7,7 +7,7 @@ export type PlayerLoadingPhase = 'episodes' | 'sources' | 'playback';
 
 const PHASE_HINT: Record<PlayerLoadingPhase, string> = {
   episodes: 'Loading episodes…',
-  sources: 'Finding the best source…',
+  sources: 'Connecting to a source…',
   playback: 'Preparing playback…',
 };
 
@@ -28,11 +28,15 @@ export function markPosterDecoded(src: string | undefined): void {
  * The player's holding frame while episodes and sources are resolved.
  *
  * One instance, mounted for the whole boot: it renders as the stage
- * behind the live player, so the gate → player transition is a mount, not
- * a component swap. The still is full-frame and unfiltered, exactly like
- * the native poster layer inside the player, and the only other element
- * is one small status line in the bottom-left corner — where the player's
- * own chrome sits. No title card, no centred loader, no progress bar.
+ * OVER the live player (pointer-events: none), so the gate → player
+ * transition is a mount underneath it, not a component swap. The still
+ * is full-frame and unfiltered — the SAME treatment as the native
+ * poster it replaces (that layer is suppressed while the shell lives,
+ * so exactly one copy of the still is ever on screen) — and the only
+ * other element is one small status line in the bottom-left corner,
+ * where the player's own chrome sits. No title card, no centred
+ * loader, no progress bar, and no episode number in the copy: the
+ * status says only what the boot is waiting on, in that phase's words.
  *
  * Geometry is owned by the caller: this shell fills its container
  * (100% width, aspect-ratio stage) and the caller reserves the player's
@@ -44,13 +48,11 @@ export const PlayerLoading = ({
   poster,
   phase = 'playback',
   title,
-  episodeLabel,
   aspectRatio,
 }: {
   poster?: string;
   phase?: PlayerLoadingPhase;
   title?: string;
-  episodeLabel?: string;
   /** Live viewport ratio ('16 / 9' / '21 / 9') — keeps the frame identical. */
   aspectRatio?: string;
 }) => {
@@ -66,7 +68,7 @@ export const PlayerLoading = ({
   }, [poster]);
 
   const hint = PHASE_HINT[phase];
-  const status = [episodeLabel, hint].filter(Boolean).join(' · ');
+  const status = hint;
   const label = title ? `${title}: ${status}` : status;
 
   return (

@@ -206,6 +206,16 @@ type PlayerProps = {
   // shell over the player until this so the poster/control chrome never
   // disappears into a blank stage while ArtPlayer boots.
   onReady?: () => void;
+  // Suppress the player's own poster layer while Watch's loading shell
+  // is alive: two copies of the same still (shell + native, differently
+  // cropped) is the duplicate-thumbnail glitch. The shell IS the poster.
+  suppressPoster?: boolean;
+  // Fires when the native poster layer has been hidden (video:play, first
+  // pointer contact, or settings open). The shell crossfades on this
+  // signal, not on frame-ready: between the two, the shell stays BEHIND
+  // the native poster, so there is never a moment where only a bare,
+  // bottom-cut thumbnail is visible.
+  onPosterHidden?: () => void;
   animeTitle?: string;
   // Real title object behind the poster's /info link — feeds infoPathFor so
   // the slug matches Info.tsx's own infoPathFor(animeInfo) byte for byte.
@@ -1579,6 +1589,8 @@ export function Player({
   onNextEpisode,
   onPlaybackStart,
   onReady,
+  suppressPoster = false,
+  onPosterHidden,
   animeTitle,
   hasPrev = true,
   hasNext = true,
@@ -1892,6 +1904,10 @@ export function Player({
   }, []);
   const [forceMse, setForceMse] = useState(false);
   const [posterHidden, setPosterHidden] = useState(false);
+  // reset native poster when the episode changes
+  useEffect(() => {
+    setPosterHidden(false);
+  }, [episode, poster, banner]);
   // Auto-skip attempt machine: per-segment handled/failed flags so
   // the manual overlay only appears as a fallback (or after seeking back).
   const autoSkipRef = useRef(autoSkip);
@@ -1916,9 +1932,11 @@ export function Player({
   // top, covering ref resets when isLoggedIn flips mid-episode.
   const onPlaybackStartRef = useRef(onPlaybackStart);
   const onReadyRef = useRef(onReady);
+  const onPosterHiddenRef = useRef(onPosterHidden);
   const playbackStartRecordedRef = useRef(false);
   onPlaybackStartRef.current = onPlaybackStart;
   onReadyRef.current = onReady;
+  onPosterHiddenRef.current = onPosterHidden;
   const handlePlaybackEndedRef = useRef<() => Promise<void>>(
     () => Promise.resolve(),
   );
@@ -4761,11 +4779,24 @@ export function Player({
       // panel opens (its popup renders above the strip into the poster's
       // area). The CSS bottom-cut on `.watch-art-poster` is what lets these
       // pointer events reach ArtPlayer in the first place.
-      art.on('video:play', () => setPosterHidden(true));
-      art.on('video:playing', () => setPosterHidden(true));
-      art.on('mousemove', () => setPosterHidden(true));
+      //
+      // Each hide also notifies Watch (once): the loading shell fades on
+      // THIS signal, not on frame-ready. Between frame-ready and poster-
+      // hide the shell stays behind the native poster (z2), so the viewer
+      // sees the live poster layer — never a bare bottom-cut thumbnail.
+      let posterHiddenNotified = false;
+      const hideNativePoster = () => {
+        setPosterHidden(true);
+        if (!posterHiddenNotified) {
+          posterHiddenNotified = true;
+          onPosterHiddenRef.current?.();
+        }
+      };
+      art.on('video:play', hideNativePoster);
+      art.on('video:playing', hideNativePoster);
+      art.on('mousemove', hideNativePoster);
       art.on('setting', (show) => {
-        if (show) setPosterHidden(true);
+        if (show) hideNativePoster();
       });
 
       // Throttled clock (re-renders the Skip Intro/Outro prompt overlay) + watch
@@ -5408,7 +5439,7 @@ export function Player({
               ref={artMountRef}
               style={{ width: '100%', height: '100%' }}
             />
-            {(poster || banner) && !posterHidden && (
+            {(poster || banner) && !posterHidden && !suppressPoster && (
               <div
                 className='watch-art-poster'
                 onClick={() => {
