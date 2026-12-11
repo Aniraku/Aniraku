@@ -201,9 +201,10 @@ type PlayerProps = {
   // never runs handleEpisodeSelect, so without this a first-ever session
   // uploaded nothing until a click/auto-next.
   onPlaybackStart?: () => void;
-  // Fires when the first decodable frame is available. Watch keeps its
-  // loading shell over the player until this so the poster/control chrome
-  // never disappears into a blank stage while ArtPlayer boots.
+  // Fires when the first video frame has been PRESENTED (rVFC where
+  // available, loadeddata/canplay otherwise). Watch keeps its loading
+  // shell over the player until this so the poster/control chrome never
+  // disappears into a blank stage while ArtPlayer boots.
   onReady?: () => void;
   animeTitle?: string;
   // Real title object behind the poster's /info link — feeds infoPathFor so
@@ -3189,6 +3190,15 @@ export function Player({
     if (!container) return;
     const myBuildId = ++buildIdRef.current;
     let disposed = false;
+    // Hoisted out of the async build block: the effect cleanup (below)
+    // cancels the pending presentation callback, and it must be able to
+    // reach these even when the async block never got far enough to run.
+    let presentedFrameHandle: number | undefined;
+    let presentedVideoEl:
+      | (HTMLVideoElement & {
+          cancelVideoFrameCallback?: (handle: number) => void;
+        })
+      | undefined;
 
     // hls.js pre-warm: the dynamic import is the single biggest startup cost
     // on the HLS path — kick it off in parallel with the ArtPlayer mount.
@@ -4427,19 +4437,80 @@ export function Player({
       Artplayer.FAST_FORWARD_VALUE = 2;
       const art = new Artplayer(playerConfig);
 
-      // First decodable frame → release Watch's loading shell. `loadeddata`
-      // fires when the poster/first frame is paintable; `canplay` covers
-      // streams that skip it. The readyState check handles a cached source
-      // that is already buffered before these listeners attach.
+      // Why we need real-player confirmation rather than frame timing:
+      //
+      // `loadeddata` only proves a frame is DECODABLE — the compositor may
+      // not have presented it yet, and dissolving early shows one black
+      // presented frame (the exact glitch this hand-off exists to hide).
+      // `requestVideoFrameCallback` fires from the presentation pipeline
+      // itself, so on Chromium/Firefox it means a frame is on screen.
+      // Safari < 15.4 lacks rVFC; there the old loadeddata/canplay pair
+      // plus Watch's double-rAF remains the best available signal.
+      //
+      // Why rVFC instead of measuring Watch-side timing (timeouts, rAFs,
+      // CSS transitions):
+      //
+      // Every proxy — a 520ms timer, a 2×rAF delay, a CSS transition end —
+      // guesses at the same unobservable event ("has a frame been
+      // presented?") and occasionally guesses wrong: too early shows
+      // black, too late leaves the shell visibly lagging behind playback
+      // that already started. rVFC observes the event. It is also the
+      // cheapest signal: one callback registration on the live element,
+      // no polling, no timers left running under the player.
       let playerReadyNotified = false;
       const notifyPlayerReady = () => {
+        if (disposed || buildIdRef.current !== myBuildId) return;
         if (playerReadyNotified) return;
         playerReadyNotified = true;
         onReadyRef.current?.();
       };
-      art.on('video:loadeddata', notifyPlayerReady);
-      art.on('video:canplay', notifyPlayerReady);
-      if (art.video && art.video.readyState >= 2) notifyPlayerReady();
+
+      const videoEl = art.video as
+        | (HTMLVideoElement & {
+            requestVideoFrameCallback?: (
+              cb: (now: DOMHighResTimeStamp, meta: unknown) => void,
+            ) => number;
+            cancelVideoFrameCallback?: (handle: number) => void;
+          })
+        | undefined;
+      presentedVideoEl = videoEl;
+      const waitForPresentedFrame = () => {
+        if (!videoEl || playerReadyNotified) return;
+        if (typeof videoEl.requestVideoFrameCallback === 'function') {
+          // One registration only — a second rVFC queued while paused
+          // waits for the NEXT presented frame, which is exactly the
+          // multi-second shell lag this hand-off must not have. If this
+          // element is already ≥2, the queued callback fires on the next
+          // presented frame; the duplicate call below was the bug.
+          if (presentedFrameHandle != null) return;
+          presentedFrameHandle = videoEl.requestVideoFrameCallback(() => {
+            notifyPlayerReady();
+          });
+          // A paused element may never present another frame (autoplay
+          // blocked before any play call). If it already holds a decoded
+          // frame, signal now anyway — the shell poster underneath is
+          // pixel-identical, so there is nothing to flash; waiting for a
+          // presentation that may never come leaves the shell lagging
+          // seconds behind a paused-but-ready player.
+          if (videoEl.readyState >= 2) notifyPlayerReady();
+        } else {
+          // No rVFC (older Safari): fall back to the decodable-frame
+          // events; Watch's double-rAF still guards one presentational
+          // frame there.
+          art.on('video:loadeddata', notifyPlayerReady);
+          art.on('video:canplay', notifyPlayerReady);
+          if (videoEl.readyState >= 2) notifyPlayerReady();
+        }
+      };
+      // rVFC only fires for frames that will be presented — register it
+      // before any playback attempt so the first presented frame is
+      // never missed, and cancel it on teardown below.
+      waitForPresentedFrame();
+      if (videoEl && videoEl.readyState >= 2) {
+        // Already buffered before listeners attached: still route
+        // through the presentation callback rather than signalling now.
+        waitForPresentedFrame();
+      }
 
       // Horizontal volume adapter: stock ArtPlayer drives its volume slider
       // in vertical terms (inline height on the fill, inline top on the
@@ -5116,6 +5187,12 @@ export function Player({
 
     return () => {
       disposed = true;
+      if (
+        presentedFrameHandle != null &&
+        typeof presentedVideoEl?.cancelVideoFrameCallback === 'function'
+      ) {
+        presentedVideoEl.cancelVideoFrameCallback(presentedFrameHandle);
+      }
       // Rebuild/unmount: drop this build's keyboard listener — the next
       // build re-attaches only after its own ArtPlayer instance exists, so
       // there is never a listener without a player nor a stacked second one.

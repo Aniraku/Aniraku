@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 
-/** What the shell is waiting on — drives the visible phase line. */
+/** Which phase of the boot the shell is describing. The visible treatment
+ * never changes between phases: the shell is meant to look like the player
+ * itself, not like a loading screen announcing phases. */
 export type PlayerLoadingPhase = 'episodes' | 'sources' | 'playback';
 
 const PHASE_HINT: Record<PlayerLoadingPhase, string> = {
@@ -11,10 +13,8 @@ const PHASE_HINT: Record<PlayerLoadingPhase, string> = {
 
 /**
  * Posters already decoded this session (warmed by Watch or shown by an
- * earlier shell). The gate shell is replaced by the boot overlay at the
- * same instant the player mounts — a remounted shell must render the still
- * at full opacity immediately, never replay the fade-in over a picture
- * that is already on screen.
+ * earlier shell). A remounted shell must render the still at full opacity
+ * immediately, never replay the fade-in over a picture already on screen.
  */
 const decodedPosters = new Set<string>();
 
@@ -27,16 +27,18 @@ export function markPosterDecoded(src: string | undefined): void {
 /**
  * The player's holding frame while episodes and sources are resolved.
  *
- * It keeps the real player's footprint — the same aspect ratio as the live
- * viewport, plus the 2.1rem action-menu row the player renders below it —
- * so mounting ArtPlayer underneath never moves the page. During the
- * hand-off the shell covers only the video frame (never the menu), freezes
- * its poster still, and dissolves while the first frame is already PAINTED
- * behind it, so the poster → video switch reads as one continuous picture:
- * no flash, no scale pop, no late layout shift.
+ * One instance, mounted for the whole boot: it renders as the stage
+ * behind the live player, so the gate → player transition is a mount, not
+ * a component swap. The still is full-frame and unfiltered, exactly like
+ * the native poster layer inside the player, and the only other element
+ * is one small status line in the bottom-left corner — where the player's
+ * own chrome sits. No title card, no centred loader, no progress bar.
  *
- * It carries no invented percentage or countdown, because the source
- * fan-out cannot report either honestly.
+ * Geometry is owned by the caller: this shell fills its container
+ * (100% width, aspect-ratio stage) and the caller reserves the player's
+ * action-menu row below the stage. That keeps one DOM node from "finding
+ * sources" through first frame, so nothing remounts, re-decodes or
+ * re-fades mid-boot.
  */
 export const PlayerLoading = ({
   poster,
@@ -44,7 +46,6 @@ export const PlayerLoading = ({
   title,
   episodeLabel,
   aspectRatio,
-  menuSpacer = false,
 }: {
   poster?: string;
   phase?: PlayerLoadingPhase;
@@ -52,8 +53,6 @@ export const PlayerLoading = ({
   episodeLabel?: string;
   /** Live viewport ratio ('16 / 9' / '21 / 9') — keeps the frame identical. */
   aspectRatio?: string;
-  /** Reserve the player's 2.1rem action-menu row below the stage. */
-  menuSpacer?: boolean;
 }) => {
   const [posterLoaded, setPosterLoaded] = useState(
     () => !!poster && decodedPosters.has(poster),
@@ -68,14 +67,10 @@ export const PlayerLoading = ({
 
   const hint = PHASE_HINT[phase];
   const status = [episodeLabel, hint].filter(Boolean).join(' · ');
+  const label = title ? `${title}: ${status}` : status;
 
   return (
-    <div
-      className='watchPlayerLoading'
-      role='status'
-      aria-live='polite'
-      aria-label={title ? `${title}: ${status}` : status}
-    >
+    <div className='watchPlayerLoading' role='status' aria-label={label}>
       <div
         className='watchPlayerLoadingStage'
         style={aspectRatio ? { aspectRatio } : undefined}
@@ -87,7 +82,7 @@ export const PlayerLoading = ({
             }`}
             src={poster}
             alt=''
-            decoding='async'
+            decoding='sync'
             fetchPriority='high'
             onLoad={() => {
               if (poster) decodedPosters.add(poster);
@@ -95,24 +90,11 @@ export const PlayerLoading = ({
             }}
           />
         ) : null}
-        <div className='watchPlayerLoadingVeil' aria-hidden='true' />
-        <div className='watchPlayerLoadingCenter'>
-          <span className='watchPlayerLoadingMark' aria-hidden='true'>
-            <span className='watchPlayerLoadingRing' />
-            <span className='watchPlayerLoadingCore' />
-          </span>
-          {title ? (
-            <span className='watchPlayerLoadingTitle'>{title}</span>
-          ) : null}
+        <div className='watchPlayerLoadingStatus' aria-hidden='true'>
+          <span className='watchPlayerLoadingSpinner' />
           <span className='watchPlayerLoadingHint'>{status}</span>
         </div>
-        <div className='watchPlayerLoadingTrack' aria-hidden='true'>
-          <span className='watchPlayerLoadingFill' />
-        </div>
       </div>
-      {menuSpacer ? (
-        <div className='watchPlayerLoadingMenuSpacer' aria-hidden='true' />
-      ) : null}
     </div>
   );
 };

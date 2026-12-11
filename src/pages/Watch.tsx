@@ -419,12 +419,27 @@ const NowPlayingButton = styled.button`
 
 const VideoPlayerContainer = styled.div`
   position: relative;
+  display: grid;
   width: 100%;
   overflow: hidden;
   background: #000;
   border-radius: 1rem;
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.32);
   transition: opacity 0.2s ease-in-out;
+
+  /* The persistent loading shell and the live player composition stack
+     in ONE grid cell. Before the gate opens the shell is the only child
+     and defines the height; after the gate opens the player is the only
+     child, and the shell — absolutely positioned behind it — contributes
+     nothing. Same cell, same width: no height is ever computed twice. */
+  > .watchPlayerLoadingShell {
+    grid-area: 1 / 1;
+    z-index: 0;
+  }
+  > :not(.watchPlayerLoadingShell) {
+    grid-area: 1 / 1;
+    z-index: 1;
+  }
 
   // Dim + block interaction while the episode is being swapped out.
   &[data-episode-changing='true'] {
@@ -2109,11 +2124,11 @@ const WatchInner: React.FC = () => {
     !loading && infoResolved && serverGateOpen && !emptyPoolsWaiting;
   const playerPoster = currentEpisode.image || selectedBackgroundImage;
   // ArtPlayer reports its first decodable frame through `onReady`; the
-  // loading shell stays on top until then so no blank stage/fresh poster
-  // flashes between the thumbnail frame and playback. The two rAFs wait
-  // for the browser to actually PAINT that frame before React re-renders
-  // the fade — signalling at loadeddata alone can still show one black
-  // presented frame between the shell dissolving and the video painting.
+  // shell stays on top until that frame is actually PRESENTED. The
+  // double rAF only confirms a paint happened — it cannot prove the video
+  // frame itself is on screen (loadeddata can precede presentation), so
+  // the crossfade still starts from an identical poster still and the
+  // presented frame simply continues it.
   const pendingReadyRafRef = useRef<number[]>([]);
   const handlePlayerReady = useCallback(() => {
     const first = window.requestAnimationFrame(() => {
@@ -2155,26 +2170,23 @@ const WatchInner: React.FC = () => {
     setPlayerShellVisible(true);
   }, [animeId, currentEpisode.id, language, selectedServer]);
 
-  // Crossfade hand-off: ArtPlayer reports its first frame, Watch waits two
-  // rAFs so that frame is actually PAINTED, then the shell dissolves in two
-  // stages (UI/scrim first, poster crossfade last). The shell unmounts on
-  // the poster's transitionend; the timer is the backstop for
+  // Hand-off: once the first frame is presented, the persistent shell
+  // crossfades out in one motion (opacity only). It unmounts on the
+  // header's transitionend; the timer is the backstop for
   // reduced-motion / hidden-tab cases where no transition fires.
   useEffect(() => {
     if (!playerReady) return undefined;
-    const timer = window.setTimeout(() => setPlayerShellVisible(false), 800);
+    const timer = window.setTimeout(() => setPlayerShellVisible(false), 700);
     return () => window.clearTimeout(timer);
   }, [playerReady]);
 
   const handleShellFadeEnd = useCallback(
     (event: React.TransitionEvent<HTMLDivElement>) => {
-      // Only the poster's own fade ends the sequence — the veil/UI
-      // transitions finish earlier and must not unmount the shell
-      // mid-crossfade.
+      // Only the shell wrapper's own opacity fade ends the sequence.
       if (
         playerReady &&
         event.target instanceof Element &&
-        event.target.classList.contains('watchPlayerLoadingPoster')
+        event.target.classList.contains('watchPlayerLoadingShell')
       ) {
         setPlayerShellVisible(false);
       }
@@ -2437,6 +2449,42 @@ const WatchInner: React.FC = () => {
       ref={videoPlayerContainerRef}
       data-episode-changing={isEpisodeChanging}
     >
+      {/* One loading shell for the whole boot: it is the same DOM node
+          before and after the gate opens, sitting BEHIND the player once
+          the player mounts. The gate → player transition therefore never
+          unmounts/remounts a poster or re-runs its fade; only the player
+          layer appears above it, and the shell leaves through a single
+          opacity crossfade once a frame is presented. */}
+      {playerShellVisible && (
+        <div
+          className={`watchPlayerLoadingShell${
+            playerReady ? ' is-fading' : ''
+          }`}
+          style={{
+            transitionDelay: playerReady ? '0s' : undefined,
+          }}
+          onTransitionEnd={handleShellFadeEnd}
+          aria-hidden={playerReady || undefined}
+        >
+          <PlayerLoading
+            poster={playerPoster}
+            title={loadingTitle}
+            episodeLabel={loadingEpisodeLabel}
+            aspectRatio={theaterMode ? '21 / 9' : '16 / 9'}
+            phase={
+              playerReady
+                ? 'playback'
+                : !episodeResolved || loading
+                  ? 'episodes'
+                  : 'sources'
+            }
+          />
+          <div
+            className='watchPlayerLoadingMenuSpacer'
+            aria-hidden='true'
+          />
+        </div>
+      )}
       {/* Player boots only when: episodes are ready, the title detail has
           settled (infoResolved — the NSFW gate above always gets its
           decision first, so a blocked title never initializes the player),
@@ -2482,18 +2530,7 @@ const WatchInner: React.FC = () => {
               </div>
             </div>
           </section>
-        ) : (
-          <PlayerLoading
-            poster={playerPoster}
-            title={loadingTitle}
-            episodeLabel={loadingEpisodeLabel}
-            aspectRatio={theaterMode ? '21 / 9' : '16 / 9'}
-            menuSpacer
-            phase={
-              !episodeResolved || loading ? 'episodes' : 'sources'
-            }
-          />
-        )
+        ) : null
       ) : futureEpisodeRequested ? (
         <UpcomingPanel role='status'>
           {selectedBackgroundImage ? (
@@ -2585,24 +2622,6 @@ const WatchInner: React.FC = () => {
           onSelectServer={handleSelectServer}
           onPlayingSource={handlePlayingSource}
         />
-        {playerShellVisible && (
-          <div
-            className={`watchPlayerLoadingOverlay${
-              playerReady ? ' is-fading' : ''
-            }`}
-            style={{
-              aspectRatio: theaterMode ? '21 / 9' : '16 / 9',
-            }}
-            onTransitionEnd={handleShellFadeEnd}
-          >
-            <PlayerLoading
-              poster={playerPoster}
-              title={loadingTitle}
-              episodeLabel={loadingEpisodeLabel}
-              aspectRatio={theaterMode ? '21 / 9' : '16 / 9'}
-            />
-          </div>
-        )}
         </>
       )}
     </VideoPlayerContainer>
