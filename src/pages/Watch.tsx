@@ -2189,6 +2189,11 @@ const WatchInner: React.FC = () => {
     return total;
   })();
   const currentEpNumber = Number(currentEpisode.number) || 0;
+  // Copy for the loading shell (gate shell + boot overlay share it).
+  const loadingEpisodeLabel = `Episode ${currentEpNumber || watchEpNum}`;
+  const loadingTitle = animeInfo
+    ? resolveDisplayTitle(animeInfo.title)
+    : undefined;
   const subEpisodeCount = Math.max(
     trackCounts.missing ? 0 : trackCounts.sub,
     serversSub.length > 0
@@ -2435,6 +2440,8 @@ const WatchInner: React.FC = () => {
         ) : (
           <PlayerLoading
             poster={playerPoster}
+            title={loadingTitle}
+            episodeLabel={loadingEpisodeLabel}
             phase={
               !episodeResolved || loading ? 'episodes' : 'sources'
             }
@@ -2537,7 +2544,11 @@ const WatchInner: React.FC = () => {
               playerReady ? ' is-fading' : ''
             }`}
           >
-            <PlayerLoading poster={playerPoster} />
+            <PlayerLoading
+              poster={playerPoster}
+              title={loadingTitle}
+              episodeLabel={loadingEpisodeLabel}
+            />
           </div>
         )}
         </>

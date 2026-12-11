@@ -13,17 +13,22 @@ const PHASE_HINT: Record<PlayerLoadingPhase, string> = {
  * The player's holding frame while episodes and sources are resolved.
  *
  * It keeps the real player's 16:9 footprint (so the switch to ArtPlayer
- * does not move the page) but drops the fake control chrome: a blurred
- * episode still, one ember ring, the current phase in plain language, and
- * an indeterminate hairline. There is no invented percentage and no
- * countdown, because the source fan-out cannot report either honestly.
+ * does not move the page), but the stage is a designed moment rather than a
+ * placeholder: the episode still drifts slowly behind a cinematic scrim,
+ * the title and current phase sit under a branded ember loader, and one
+ * indeterminate hairline runs along the bottom. No invented percentage, no
+ * countdown, no fake control chrome.
  */
 export const PlayerLoading = ({
   poster,
   phase = 'playback',
+  title,
+  episodeLabel,
 }: {
   poster?: string;
   phase?: PlayerLoadingPhase;
+  title?: string;
+  episodeLabel?: string;
 }) => {
   const [posterLoaded, setPosterLoaded] = useState(false);
 
@@ -34,13 +39,14 @@ export const PlayerLoading = ({
   }, [poster]);
 
   const hint = PHASE_HINT[phase];
+  const status = [episodeLabel, hint].filter(Boolean).join(' · ');
 
   return (
     <div
       className='watchPlayerLoading'
       role='status'
       aria-live='polite'
-      aria-label={hint}
+      aria-label={title ? `${title}: ${status}` : status}
     >
       <div className='watchPlayerLoadingStage'>
         {poster ? (
@@ -57,8 +63,14 @@ export const PlayerLoading = ({
         ) : null}
         <div className='watchPlayerLoadingVeil' aria-hidden='true' />
         <div className='watchPlayerLoadingCenter'>
-          <span className='watchPlayerLoadingSpinner' aria-hidden='true' />
-          <span className='watchPlayerLoadingHint'>{hint}</span>
+          <span className='watchPlayerLoadingMark' aria-hidden='true'>
+            <span className='watchPlayerLoadingRing' />
+            <span className='watchPlayerLoadingCore' />
+          </span>
+          {title ? (
+            <span className='watchPlayerLoadingTitle'>{title}</span>
+          ) : null}
+          <span className='watchPlayerLoadingHint'>{status}</span>
         </div>
         <div className='watchPlayerLoadingTrack' aria-hidden='true'>
           <span className='watchPlayerLoadingFill' />
