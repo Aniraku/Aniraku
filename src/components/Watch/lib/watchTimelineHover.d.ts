@@ -19,8 +19,17 @@ export function getTimelineHoverState(args?: {
   duration?: number;
   segments?: TimelineSkipSegments;
 }): unknown;
+export interface TimelineHoverOptions {
+  /** Hover frame element, stacked above the time label inside the tooltip. */
+  frame?: HTMLElement | null;
+  /** Element whose pointer events drive the tooltip; defaults to the track. */
+  pointerTarget?: Element | null;
+  /** Element the tooltip floats in; defaults to document.body. */
+  mount?: Element | null;
+}
 export function createTimelineHoverPreview(
   video: HTMLVideoElement | null,
   progressInner: Element | null,
   getSegments?: () => TimelineSkipSegments,
-): { refresh: () => void; cleanup: () => void };
+  options?: TimelineHoverOptions,
+): { refresh: () => void; cleanup: () => void; reposition: () => void };

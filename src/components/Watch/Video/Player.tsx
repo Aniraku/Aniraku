@@ -5,6 +5,11 @@ import './PlayerStyles.css';
 import { useAuth } from '../../../client/useAuth';
 import { showToast } from '../../Toaster';
 import { createTimelineHoverPreview } from '../lib/watchTimelineHover';
+import {
+  createHoverFramePreview,
+  createHoverStoryboard,
+  createSeekFrameSource,
+} from './hoverFramePreview';
 import { shouldPreferNativeHls } from '../lib/watchProviderPlayer';
 import {
   isKiwiEmbedUrl,
@@ -49,6 +54,22 @@ import {
 import { playbackUrl } from '../../../lib/apiBase';
 import anirakuLogo from '../../../assets/aniraku_logo.webp';
 import { detectSubtitleType } from '../../../lib/subtitleType';
+import {
+  type SubtitlePreferences,
+  SUBTITLE_BACKGROUND_OPTIONS,
+  SUBTITLE_COLOR_OPTIONS,
+  SUBTITLE_FONT_OPTIONS,
+  SUBTITLE_OUTLINE_RANGE,
+  SUBTITLE_POSITION_PERCENT_RANGE,
+  SUBTITLE_POSITION_RANGE,
+  SUBTITLE_SIZE_RANGE,
+  getSubtitleStyle,
+  measureSubtitleFit,
+  persistSubtitlePreferences,
+  readSubtitlePreferences,
+  writeSubtitleFit,
+} from '../../../lib/subtitlePreferences';
+import { detectDeviceClass, readDeviceSignals } from '../../../lib/deviceClass';
 import { useSettings } from '../../../components/Profile/SettingsProvider';
 import { TbPlayerTrackPrev, TbPlayerTrackNext } from 'react-icons/tb';
 import { FaCheck } from 'react-icons/fa6';
@@ -306,113 +327,11 @@ function dedupeSubtitles(
     }));
 }
 
-// size              → percent scale of the 20px base (50%–200%)
-// position          → pixel offset from the player bottom (0–400px)
-// color             → text color, one of SUBTITLE_COLOR_OPTIONS
-// outlineThickness  → 0–4 stroke weight
-// outlineColor      → stroke color, one of SUBTITLE_COLOR_OPTIONS
-// background        → caption box style
-// font              → font family key, one of SUBTITLE_FONT_OPTIONS
-export const SUBTITLE_PREFERENCES_LS_KEY = 'aniraku-subtitle-preferences-v1';
 export const PLAYER_PREFERENCES_LS_KEY = 'aniraku-player-preferences-v1';
 
-export interface SubtitlePreferences {
-  track: string;
-  size: string;
-  color: string;
-  outlineThickness: string;
-  outlineColor: string;
-  background: string;
-  position: string;
-  font: string;
-  weight: string;
-  opacity: string;
-}
-
-export const DEFAULT_SUBTITLE_PREFERENCES: SubtitlePreferences = Object.freeze({
-  track: 'auto',
-  size: '100',
-  color: '#ffffff',
-  outlineThickness: '4',
-  outlineColor: '#000000',
-  background: 'transparent',
-  position: '100',
-  font: 'helvetica',
-  weight: '600',
-  opacity: '100',
-});
-
-export const SUBTITLE_COLOR_OPTIONS = [
-  { value: '#ffffff', label: 'White' },
-  { value: '#d4d4d4', label: 'Light Gray' },
-  { value: '#a3a3a3', label: 'Gray' },
-  { value: '#5f5f5f', label: 'Dark Gray' },
-  { value: '#000000', label: 'Black' },
-  { value: '#ffe14d', label: 'Yellow' },
-  { value: '#ffd700', label: 'Gold' },
-  { value: '#ffa500', label: 'Orange' },
-  { value: '#ff4d4d', label: 'Red' },
-  { value: '#ff85a2', label: 'Pink' },
-  { value: '#b57edc', label: 'Purple' },
-  { value: '#61a5ff', label: 'Blue' },
-  { value: '#4dd9ff', label: 'Cyan' },
-  { value: '#4ade80', label: 'Green' },
-];
-
-export const SUBTITLE_BACKGROUND_OPTIONS = [
-  { value: 'transparent', label: 'Transparent' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'light', label: 'Light' },
-];
-
-export const SUBTITLE_FONT_OPTIONS = [
-  { value: 'helvetica', label: 'Helvetica' },
-  { value: 'arial', label: 'Arial' },
-  { value: 'verdana', label: 'Verdana' },
-  { value: 'tahoma', label: 'Tahoma' },
-  { value: 'times-new-roman', label: 'Times New Roman' },
-  { value: 'georgia', label: 'Georgia' },
-  { value: 'courier-new', label: 'Courier New' },
-  { value: 'homemade-apple', label: 'Homemade Apple' },
-  { value: 'butterfly-kids', label: 'Butterfly Kids' },
-];
-
-export const SUBTITLE_SIZE_RANGE = [100, 50, 200, 5];
-export const SUBTITLE_POSITION_RANGE = [100, 0, 400, 10];
-export const SUBTITLE_OUTLINE_RANGE = [4, 0, 4, 1];
-
-// Legacy preference keys (pre–player redesign) were named/valued differently.
-// Migrate them in-place so old saves keep their intent.
-export function normalizeSubtitlePreferences(stored: any): SubtitlePreferences {
-  const legacySize: Record<string, string> = { small: '80', medium: '100', large: '130', xl: '160' };
-  const legacyPosition: Record<string, string> = { bottom: '100', middle: '200', top: '300' };
-  const legacyOutline: Record<string, string> = { soft: '3', strong: '4', none: '0' };
-  const legacyFont: Record<string, string> = { system: 'helvetica', serif: 'georgia', mono: 'courier-new', rounded: 'verdana' };
-  const legacyBackground: Record<string, string> = { none: 'transparent', solid: 'dark' };
-  const isHex = (value: any) => /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(value || ''));
-  const numeric = (value: any, fallback: string, min: number, max: number) => {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? String(Math.min(max, Math.max(min, parsed))) : fallback;
-  };
-  const size = legacySize[stored?.size] || numeric(stored?.size, '100', 50, 200);
-  const position = legacyPosition[stored?.position] || numeric(stored?.position, '100', 0, 400);
-  const outlineThickness = legacyOutline[stored?.outline] || numeric(stored?.outlineThickness, '4', 0, 4);
-  return {
-    ...DEFAULT_SUBTITLE_PREFERENCES,
-    ...(stored && typeof stored === 'object' ? stored : {}),
-    size,
-    position,
-    outlineThickness,
-    outlineColor: isHex(stored?.outlineColor) ? stored.outlineColor : '#000000',
-    color: isHex(stored?.color) ? stored.color : '#ffffff',
-    background:
-      legacyBackground[stored?.background] ||
-      (['transparent', 'dark', 'light'].includes(stored?.background) ? stored.background : 'transparent'),
-    font:
-      legacyFont[stored?.font] ||
-      (SUBTITLE_FONT_OPTIONS.some((option) => option.value === stored?.font) ? stored.font : 'helvetica'),
-  };
-}
+// Caption defaults follow the kind of device the viewer is on (see
+// lib/subtitlePreferences), so classify once, when the player loads.
+const SUBTITLE_DEVICE_CLASS = detectDeviceClass(readDeviceSignals());
 
 export function readCookie(name: string): string {
   try {
@@ -471,23 +390,6 @@ export function persistPlayerPreferences(preferences: PlayerPreferences): void {
     localStorage.setItem(PLAYER_PREFERENCES_LS_KEY, serialized);
   } catch {
     // Cookies are the primary persistence layer when storage is disabled.
-  }
-}
-
-export function readSubtitlePreferences(): SubtitlePreferences {
-  try {
-    const stored = JSON.parse(localStorage.getItem(SUBTITLE_PREFERENCES_LS_KEY) || '{}');
-    return normalizeSubtitlePreferences(stored);
-  } catch {
-    return { ...DEFAULT_SUBTITLE_PREFERENCES };
-  }
-}
-
-export function persistSubtitlePreferences(preferences: SubtitlePreferences): void {
-  try {
-    localStorage.setItem(SUBTITLE_PREFERENCES_LS_KEY, JSON.stringify(preferences));
-  } catch {
-    // Storage can be disabled in private browsing; captions must still work.
   }
 }
 
@@ -582,81 +484,43 @@ export function getDefaultSubtitleTrack(tracks: SubtitleTrack[]): SubtitleTrack 
   );
 }
 
-export function getSubtitleStyle(preferences: SubtitlePreferences): Record<string, string> {
-  const clampNumber = (value: any, fallback: number, min: number, max: number) => {
-    const parsed = Number(value);
-    if (!Number.isFinite(parsed)) return fallback;
-    return Math.min(max, Math.max(min, parsed));
-  };
-  const sizePercent = clampNumber(preferences?.size, 100, 50, 200);
-  const positionPx = clampNumber(preferences?.position, 100, 0, 400);
-  const thickness = clampNumber(preferences?.outlineThickness, 4, 0, 4);
-  const outlineColor = preferences?.outlineColor || '#000000';
-  const color = preferences?.color || '#ffffff';
-  const background = (
-    {
-      dark: 'rgba(0, 0, 0, 0.72)',
-      light: 'rgba(255, 255, 255, 0.92)',
-      transparent: 'transparent',
-    } as Record<string, string>
-  )[preferences?.background] || 'transparent';
-  const fontFamily = (
-    {
-      helvetica: 'Helvetica, "Helvetica Neue", Arial, sans-serif',
-      arial: 'Arial, "Helvetica Neue", sans-serif',
-      verdana: 'Verdana, Geneva, sans-serif',
-      tahoma: 'Tahoma, Geneva, sans-serif',
-      'times-new-roman': '"Times New Roman", Times, serif',
-      georgia: 'Georgia, "Times New Roman", serif',
-      'courier-new': '"Courier New", Courier, monospace',
-      'homemade-apple': '"Homemade Apple", cursive',
-      'butterfly-kids': '"Butterfly Kids", cursive',
-    } as Record<string, string>
-  )[preferences?.font] || 'Helvetica, "Helvetica Neue", Arial, sans-serif';
-  // Outline renders like the reference player: a solid colored stroke built
-  // from -webkit-text-stroke plus layered shadows so non-WebKit browsers keep
-  // a visible edge. Thickness 0 disables both.
-  const strokeWidth = thickness > 0 ? (thickness * 0.45).toFixed(2) : null;
-  const textShadow =
-    thickness > 0
-      ? [
-          `0 0 ${thickness}px ${outlineColor}`,
-          `0 0 ${thickness * 2}px ${outlineColor}`,
-          `1px 1px ${outlineColor}`,
-          `-1px -1px ${outlineColor}`,
-          `1px -1px ${outlineColor}`,
-          `-1px 1px ${outlineColor}`,
-        ].join(', ')
-      : 'none';
-  return {
-    top: 'auto',
-    bottom: `${positionPx}px`,
-    left: '4%',
-    right: '4%',
-    width: '92%',
-    color,
-    fontSize: `${Math.round((20 * sizePercent) / 100)}px`,
-    fontFamily,
-    fontWeight: preferences?.weight || '600',
-    lineHeight: '1.35',
-    backgroundColor: background,
-    borderRadius: background === 'transparent' ? '0' : '5px',
-    padding: background === 'transparent' ? '2px 0' : '4px 10px',
-    WebkitTextStroke: strokeWidth ? `${strokeWidth}px ${outlineColor}` : 'unset',
-    textShadow,
-    opacity: `${clampNumber(preferences?.opacity, 100, 0, 100) / 100}`,
-    boxSizing: 'border-box',
-    textAlign: 'center',
-    letterSpacing: ['homemade-apple', 'butterfly-kids'].includes(preferences?.font)
-      ? '0.015em'
-      : 'normal',
-  };
+/**
+ * The CSS for the live player. A set scaled to the device is first fitted to
+ * the player's current height and published on its root, which is why the
+ * same call keeps captions proportional through fullscreen and relayouts.
+ */
+export function liveSubtitleStyle(
+  art: any,
+  preferences: SubtitlePreferences,
+): Record<string, string> {
+  const player: HTMLElement | null = art?.template?.$player ?? null;
+  const fit = measureSubtitleFit(preferences, player?.clientHeight ?? 0, SUBTITLE_DEVICE_CLASS);
+  if (player) writeSubtitleFit(player, fit);
+  return getSubtitleStyle(preferences, fit);
+}
+
+/**
+ * Keeps captions scaled to the device fitted while the player changes size —
+ * fullscreen, theatre mode, a narrower column. Returns the detach function.
+ */
+export function observeSubtitleFit(
+  art: any,
+  getPreferences: () => SubtitlePreferences,
+): () => void {
+  const player: HTMLElement | null = art?.template?.$player ?? null;
+  if (!player || typeof ResizeObserver === 'undefined') return () => {};
+  const observer = new ResizeObserver(() => {
+    const preferences = getPreferences();
+    if (preferences.scale === 'auto') applySubtitleStyle(art, preferences);
+  });
+  observer.observe(player);
+  return () => observer.disconnect();
 }
 
 export function applySubtitleStyle(art: any, preferences: SubtitlePreferences): void {
   const subtitle = art?.template?.$subtitle;
   if (!subtitle) return;
-  const style = getSubtitleStyle(preferences);
+  const style = liveSubtitleStyle(art, preferences);
   Object.assign(subtitle.style, style);
   subtitle.querySelectorAll('.art-subtitle-line').forEach((line: any) => {
     Object.assign(line.style, {
@@ -951,286 +815,6 @@ function createChapterSegmentsLayer(
   };
 }
 
-/**
- * Hover frame preview: a hidden second <video> seeks to the hovered
- * timestamp and paints the frame into a small canvas above the seek bar —
- * the scrubbing filmstrip, without any backend sprite/VTT asset.
- *
- * Desktop pointers only ((hover:hover) + (pointer:fine) matchMedia gate):
- * touch scrubbing never spins up the second stream, so mobile bandwidth
- * and memory are untouched. The pipeline is built lazily on the first
- * hover, seeks are throttled with a trailing apply (the preview always
- * lands on the last hovered position), and the engine stays warm across
- * hovers — idle cost is ~0 because the tiny buffer only loads a fragment
- * when the hover position actually moves. Cleanup destroys the preview
- * hls.js session and removes every node/listener (called from
- * destroyPlayer alongside the other progress-bar layers).
- */
-function createHoverFramePreview(options: {
-  video: HTMLVideoElement | null | undefined;
-  control: Element | null | undefined;
-  root: Element | null | undefined;
-  src: string;
-  isHls: boolean;
-  hlsLoader: Promise<unknown> | null;
-  buildUrl: (url: string) => string;
-}): () => void {
-  const { video, control, root, src, isHls, hlsLoader, buildUrl } = options;
-  if (!video || !control || !root || !src) return () => {};
-  const hoverable =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (!hoverable) return () => {};
-
-  let engineBuilt = false;
-  let destroyed = false;
-  let previewVideo: HTMLVideoElement | null = null;
-  let wrap: HTMLDivElement | null = null;
-  let canvas: HTMLCanvasElement | null = null;
-  let hlsInstance: { destroy: () => void; startLoad: (t?: number) => void } | null =
-    null;
-  let hlsStarted = false;
-  let pendingSeekTime: number | null = null;
-  let hideTimer: number | null = null;
-  let trailingTimer: number | null = null;
-  let lastAppliedAt = 0;
-  // True only while the pointer is on the seek bar. Guards drawFrame: the
-  // preview video's seeked event regularly lands after pointerleave (the
-  // last throttled seek resolves late), and without this flag the canvas
-  // would re-show itself and never hide.
-  let pointerOnBar = false;
-  const playerEl = control.closest('.art-video-player');
-
-  const hidePreview = () => {
-    if (hideTimer !== null) return;
-    hideTimer = window.setTimeout(() => {
-      hideTimer = null;
-      wrap?.classList.remove('is-visible');
-    }, 150);
-  };
-
-  const drawFrame = () => {
-    if (destroyed || !previewVideo || !canvas) return;
-    if (!pointerOnBar) return;
-    // The auto-hidden chrome (idle) hides with .art-bottom — never paint
-    // onto a faded-out player.
-    if (!playerEl?.classList.contains('art-control-show')) return;
-    if (previewVideo.readyState < 2 || !previewVideo.videoWidth) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    // Center-crop the frame to the canvas box (cover), like a thumbnail sprite.
-    const srcW = previewVideo.videoWidth;
-    const srcH = previewVideo.videoHeight;
-    const boxRatio = canvas.width / canvas.height;
-    const srcRatio = srcW / srcH;
-    let sx = 0;
-    let sy = 0;
-    let sw = srcW;
-    let sh = srcH;
-    if (srcRatio > boxRatio) {
-      sw = srcH * boxRatio;
-      sx = (srcW - sw) / 2;
-    } else {
-      sh = srcW / boxRatio;
-      sy = (srcH - sh) / 2;
-    }
-    ctx.drawImage(previewVideo, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-    wrap?.classList.add('is-visible');
-  };
-
-  const buildEngine = () => {
-    if (destroyed || engineBuilt) return;
-    engineBuilt = true;
-    previewVideo = document.createElement('video');
-    previewVideo.className = 'watch-hover-preview-video';
-    previewVideo.muted = true;
-    previewVideo.playsInline = true;
-    // auto: some data is buffered up front so the FIRST hover paints fast
-    // instead of waiting a full fragment round-trip.
-    previewVideo.preload = 'auto';
-    previewVideo.setAttribute('aria-hidden', 'true');
-    previewVideo.setAttribute('disablepictureinpicture', 'true');
-    // No crossOrigin: the preview only DISPLAYS frames (drawImage taints
-    // the canvas but nothing reads it back), so a missing CORS header must
-    // not block the load the way it can for a fresh element request.
-    previewVideo.addEventListener('seeked', drawFrame);
-    previewVideo.addEventListener('loadeddata', drawFrame);
-    root.appendChild(previewVideo);
-
-    wrap = document.createElement('div');
-    wrap.className = 'watch-hover-preview';
-    wrap.setAttribute('aria-hidden', 'true');
-    canvas = document.createElement('canvas');
-    canvas.width = 320;
-    canvas.height = 180;
-    wrap.appendChild(canvas);
-    control.appendChild(wrap);
-
-    if (isHls && hlsLoader) {
-      void hlsLoader.then((mod) => {
-        if (destroyed || !mod || !previewVideo) return;
-        // The prewarm promise resolves to the hls.js CLASS itself
-        // (import('hls.js').then(m => m.default ?? null)) — but cover the
-        // raw-module shape too, or the constructor lookup stays undefined
-        // and the preview engine never exists on HLS sources.
-        const HlsModule = mod as { default?: unknown; isSupported?: () => boolean };
-        const HlsCtor = ((HlsModule.default ?? mod) ?? null) as
-          | (new (config: Record<string, unknown>) => {
-              destroy: () => void;
-              startLoad: (t?: number) => void;
-              loadSource: (u: string) => void;
-              attachMedia: (v: HTMLMediaElement) => void;
-            })
-          | null;
-        const HlsBase = mod as { isSupported?: () => boolean };
-        if (!HlsCtor || (HlsBase.isSupported && !HlsBase.isSupported())) return;
-        const hls = new HlsCtor({
-          autoStartLoad: false,
-          // Prefetch the init segment while the manifest parses — shaves the
-          // first-paint wait when the first hover lands.
-          startFragPrefetch: true,
-          // Lowest rendition: a 160×90 canvas needs ~nothing, and small
-          // fragments are the difference between a snappy and a sluggish
-          // first paint on far-from-buffered positions.
-          startLevel: 0,
-          maxBufferLength: 12,
-          maxMaxBufferLength: 16,
-          backBufferLength: 8,
-        });
-        // ABR would climb back to HD after the start level — cap it: the
-        // preview never benefits from renditions above ~360p.
-        (hls as unknown as { autoLevelCapping: number }).autoLevelCapping = 0;
-        hls.loadSource(buildUrl(src));
-        hls.attachMedia(previewVideo);
-        hlsInstance = hls;
-        // A seek requested before the engine existed (first hover racing
-        // the module load) is replayed here so a single hover still paints.
-        if (pendingSeekTime !== null) {
-          const time = pendingSeekTime;
-          pendingSeekTime = null;
-          if (!hlsStarted) {
-            hlsStarted = true;
-            hls.startLoad(time);
-          }
-          try {
-            previewVideo.currentTime = time;
-          } catch {
-            // metadata not ready yet — the next move reapplies
-          }
-        } else {
-          // Warm the buffer around the CURRENT playhead: the position the
-          // user is most likely to hover first already has a frame waiting.
-          const seedTime = Number.isFinite(video.currentTime)
-            ? Math.max(0, video.currentTime)
-            : 0;
-          hlsStarted = true;
-          hls.startLoad(seedTime);
-          try {
-            previewVideo.currentTime = seedTime;
-          } catch {
-            // metadata not ready yet — the next move reapplies
-          }
-        }
-      });
-    } else {
-      previewVideo.src = src;
-    }
-  };
-
-  const applySeek = (time: number) => {
-    if (destroyed || !previewVideo) return;
-    lastAppliedAt = Date.now();
-    try {
-      if (hlsInstance) {
-        if (!hlsStarted) {
-          hlsStarted = true;
-          hlsInstance.startLoad(time);
-        }
-        previewVideo.currentTime = time;
-      } else if (isHls) {
-        // Engine still loading (module import / manifest) — remember the
-        // position; it is applied the moment the hls instance is ready.
-        pendingSeekTime = time;
-      } else {
-        previewVideo.currentTime = time;
-      }
-    } catch {
-      // seeking before metadata is fine — the next move reapplies
-    }
-  };
-
-  const scheduleSeek = (time: number) => {
-    if (destroyed) return;
-    const elapsed = Date.now() - lastAppliedAt;
-    if (elapsed >= 120) {
-      applySeek(time);
-      return;
-    }
-    if (trailingTimer !== null) window.clearTimeout(trailingTimer);
-    trailingTimer = window.setTimeout(() => {
-      trailingTimer = null;
-      applySeek(time);
-    }, 140 - Math.max(0, elapsed));
-  };
-
-  const onPointerMove = (event: Event) => {
-    if (destroyed) return;
-    const duration = Number(video.duration);
-    if (!Number.isFinite(duration) || duration <= 0) return;
-    const rect = control.getBoundingClientRect();
-    if (!rect.width) return;
-    const offset = (event as PointerEvent).clientX - rect.left;
-    const ratio = Math.min(1, Math.max(0, offset / rect.width));
-    pointerOnBar = true;
-    if (hideTimer !== null) {
-      window.clearTimeout(hideTimer);
-      hideTimer = null;
-    }
-    buildEngine();
-    if (!wrap) return;
-    // Clamp inside the bar so the canvas never pokes past the player edge.
-    wrap.style.left = `${Math.min(rect.width - 84, Math.max(84, offset))}px`;
-    scheduleSeek(ratio * duration);
-  };
-
-  const onPointerLeave = () => {
-    // Clear immediately: a seeked event from the trailing throttled seek
-    // can land AFTER the hide timer and must not re-show the canvas.
-    pointerOnBar = false;
-    hidePreview();
-  };
-
-  control.addEventListener('pointermove', onPointerMove);
-  control.addEventListener('pointerleave', onPointerLeave);
-  // Build at startup (still desktop-pointers-only): module import, manifest
-  // and init segment load happen invisibly BEFORE the first hover, so the
-  // first hover paints from a warm buffer instead of a cold round-trip.
-  buildEngine();
-
-  return () => {
-    destroyed = true;
-    control.removeEventListener('pointermove', onPointerMove);
-    control.removeEventListener('pointerleave', onPointerLeave);
-    if (hideTimer !== null) window.clearTimeout(hideTimer);
-    if (trailingTimer !== null) window.clearTimeout(trailingTimer);
-    if (hlsInstance) {
-      try {
-        hlsInstance.destroy();
-      } catch {
-        // already torn down with the player
-      }
-      hlsInstance = null;
-    }
-    previewVideo?.removeEventListener('seeked', drawFrame);
-    previewVideo?.removeEventListener('loadeddata', drawFrame);
-    previewVideo?.remove();
-    previewVideo = null;
-    wrap?.remove();
-    wrap = null;
-    canvas = null;
-  };
-}
-
 export function findOptionLabel(
   options: readonly { value: any; label: string }[],
   value: any,
@@ -1267,7 +851,7 @@ export function makeSubtitleRangeSetting(
   name: string,
   label: string,
   key: keyof SubtitlePreferences,
-  range: number[],
+  range: readonly number[],
   format: (value: number) => string,
   getPrefs: () => SubtitlePreferences,
   setPref: (key: string, value: string) => void,
@@ -1297,32 +881,42 @@ export function makeSubtitleRangeSetting(
   };
 }
 
+// Position reads as the zone it lands in; a raw number on its own tells the
+// viewer nothing. Sets in fixed pixels are 0–400 above the player's bottom;
+// sets scaled to the device are a share of its height (0–60%).
+function formatPixelPosition(value: number): string {
+  const zone =
+    value <= 75
+      ? 'Bottom'
+      : value <= 175
+        ? 'Lower third'
+        : value <= 275
+          ? 'Middle'
+          : value <= 350
+            ? 'Upper third'
+            : 'Top';
+  return `${zone} · ${value}px`;
+}
+
+function formatPercentPosition(value: number): string {
+  const zone =
+    value <= 10 ? 'Bottom' : value <= 30 ? 'Lower third' : value <= 45 ? 'Middle' : 'Upper third';
+  return `${zone} · ${value}%`;
+}
+
 export function buildSubtitleStyleSettings(
   getPrefs: () => SubtitlePreferences,
   setPref: (key: string, value: string) => void,
 ) {
+  const scaled = getPrefs().scale === 'auto';
   return [
     makeSubtitleRangeSetting('subtitleSize', 'Font Size', 'size', SUBTITLE_SIZE_RANGE, (v) => `${v}%`, getPrefs, setPref),
     makeSubtitleRangeSetting(
       'subtitlePosition',
       'Position',
       'position',
-      SUBTITLE_POSITION_RANGE,
-      (v) => {
-        // 0 = bottom of the player, 400 = top. A raw pixel value tells the
-        // viewer nothing; pair it with the zone they are actually choosing.
-        const zone =
-          v <= 75
-            ? 'Bottom'
-            : v <= 175
-              ? 'Lower third'
-              : v <= 275
-                ? 'Middle'
-                : v <= 350
-                  ? 'Upper third'
-                  : 'Top';
-        return `${zone} · ${v}px`;
-      },
+      scaled ? SUBTITLE_POSITION_PERCENT_RANGE : SUBTITLE_POSITION_RANGE,
+      scaled ? formatPercentPosition : formatPixelPosition,
       getPrefs,
       setPref,
     ),
@@ -1781,9 +1375,11 @@ export function Player({
   const hlsPreloadPromiseRef = useRef<Promise<unknown> | null>(null);
   const bufferIndicatorCleanupRef = useRef<(() => void) | null>(null);
   const hoverPreviewCleanupRef = useRef<(() => void) | null>(null);
+  const subtitleFitCleanupRef = useRef<(() => void) | null>(null);
   const timelineHoverCleanupRef = useRef<{
     refresh: () => void;
     cleanup: () => void;
+    reposition: () => void;
   } | null>(null);
   // Chapter-segment layer controller (Intro │ Main episode │ Outro) — same
   // { refresh, cleanup } shape as the hover layer above it.
@@ -1993,7 +1589,7 @@ export function Player({
     persistSubtitlePreferences(next);
     const art = artInstanceRef.current;
     if (art?.subtitle?.style) {
-      art.subtitle.style(getSubtitleStyle(next));
+      art.subtitle.style(liveSubtitleStyle(art, next));
       safelyUpdateSubtitle(art);
       applySubtitleStyle(art, next);
     }
@@ -2013,6 +1609,8 @@ export function Player({
     bufferIndicatorCleanupRef.current = null;
     hoverPreviewCleanupRef.current?.();
     hoverPreviewCleanupRef.current = null;
+    subtitleFitCleanupRef.current?.();
+    subtitleFitCleanupRef.current = null;
     timelineHoverCleanupRef.current?.cleanup();
     timelineHoverCleanupRef.current = null;
     chapterLayerRef.current?.cleanup();
@@ -3312,7 +2910,7 @@ export function Player({
             type: subtitleType,
             name: nextTrack.label,
             encoding: 'utf-8',
-            style: getSubtitleStyle(subtitlePreferencesRef.current),
+            style: liveSubtitleStyle(art, subtitlePreferencesRef.current),
           })
           .catch(() => null);
         if (
@@ -4631,25 +4229,46 @@ export function Player({
         art.video,
         progressInner,
       );
-      // Hover frame preview (desktop pointers only): hidden second video
-      // + canvas above the bar — needs the ORIGINAL source URL (the main
-      // video's src is a MediaSource blob once hls.js attaches, useless to
-      // a second element) plus the same proxy the main engine uses.
+      // Timeline hover: one tooltip above the bar — time label, chapter span
+      // and the hover frame stacked on top. It floats inside the player root
+      // (survives fullscreen, clamps to the player) and follows the whole
+      // seek-bar hit area, the same geometry ArtPlayer seeks by.
       const artRoot = art.video?.closest('.art-video-player') ?? null;
-      hoverPreviewCleanupRef.current = createHoverFramePreview({
-        video: art.video,
-        control: artRoot?.querySelector('.art-control-progress') ?? null,
-        root: artRoot,
-        src,
-        isHls: srcType === 'hls',
-        hlsLoader: hlsPreloadPromiseRef.current,
-        buildUrl: proxied,
-      });
+      const progressControl = artRoot?.querySelector('.art-control-progress') ?? null;
+      const frameSlot = document.createElement('div');
+      frameSlot.className = 'watch-hover-frame';
+      frameSlot.setAttribute('aria-hidden', 'true');
       timelineHoverCleanupRef.current = createTimelineHoverPreview(
         art.video,
         progressInner,
         () => skipSegmentsRef.current,
+        { frame: frameSlot, pointerTarget: progressControl, mount: artRoot },
       );
+      // Hover frame (desktop pointers only). The storyboard fetches each
+      // segment's first keyframe over a small ranged read — it needs the
+      // ORIGINAL source URL (the main video's src is a MediaSource blob once
+      // hls.js attaches) plus the same proxy the main engine uses. Streams
+      // it can't decode fall back to a hidden second video.
+      if (art.video && progressControl && artRoot) {
+        hoverPreviewCleanupRef.current = createHoverFramePreview({
+          video: art.video,
+          control: progressControl,
+          playerRoot: artRoot,
+          frameSlot,
+          onFrameToggled: () => timelineHoverCleanupRef.current?.reposition(),
+          createStoryboard: ({ onBroken }) =>
+            createHoverStoryboard(src, srcType === 'hls', proxied, onBroken),
+          createFallback: () =>
+            createSeekFrameSource({
+              video: art.video as HTMLVideoElement,
+              root: artRoot,
+              src,
+              isHls: srcType === 'hls',
+              hlsLoader: hlsPreloadPromiseRef.current,
+              buildUrl: proxied,
+            }),
+        });
+      }
       // Chapter segments (Intro │ Main episode │ Outro) — same mount point
       // as the buffer indicator, appended after it + the hover-marker layer
       // so DOM order fixes the stacking (see PlayerStyles.css z-index note).
@@ -4750,6 +4369,10 @@ export function Player({
         }
         applySubtitleStyle(art, subtitlePreferencesRef.current);
       });
+      // Captions scaled to the device are sized for the player from the very
+      // first cue, and follow it through fullscreen and relayouts.
+      applySubtitleStyle(art, subtitlePreferencesRef.current);
+      subtitleFitCleanupRef.current = observeSubtitleFit(art, () => subtitlePreferencesRef.current);
 
       art.on('video:ended', () => {
         // Completion record runs first, before the transition
