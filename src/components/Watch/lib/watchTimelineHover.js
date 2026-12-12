@@ -90,32 +90,52 @@ function createMarkerElement(marker) {
   return element
 }
 
-function updateTooltip(tooltip, state) {
-  tooltip.replaceChildren()
+function updateLabel(label, state) {
+  label.replaceChildren()
 
   const timestamp = document.createElement('strong')
   timestamp.className = 'watch-timeline-tooltip-time'
   timestamp.textContent = formatTimelineTime(state.time)
-  tooltip.append(timestamp)
+  label.append(timestamp)
 
   if (state.marker) {
     const range = document.createElement('span')
     range.className = 'watch-timeline-tooltip-range'
     range.textContent = `${state.marker.label} · ${formatTimelineTime(state.marker.start)}–${formatTimelineTime(state.marker.end)}`
-    tooltip.append(range)
+    label.append(range)
   }
 }
 
+/** Room to keep between the tooltip and the edges of whatever it floats in. */
+const EDGE_PADDING = 8
+/** Gap between the tooltip's bottom and the top of the track. */
+const TRACK_GAP = 8
+/** Half the hover frame's width: the tooltip is never narrower than its frame. */
+const MIN_HALF_WIDTH = 80
+
 /**
- * Add a passive hover preview to an Artplayer progress track. Seeking remains
- * owned by Artplayer; this layer only displays the hovered timestamp and any
- * verified marked range (intro │ main episode │ outro — see
- * getTimelineMarkers, which derives the middle span from the skip windows).
+ * Add a passive hover preview to an Artplayer progress track: a single tooltip
+ * above the bar carrying the hovered timestamp, the marked range it falls in
+ * (intro │ main episode │ outro — see getTimelineMarkers, which derives the
+ * middle span from the skip windows) and, when `options.frame` is passed, the
+ * caller's hover frame stacked on top of both. Seeking stays with Artplayer.
+ *
+ * Mounted into `options.mount` (the player root) rather than <body>: the
+ * tooltip then escapes the progress bar's overflow clip, survives native
+ * fullscreen, and is clamped to the player's edges instead of the window's.
  */
-export function createTimelineHoverPreview(video, progressInner, getSegments = () => ({})) {
+export function createTimelineHoverPreview(
+  video,
+  progressInner,
+  getSegments = () => ({}),
+  options = {},
+) {
   if (!video || !progressInner || typeof document === 'undefined') {
-    return { cleanup: () => {}, refresh: () => {} }
+    return { cleanup: () => {}, refresh: () => {}, reposition: () => {} }
   }
+
+  const { frame = null, pointerTarget = progressInner, mount = document.body } = options
+  const inDocument = mount === document.body
 
   progressInner.classList.add('watch-timeline-track')
 
@@ -126,26 +146,20 @@ export function createTimelineHoverPreview(video, progressInner, getSegments = (
   const tooltip = document.createElement('div')
   tooltip.className = 'watch-timeline-hover-tooltip'
   tooltip.setAttribute('role', 'status')
-  Object.assign(tooltip.style, {
-    position: 'fixed',
-    zIndex: '1000',
-    transform: 'translateX(-50%)',
-    padding: '6px 9px',
-    borderRadius: '6px',
-    background: 'rgba(15, 23, 42, 0.96)',
-    color: '#f8fafc',
-    border: '1px solid rgba(148, 163, 184, 0.35)',
-    boxShadow: '0 5px 18px rgba(0, 0, 0, 0.35)',
-    fontSize: '11px',
-    lineHeight: '1.35',
-    whiteSpace: 'nowrap',
-    pointerEvents: 'none',
-  })
   tooltip.setAttribute('aria-live', 'polite')
+  tooltip.style.position = inDocument ? 'fixed' : 'absolute'
   tooltip.hidden = true
 
+  const label = document.createElement('div')
+  label.className = 'watch-timeline-hover-label'
+  if (frame) {
+    tooltip.classList.add('watch-timeline-hover-tooltip--framed')
+    tooltip.append(frame)
+  }
+  tooltip.append(label)
+
   progressInner.append(markers)
-  document.body.append(tooltip)
+  mount.append(tooltip)
 
   const refresh = () => {
     const nextMarkers = getTimelineMarkers(getSegments(), video.duration)
@@ -156,18 +170,44 @@ export function createTimelineHoverPreview(video, progressInner, getSegments = (
     tooltip.hidden = true
   }
 
+  let lastClientX = null
+
+  /** Centres the tooltip on the pointer, kept inside `mount` and above the track. */
+  const place = (clientX) => {
+    const track = progressInner.getBoundingClientRect()
+    const bounds = inDocument
+      ? { left: 0, top: 0, right: window.innerWidth }
+      : mount.getBoundingClientRect()
+    const halfWidth = Math.max(MIN_HALF_WIDTH, tooltip.offsetWidth / 2)
+    const left = Math.min(
+      bounds.right - EDGE_PADDING - halfWidth,
+      Math.max(bounds.left + EDGE_PADDING + halfWidth, clientX),
+    )
+    const top = Math.max(
+      bounds.top + EDGE_PADDING,
+      track.top - TRACK_GAP - tooltip.offsetHeight,
+    )
+    tooltip.style.left = `${left - bounds.left}px`
+    tooltip.style.top = `${top - bounds.top}px`
+  }
+
+  /** Re-seats the tooltip after its size changed — the hover frame appearing. */
+  const reposition = () => {
+    if (tooltip.hidden || lastClientX === null) return
+    place(lastClientX)
+  }
+
   const update = (event) => {
     if (event.pointerType === 'touch') return
-    const rect = progressInner.getBoundingClientRect()
+    const rect = pointerTarget.getBoundingClientRect()
     const duration = finite(video.duration)
     if (!rect.width || duration <= 0) {
       hide()
       return
     }
 
-    const ratio = (event.clientX - rect.left) / rect.width
     const state = getTimelineHoverState({
-      ratio,
+      ratio: (event.clientX - rect.left) / rect.width,
       duration,
       segments: getSegments(),
     })
@@ -176,16 +216,10 @@ export function createTimelineHoverPreview(video, progressInner, getSegments = (
       return
     }
 
-    updateTooltip(tooltip, state)
+    updateLabel(label, state)
     tooltip.hidden = false
-    const viewportPadding = 8
-    const tooltipHalfWidth = Math.min(110, Math.max(42, tooltip.offsetWidth / 2))
-    const left = Math.min(
-      window.innerWidth - viewportPadding - tooltipHalfWidth,
-      Math.max(viewportPadding + tooltipHalfWidth, event.clientX)
-    )
-    tooltip.style.left = `${left}px`
-    tooltip.style.top = `${Math.max(viewportPadding + tooltip.offsetHeight, rect.top - 8)}px`
+    lastClientX = event.clientX
+    place(event.clientX)
   }
 
   const events = [
@@ -196,16 +230,17 @@ export function createTimelineHoverPreview(video, progressInner, getSegments = (
     ['durationchange', refresh],
   ]
   events.forEach(([event, handler]) => {
-    if (event.startsWith('pointer')) progressInner.addEventListener(event, handler)
+    if (event.startsWith('pointer')) pointerTarget.addEventListener(event, handler)
     else video.addEventListener(event, handler)
   })
   refresh()
 
   return {
     refresh,
+    reposition,
     cleanup: () => {
       events.forEach(([event, handler]) => {
-        if (event.startsWith('pointer')) progressInner.removeEventListener(event, handler)
+        if (event.startsWith('pointer')) pointerTarget.removeEventListener(event, handler)
         else video.removeEventListener(event, handler)
       })
       markers.remove()
