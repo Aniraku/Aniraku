@@ -54,6 +54,22 @@ import {
 import { playbackUrl } from '../../../lib/apiBase';
 import anirakuLogo from '../../../assets/aniraku_logo.webp';
 import { detectSubtitleType } from '../../../lib/subtitleType';
+import {
+  type SubtitlePreferences,
+  SUBTITLE_BACKGROUND_OPTIONS,
+  SUBTITLE_COLOR_OPTIONS,
+  SUBTITLE_FONT_OPTIONS,
+  SUBTITLE_OUTLINE_RANGE,
+  SUBTITLE_POSITION_PERCENT_RANGE,
+  SUBTITLE_POSITION_RANGE,
+  SUBTITLE_SIZE_RANGE,
+  getSubtitleStyle,
+  measureSubtitleFit,
+  persistSubtitlePreferences,
+  readSubtitlePreferences,
+  writeSubtitleFit,
+} from '../../../lib/subtitlePreferences';
+import { detectDeviceClass, readDeviceSignals } from '../../../lib/deviceClass';
 import { useSettings } from '../../../components/Profile/SettingsProvider';
 import { TbPlayerTrackPrev, TbPlayerTrackNext } from 'react-icons/tb';
 import { FaCheck } from 'react-icons/fa6';
@@ -311,113 +327,11 @@ function dedupeSubtitles(
     }));
 }
 
-// size              → percent scale of the 20px base (50%–200%)
-// position          → pixel offset from the player bottom (0–400px)
-// color             → text color, one of SUBTITLE_COLOR_OPTIONS
-// outlineThickness  → 0–4 stroke weight
-// outlineColor      → stroke color, one of SUBTITLE_COLOR_OPTIONS
-// background        → caption box style
-// font              → font family key, one of SUBTITLE_FONT_OPTIONS
-export const SUBTITLE_PREFERENCES_LS_KEY = 'aniraku-subtitle-preferences-v1';
 export const PLAYER_PREFERENCES_LS_KEY = 'aniraku-player-preferences-v1';
 
-export interface SubtitlePreferences {
-  track: string;
-  size: string;
-  color: string;
-  outlineThickness: string;
-  outlineColor: string;
-  background: string;
-  position: string;
-  font: string;
-  weight: string;
-  opacity: string;
-}
-
-export const DEFAULT_SUBTITLE_PREFERENCES: SubtitlePreferences = Object.freeze({
-  track: 'auto',
-  size: '100',
-  color: '#ffffff',
-  outlineThickness: '4',
-  outlineColor: '#000000',
-  background: 'transparent',
-  position: '100',
-  font: 'helvetica',
-  weight: '600',
-  opacity: '100',
-});
-
-export const SUBTITLE_COLOR_OPTIONS = [
-  { value: '#ffffff', label: 'White' },
-  { value: '#d4d4d4', label: 'Light Gray' },
-  { value: '#a3a3a3', label: 'Gray' },
-  { value: '#5f5f5f', label: 'Dark Gray' },
-  { value: '#000000', label: 'Black' },
-  { value: '#ffe14d', label: 'Yellow' },
-  { value: '#ffd700', label: 'Gold' },
-  { value: '#ffa500', label: 'Orange' },
-  { value: '#ff4d4d', label: 'Red' },
-  { value: '#ff85a2', label: 'Pink' },
-  { value: '#b57edc', label: 'Purple' },
-  { value: '#61a5ff', label: 'Blue' },
-  { value: '#4dd9ff', label: 'Cyan' },
-  { value: '#4ade80', label: 'Green' },
-];
-
-export const SUBTITLE_BACKGROUND_OPTIONS = [
-  { value: 'transparent', label: 'Transparent' },
-  { value: 'dark', label: 'Dark' },
-  { value: 'light', label: 'Light' },
-];
-
-export const SUBTITLE_FONT_OPTIONS = [
-  { value: 'helvetica', label: 'Helvetica' },
-  { value: 'arial', label: 'Arial' },
-  { value: 'verdana', label: 'Verdana' },
-  { value: 'tahoma', label: 'Tahoma' },
-  { value: 'times-new-roman', label: 'Times New Roman' },
-  { value: 'georgia', label: 'Georgia' },
-  { value: 'courier-new', label: 'Courier New' },
-  { value: 'homemade-apple', label: 'Homemade Apple' },
-  { value: 'butterfly-kids', label: 'Butterfly Kids' },
-];
-
-export const SUBTITLE_SIZE_RANGE = [100, 50, 200, 5];
-export const SUBTITLE_POSITION_RANGE = [100, 0, 400, 10];
-export const SUBTITLE_OUTLINE_RANGE = [4, 0, 4, 1];
-
-// Legacy preference keys (pre–player redesign) were named/valued differently.
-// Migrate them in-place so old saves keep their intent.
-export function normalizeSubtitlePreferences(stored: any): SubtitlePreferences {
-  const legacySize: Record<string, string> = { small: '80', medium: '100', large: '130', xl: '160' };
-  const legacyPosition: Record<string, string> = { bottom: '100', middle: '200', top: '300' };
-  const legacyOutline: Record<string, string> = { soft: '3', strong: '4', none: '0' };
-  const legacyFont: Record<string, string> = { system: 'helvetica', serif: 'georgia', mono: 'courier-new', rounded: 'verdana' };
-  const legacyBackground: Record<string, string> = { none: 'transparent', solid: 'dark' };
-  const isHex = (value: any) => /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(value || ''));
-  const numeric = (value: any, fallback: string, min: number, max: number) => {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? String(Math.min(max, Math.max(min, parsed))) : fallback;
-  };
-  const size = legacySize[stored?.size] || numeric(stored?.size, '100', 50, 200);
-  const position = legacyPosition[stored?.position] || numeric(stored?.position, '100', 0, 400);
-  const outlineThickness = legacyOutline[stored?.outline] || numeric(stored?.outlineThickness, '4', 0, 4);
-  return {
-    ...DEFAULT_SUBTITLE_PREFERENCES,
-    ...(stored && typeof stored === 'object' ? stored : {}),
-    size,
-    position,
-    outlineThickness,
-    outlineColor: isHex(stored?.outlineColor) ? stored.outlineColor : '#000000',
-    color: isHex(stored?.color) ? stored.color : '#ffffff',
-    background:
-      legacyBackground[stored?.background] ||
-      (['transparent', 'dark', 'light'].includes(stored?.background) ? stored.background : 'transparent'),
-    font:
-      legacyFont[stored?.font] ||
-      (SUBTITLE_FONT_OPTIONS.some((option) => option.value === stored?.font) ? stored.font : 'helvetica'),
-  };
-}
+// Caption defaults follow the kind of device the viewer is on (see
+// lib/subtitlePreferences), so classify once, when the player loads.
+const SUBTITLE_DEVICE_CLASS = detectDeviceClass(readDeviceSignals());
 
 export function readCookie(name: string): string {
   try {
@@ -476,23 +390,6 @@ export function persistPlayerPreferences(preferences: PlayerPreferences): void {
     localStorage.setItem(PLAYER_PREFERENCES_LS_KEY, serialized);
   } catch {
     // Cookies are the primary persistence layer when storage is disabled.
-  }
-}
-
-export function readSubtitlePreferences(): SubtitlePreferences {
-  try {
-    const stored = JSON.parse(localStorage.getItem(SUBTITLE_PREFERENCES_LS_KEY) || '{}');
-    return normalizeSubtitlePreferences(stored);
-  } catch {
-    return { ...DEFAULT_SUBTITLE_PREFERENCES };
-  }
-}
-
-export function persistSubtitlePreferences(preferences: SubtitlePreferences): void {
-  try {
-    localStorage.setItem(SUBTITLE_PREFERENCES_LS_KEY, JSON.stringify(preferences));
-  } catch {
-    // Storage can be disabled in private browsing; captions must still work.
   }
 }
 
@@ -587,81 +484,43 @@ export function getDefaultSubtitleTrack(tracks: SubtitleTrack[]): SubtitleTrack 
   );
 }
 
-export function getSubtitleStyle(preferences: SubtitlePreferences): Record<string, string> {
-  const clampNumber = (value: any, fallback: number, min: number, max: number) => {
-    const parsed = Number(value);
-    if (!Number.isFinite(parsed)) return fallback;
-    return Math.min(max, Math.max(min, parsed));
-  };
-  const sizePercent = clampNumber(preferences?.size, 100, 50, 200);
-  const positionPx = clampNumber(preferences?.position, 100, 0, 400);
-  const thickness = clampNumber(preferences?.outlineThickness, 4, 0, 4);
-  const outlineColor = preferences?.outlineColor || '#000000';
-  const color = preferences?.color || '#ffffff';
-  const background = (
-    {
-      dark: 'rgba(0, 0, 0, 0.72)',
-      light: 'rgba(255, 255, 255, 0.92)',
-      transparent: 'transparent',
-    } as Record<string, string>
-  )[preferences?.background] || 'transparent';
-  const fontFamily = (
-    {
-      helvetica: 'Helvetica, "Helvetica Neue", Arial, sans-serif',
-      arial: 'Arial, "Helvetica Neue", sans-serif',
-      verdana: 'Verdana, Geneva, sans-serif',
-      tahoma: 'Tahoma, Geneva, sans-serif',
-      'times-new-roman': '"Times New Roman", Times, serif',
-      georgia: 'Georgia, "Times New Roman", serif',
-      'courier-new': '"Courier New", Courier, monospace',
-      'homemade-apple': '"Homemade Apple", cursive',
-      'butterfly-kids': '"Butterfly Kids", cursive',
-    } as Record<string, string>
-  )[preferences?.font] || 'Helvetica, "Helvetica Neue", Arial, sans-serif';
-  // Outline renders like the reference player: a solid colored stroke built
-  // from -webkit-text-stroke plus layered shadows so non-WebKit browsers keep
-  // a visible edge. Thickness 0 disables both.
-  const strokeWidth = thickness > 0 ? (thickness * 0.45).toFixed(2) : null;
-  const textShadow =
-    thickness > 0
-      ? [
-          `0 0 ${thickness}px ${outlineColor}`,
-          `0 0 ${thickness * 2}px ${outlineColor}`,
-          `1px 1px ${outlineColor}`,
-          `-1px -1px ${outlineColor}`,
-          `1px -1px ${outlineColor}`,
-          `-1px 1px ${outlineColor}`,
-        ].join(', ')
-      : 'none';
-  return {
-    top: 'auto',
-    bottom: `${positionPx}px`,
-    left: '4%',
-    right: '4%',
-    width: '92%',
-    color,
-    fontSize: `${Math.round((20 * sizePercent) / 100)}px`,
-    fontFamily,
-    fontWeight: preferences?.weight || '600',
-    lineHeight: '1.35',
-    backgroundColor: background,
-    borderRadius: background === 'transparent' ? '0' : '5px',
-    padding: background === 'transparent' ? '2px 0' : '4px 10px',
-    WebkitTextStroke: strokeWidth ? `${strokeWidth}px ${outlineColor}` : 'unset',
-    textShadow,
-    opacity: `${clampNumber(preferences?.opacity, 100, 0, 100) / 100}`,
-    boxSizing: 'border-box',
-    textAlign: 'center',
-    letterSpacing: ['homemade-apple', 'butterfly-kids'].includes(preferences?.font)
-      ? '0.015em'
-      : 'normal',
-  };
+/**
+ * The CSS for the live player. A set scaled to the device is first fitted to
+ * the player's current height and published on its root, which is why the
+ * same call keeps captions proportional through fullscreen and relayouts.
+ */
+export function liveSubtitleStyle(
+  art: any,
+  preferences: SubtitlePreferences,
+): Record<string, string> {
+  const player: HTMLElement | null = art?.template?.$player ?? null;
+  const fit = measureSubtitleFit(preferences, player?.clientHeight ?? 0, SUBTITLE_DEVICE_CLASS);
+  if (player) writeSubtitleFit(player, fit);
+  return getSubtitleStyle(preferences, fit);
+}
+
+/**
+ * Keeps captions scaled to the device fitted while the player changes size —
+ * fullscreen, theatre mode, a narrower column. Returns the detach function.
+ */
+export function observeSubtitleFit(
+  art: any,
+  getPreferences: () => SubtitlePreferences,
+): () => void {
+  const player: HTMLElement | null = art?.template?.$player ?? null;
+  if (!player || typeof ResizeObserver === 'undefined') return () => {};
+  const observer = new ResizeObserver(() => {
+    const preferences = getPreferences();
+    if (preferences.scale === 'auto') applySubtitleStyle(art, preferences);
+  });
+  observer.observe(player);
+  return () => observer.disconnect();
 }
 
 export function applySubtitleStyle(art: any, preferences: SubtitlePreferences): void {
   const subtitle = art?.template?.$subtitle;
   if (!subtitle) return;
-  const style = getSubtitleStyle(preferences);
+  const style = liveSubtitleStyle(art, preferences);
   Object.assign(subtitle.style, style);
   subtitle.querySelectorAll('.art-subtitle-line').forEach((line: any) => {
     Object.assign(line.style, {
@@ -992,7 +851,7 @@ export function makeSubtitleRangeSetting(
   name: string,
   label: string,
   key: keyof SubtitlePreferences,
-  range: number[],
+  range: readonly number[],
   format: (value: number) => string,
   getPrefs: () => SubtitlePreferences,
   setPref: (key: string, value: string) => void,
@@ -1022,32 +881,42 @@ export function makeSubtitleRangeSetting(
   };
 }
 
+// Position reads as the zone it lands in; a raw number on its own tells the
+// viewer nothing. Sets in fixed pixels are 0–400 above the player's bottom;
+// sets scaled to the device are a share of its height (0–60%).
+function formatPixelPosition(value: number): string {
+  const zone =
+    value <= 75
+      ? 'Bottom'
+      : value <= 175
+        ? 'Lower third'
+        : value <= 275
+          ? 'Middle'
+          : value <= 350
+            ? 'Upper third'
+            : 'Top';
+  return `${zone} · ${value}px`;
+}
+
+function formatPercentPosition(value: number): string {
+  const zone =
+    value <= 10 ? 'Bottom' : value <= 30 ? 'Lower third' : value <= 45 ? 'Middle' : 'Upper third';
+  return `${zone} · ${value}%`;
+}
+
 export function buildSubtitleStyleSettings(
   getPrefs: () => SubtitlePreferences,
   setPref: (key: string, value: string) => void,
 ) {
+  const scaled = getPrefs().scale === 'auto';
   return [
     makeSubtitleRangeSetting('subtitleSize', 'Font Size', 'size', SUBTITLE_SIZE_RANGE, (v) => `${v}%`, getPrefs, setPref),
     makeSubtitleRangeSetting(
       'subtitlePosition',
       'Position',
       'position',
-      SUBTITLE_POSITION_RANGE,
-      (v) => {
-        // 0 = bottom of the player, 400 = top. A raw pixel value tells the
-        // viewer nothing; pair it with the zone they are actually choosing.
-        const zone =
-          v <= 75
-            ? 'Bottom'
-            : v <= 175
-              ? 'Lower third'
-              : v <= 275
-                ? 'Middle'
-                : v <= 350
-                  ? 'Upper third'
-                  : 'Top';
-        return `${zone} · ${v}px`;
-      },
+      scaled ? SUBTITLE_POSITION_PERCENT_RANGE : SUBTITLE_POSITION_RANGE,
+      scaled ? formatPercentPosition : formatPixelPosition,
       getPrefs,
       setPref,
     ),
@@ -1506,6 +1375,7 @@ export function Player({
   const hlsPreloadPromiseRef = useRef<Promise<unknown> | null>(null);
   const bufferIndicatorCleanupRef = useRef<(() => void) | null>(null);
   const hoverPreviewCleanupRef = useRef<(() => void) | null>(null);
+  const subtitleFitCleanupRef = useRef<(() => void) | null>(null);
   const timelineHoverCleanupRef = useRef<{
     refresh: () => void;
     cleanup: () => void;
@@ -1719,7 +1589,7 @@ export function Player({
     persistSubtitlePreferences(next);
     const art = artInstanceRef.current;
     if (art?.subtitle?.style) {
-      art.subtitle.style(getSubtitleStyle(next));
+      art.subtitle.style(liveSubtitleStyle(art, next));
       safelyUpdateSubtitle(art);
       applySubtitleStyle(art, next);
     }
@@ -1739,6 +1609,8 @@ export function Player({
     bufferIndicatorCleanupRef.current = null;
     hoverPreviewCleanupRef.current?.();
     hoverPreviewCleanupRef.current = null;
+    subtitleFitCleanupRef.current?.();
+    subtitleFitCleanupRef.current = null;
     timelineHoverCleanupRef.current?.cleanup();
     timelineHoverCleanupRef.current = null;
     chapterLayerRef.current?.cleanup();
@@ -3038,7 +2910,7 @@ export function Player({
             type: subtitleType,
             name: nextTrack.label,
             encoding: 'utf-8',
-            style: getSubtitleStyle(subtitlePreferencesRef.current),
+            style: liveSubtitleStyle(art, subtitlePreferencesRef.current),
           })
           .catch(() => null);
         if (
@@ -4497,6 +4369,10 @@ export function Player({
         }
         applySubtitleStyle(art, subtitlePreferencesRef.current);
       });
+      // Captions scaled to the device are sized for the player from the very
+      // first cue, and follow it through fullscreen and relayouts.
+      applySubtitleStyle(art, subtitlePreferencesRef.current);
+      subtitleFitCleanupRef.current = observeSubtitleFit(art, () => subtitlePreferencesRef.current);
 
       art.on('video:ended', () => {
         // Completion record runs first, before the transition

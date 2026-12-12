@@ -328,6 +328,21 @@
   padding-bottom: 10px !important;
 }
 
+/* ── Captions scaled to the device ───────────────────────────────────────
+   Device-fit captions (lib/subtitlePreferences) size and place themselves
+   through ArtPlayer's own subtitle variables rather than inline pixels, so
+   its stock rules apply. This one keeps them clear of the bottom chrome
+   while it is on screen — never lower than the viewer's own offset — and
+   they settle back once it fades. Captions in fixed pixels keep their
+   inline `bottom` and never move. */
+.watch-art-mount .art-video-player.art-control-show .art-subtitle,
+.watch-art-mount .art-video-player.art-hover .art-subtitle {
+  bottom: max(
+    var(--art-subtitle-bottom),
+    calc(var(--art-control-height) + var(--art-progress-height) + var(--art-bottom-gap) + 18px)
+  );
+}
+
 /* ── Control pills: the two floating groups ─────────────────────────────── */
 .watch-art-mount .art-video-player .art-controls {
   height: var(--art-control-height);
