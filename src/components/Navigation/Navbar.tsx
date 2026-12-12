@@ -5,7 +5,6 @@ import {
   FiCalendar,
   FiClock,
   FiHeart,
-  FiList,
   FiLogIn,
   FiSearch,
   FiSettings,
@@ -320,19 +319,6 @@ const Navbar = () => {
                   </>
                 )}
 
-                <Link to='/lists' className='menuItem' role='menuitem'>
-                  <FiList aria-hidden='true' />
-                  My List
-                </Link>
-                <button
-                  type='button'
-                  className='menuItem'
-                  role='menuitem'
-                  onClick={() => void handleRandom()}
-                >
-                  <FiShuffle aria-hidden='true' />
-                  Random anime
-                </button>
                 <button
                   type='button'
                   className='menuItem'
