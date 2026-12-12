@@ -5,6 +5,11 @@ import './PlayerStyles.css';
 import { useAuth } from '../../../client/useAuth';
 import { showToast } from '../../Toaster';
 import { createTimelineHoverPreview } from '../lib/watchTimelineHover';
+import {
+  createHoverFramePreview,
+  createHoverStoryboard,
+  createSeekFrameSource,
+} from './hoverFramePreview';
 import { shouldPreferNativeHls } from '../lib/watchProviderPlayer';
 import {
   isKiwiEmbedUrl,
@@ -951,286 +956,6 @@ function createChapterSegmentsLayer(
   };
 }
 
-/**
- * Hover frame preview: a hidden second <video> seeks to the hovered
- * timestamp and paints the frame into a small canvas above the seek bar —
- * the scrubbing filmstrip, without any backend sprite/VTT asset.
- *
- * Desktop pointers only ((hover:hover) + (pointer:fine) matchMedia gate):
- * touch scrubbing never spins up the second stream, so mobile bandwidth
- * and memory are untouched. The pipeline is built lazily on the first
- * hover, seeks are throttled with a trailing apply (the preview always
- * lands on the last hovered position), and the engine stays warm across
- * hovers — idle cost is ~0 because the tiny buffer only loads a fragment
- * when the hover position actually moves. Cleanup destroys the preview
- * hls.js session and removes every node/listener (called from
- * destroyPlayer alongside the other progress-bar layers).
- */
-function createHoverFramePreview(options: {
-  video: HTMLVideoElement | null | undefined;
-  control: Element | null | undefined;
-  root: Element | null | undefined;
-  src: string;
-  isHls: boolean;
-  hlsLoader: Promise<unknown> | null;
-  buildUrl: (url: string) => string;
-}): () => void {
-  const { video, control, root, src, isHls, hlsLoader, buildUrl } = options;
-  if (!video || !control || !root || !src) return () => {};
-  const hoverable =
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (!hoverable) return () => {};
-
-  let engineBuilt = false;
-  let destroyed = false;
-  let previewVideo: HTMLVideoElement | null = null;
-  let wrap: HTMLDivElement | null = null;
-  let canvas: HTMLCanvasElement | null = null;
-  let hlsInstance: { destroy: () => void; startLoad: (t?: number) => void } | null =
-    null;
-  let hlsStarted = false;
-  let pendingSeekTime: number | null = null;
-  let hideTimer: number | null = null;
-  let trailingTimer: number | null = null;
-  let lastAppliedAt = 0;
-  // True only while the pointer is on the seek bar. Guards drawFrame: the
-  // preview video's seeked event regularly lands after pointerleave (the
-  // last throttled seek resolves late), and without this flag the canvas
-  // would re-show itself and never hide.
-  let pointerOnBar = false;
-  const playerEl = control.closest('.art-video-player');
-
-  const hidePreview = () => {
-    if (hideTimer !== null) return;
-    hideTimer = window.setTimeout(() => {
-      hideTimer = null;
-      wrap?.classList.remove('is-visible');
-    }, 150);
-  };
-
-  const drawFrame = () => {
-    if (destroyed || !previewVideo || !canvas) return;
-    if (!pointerOnBar) return;
-    // The auto-hidden chrome (idle) hides with .art-bottom — never paint
-    // onto a faded-out player.
-    if (!playerEl?.classList.contains('art-control-show')) return;
-    if (previewVideo.readyState < 2 || !previewVideo.videoWidth) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    // Center-crop the frame to the canvas box (cover), like a thumbnail sprite.
-    const srcW = previewVideo.videoWidth;
-    const srcH = previewVideo.videoHeight;
-    const boxRatio = canvas.width / canvas.height;
-    const srcRatio = srcW / srcH;
-    let sx = 0;
-    let sy = 0;
-    let sw = srcW;
-    let sh = srcH;
-    if (srcRatio > boxRatio) {
-      sw = srcH * boxRatio;
-      sx = (srcW - sw) / 2;
-    } else {
-      sh = srcW / boxRatio;
-      sy = (srcH - sh) / 2;
-    }
-    ctx.drawImage(previewVideo, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-    wrap?.classList.add('is-visible');
-  };
-
-  const buildEngine = () => {
-    if (destroyed || engineBuilt) return;
-    engineBuilt = true;
-    previewVideo = document.createElement('video');
-    previewVideo.className = 'watch-hover-preview-video';
-    previewVideo.muted = true;
-    previewVideo.playsInline = true;
-    // auto: some data is buffered up front so the FIRST hover paints fast
-    // instead of waiting a full fragment round-trip.
-    previewVideo.preload = 'auto';
-    previewVideo.setAttribute('aria-hidden', 'true');
-    previewVideo.setAttribute('disablepictureinpicture', 'true');
-    // No crossOrigin: the preview only DISPLAYS frames (drawImage taints
-    // the canvas but nothing reads it back), so a missing CORS header must
-    // not block the load the way it can for a fresh element request.
-    previewVideo.addEventListener('seeked', drawFrame);
-    previewVideo.addEventListener('loadeddata', drawFrame);
-    root.appendChild(previewVideo);
-
-    wrap = document.createElement('div');
-    wrap.className = 'watch-hover-preview';
-    wrap.setAttribute('aria-hidden', 'true');
-    canvas = document.createElement('canvas');
-    canvas.width = 320;
-    canvas.height = 180;
-    wrap.appendChild(canvas);
-    control.appendChild(wrap);
-
-    if (isHls && hlsLoader) {
-      void hlsLoader.then((mod) => {
-        if (destroyed || !mod || !previewVideo) return;
-        // The prewarm promise resolves to the hls.js CLASS itself
-        // (import('hls.js').then(m => m.default ?? null)) — but cover the
-        // raw-module shape too, or the constructor lookup stays undefined
-        // and the preview engine never exists on HLS sources.
-        const HlsModule = mod as { default?: unknown; isSupported?: () => boolean };
-        const HlsCtor = ((HlsModule.default ?? mod) ?? null) as
-          | (new (config: Record<string, unknown>) => {
-              destroy: () => void;
-              startLoad: (t?: number) => void;
-              loadSource: (u: string) => void;
-              attachMedia: (v: HTMLMediaElement) => void;
-            })
-          | null;
-        const HlsBase = mod as { isSupported?: () => boolean };
-        if (!HlsCtor || (HlsBase.isSupported && !HlsBase.isSupported())) return;
-        const hls = new HlsCtor({
-          autoStartLoad: false,
-          // Prefetch the init segment while the manifest parses — shaves the
-          // first-paint wait when the first hover lands.
-          startFragPrefetch: true,
-          // Lowest rendition: a 160×90 canvas needs ~nothing, and small
-          // fragments are the difference between a snappy and a sluggish
-          // first paint on far-from-buffered positions.
-          startLevel: 0,
-          maxBufferLength: 12,
-          maxMaxBufferLength: 16,
-          backBufferLength: 8,
-        });
-        // ABR would climb back to HD after the start level — cap it: the
-        // preview never benefits from renditions above ~360p.
-        (hls as unknown as { autoLevelCapping: number }).autoLevelCapping = 0;
-        hls.loadSource(buildUrl(src));
-        hls.attachMedia(previewVideo);
-        hlsInstance = hls;
-        // A seek requested before the engine existed (first hover racing
-        // the module load) is replayed here so a single hover still paints.
-        if (pendingSeekTime !== null) {
-          const time = pendingSeekTime;
-          pendingSeekTime = null;
-          if (!hlsStarted) {
-            hlsStarted = true;
-            hls.startLoad(time);
-          }
-          try {
-            previewVideo.currentTime = time;
-          } catch {
-            // metadata not ready yet — the next move reapplies
-          }
-        } else {
-          // Warm the buffer around the CURRENT playhead: the position the
-          // user is most likely to hover first already has a frame waiting.
-          const seedTime = Number.isFinite(video.currentTime)
-            ? Math.max(0, video.currentTime)
-            : 0;
-          hlsStarted = true;
-          hls.startLoad(seedTime);
-          try {
-            previewVideo.currentTime = seedTime;
-          } catch {
-            // metadata not ready yet — the next move reapplies
-          }
-        }
-      });
-    } else {
-      previewVideo.src = src;
-    }
-  };
-
-  const applySeek = (time: number) => {
-    if (destroyed || !previewVideo) return;
-    lastAppliedAt = Date.now();
-    try {
-      if (hlsInstance) {
-        if (!hlsStarted) {
-          hlsStarted = true;
-          hlsInstance.startLoad(time);
-        }
-        previewVideo.currentTime = time;
-      } else if (isHls) {
-        // Engine still loading (module import / manifest) — remember the
-        // position; it is applied the moment the hls instance is ready.
-        pendingSeekTime = time;
-      } else {
-        previewVideo.currentTime = time;
-      }
-    } catch {
-      // seeking before metadata is fine — the next move reapplies
-    }
-  };
-
-  const scheduleSeek = (time: number) => {
-    if (destroyed) return;
-    const elapsed = Date.now() - lastAppliedAt;
-    if (elapsed >= 120) {
-      applySeek(time);
-      return;
-    }
-    if (trailingTimer !== null) window.clearTimeout(trailingTimer);
-    trailingTimer = window.setTimeout(() => {
-      trailingTimer = null;
-      applySeek(time);
-    }, 140 - Math.max(0, elapsed));
-  };
-
-  const onPointerMove = (event: Event) => {
-    if (destroyed) return;
-    const duration = Number(video.duration);
-    if (!Number.isFinite(duration) || duration <= 0) return;
-    const rect = control.getBoundingClientRect();
-    if (!rect.width) return;
-    const offset = (event as PointerEvent).clientX - rect.left;
-    const ratio = Math.min(1, Math.max(0, offset / rect.width));
-    pointerOnBar = true;
-    if (hideTimer !== null) {
-      window.clearTimeout(hideTimer);
-      hideTimer = null;
-    }
-    buildEngine();
-    if (!wrap) return;
-    // Clamp inside the bar so the canvas never pokes past the player edge.
-    wrap.style.left = `${Math.min(rect.width - 84, Math.max(84, offset))}px`;
-    scheduleSeek(ratio * duration);
-  };
-
-  const onPointerLeave = () => {
-    // Clear immediately: a seeked event from the trailing throttled seek
-    // can land AFTER the hide timer and must not re-show the canvas.
-    pointerOnBar = false;
-    hidePreview();
-  };
-
-  control.addEventListener('pointermove', onPointerMove);
-  control.addEventListener('pointerleave', onPointerLeave);
-  // Build at startup (still desktop-pointers-only): module import, manifest
-  // and init segment load happen invisibly BEFORE the first hover, so the
-  // first hover paints from a warm buffer instead of a cold round-trip.
-  buildEngine();
-
-  return () => {
-    destroyed = true;
-    control.removeEventListener('pointermove', onPointerMove);
-    control.removeEventListener('pointerleave', onPointerLeave);
-    if (hideTimer !== null) window.clearTimeout(hideTimer);
-    if (trailingTimer !== null) window.clearTimeout(trailingTimer);
-    if (hlsInstance) {
-      try {
-        hlsInstance.destroy();
-      } catch {
-        // already torn down with the player
-      }
-      hlsInstance = null;
-    }
-    previewVideo?.removeEventListener('seeked', drawFrame);
-    previewVideo?.removeEventListener('loadeddata', drawFrame);
-    previewVideo?.remove();
-    previewVideo = null;
-    wrap?.remove();
-    wrap = null;
-    canvas = null;
-  };
-}
-
 export function findOptionLabel(
   options: readonly { value: any; label: string }[],
   value: any,
@@ -1784,6 +1509,7 @@ export function Player({
   const timelineHoverCleanupRef = useRef<{
     refresh: () => void;
     cleanup: () => void;
+    reposition: () => void;
   } | null>(null);
   // Chapter-segment layer controller (Intro │ Main episode │ Outro) — same
   // { refresh, cleanup } shape as the hover layer above it.
@@ -4631,25 +4357,46 @@ export function Player({
         art.video,
         progressInner,
       );
-      // Hover frame preview (desktop pointers only): hidden second video
-      // + canvas above the bar — needs the ORIGINAL source URL (the main
-      // video's src is a MediaSource blob once hls.js attaches, useless to
-      // a second element) plus the same proxy the main engine uses.
+      // Timeline hover: one tooltip above the bar — time label, chapter span
+      // and the hover frame stacked on top. It floats inside the player root
+      // (survives fullscreen, clamps to the player) and follows the whole
+      // seek-bar hit area, the same geometry ArtPlayer seeks by.
       const artRoot = art.video?.closest('.art-video-player') ?? null;
-      hoverPreviewCleanupRef.current = createHoverFramePreview({
-        video: art.video,
-        control: artRoot?.querySelector('.art-control-progress') ?? null,
-        root: artRoot,
-        src,
-        isHls: srcType === 'hls',
-        hlsLoader: hlsPreloadPromiseRef.current,
-        buildUrl: proxied,
-      });
+      const progressControl = artRoot?.querySelector('.art-control-progress') ?? null;
+      const frameSlot = document.createElement('div');
+      frameSlot.className = 'watch-hover-frame';
+      frameSlot.setAttribute('aria-hidden', 'true');
       timelineHoverCleanupRef.current = createTimelineHoverPreview(
         art.video,
         progressInner,
         () => skipSegmentsRef.current,
+        { frame: frameSlot, pointerTarget: progressControl, mount: artRoot },
       );
+      // Hover frame (desktop pointers only). The storyboard fetches each
+      // segment's first keyframe over a small ranged read — it needs the
+      // ORIGINAL source URL (the main video's src is a MediaSource blob once
+      // hls.js attaches) plus the same proxy the main engine uses. Streams
+      // it can't decode fall back to a hidden second video.
+      if (art.video && progressControl && artRoot) {
+        hoverPreviewCleanupRef.current = createHoverFramePreview({
+          video: art.video,
+          control: progressControl,
+          playerRoot: artRoot,
+          frameSlot,
+          onFrameToggled: () => timelineHoverCleanupRef.current?.reposition(),
+          createStoryboard: ({ onBroken }) =>
+            createHoverStoryboard(src, srcType === 'hls', proxied, onBroken),
+          createFallback: () =>
+            createSeekFrameSource({
+              video: art.video as HTMLVideoElement,
+              root: artRoot,
+              src,
+              isHls: srcType === 'hls',
+              hlsLoader: hlsPreloadPromiseRef.current,
+              buildUrl: proxied,
+            }),
+        });
+      }
       // Chapter segments (Intro │ Main episode │ Outro) — same mount point
       // as the buffer indicator, appended after it + the hover-marker layer
       // so DOM order fixes the stacking (see PlayerStyles.css z-index note).

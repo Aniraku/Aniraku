@@ -9,6 +9,9 @@
     ],
     "module": "ESNext",
     "skipLibCheck": true,
+    /* Node globals for the test suites, which read fixture files from disk.
+       Listing it opts IN: no other @types package is loaded globally. */
+    "types": ["node"],
     /* Bundler mode */
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,

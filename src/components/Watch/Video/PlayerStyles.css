@@ -649,36 +649,59 @@
   z-index: 3;
 }
 
-/* ── Hover frame preview (desktop pointers only — the JS layer is gated
-   behind (hover:hover)+(pointer:fine), so touch never builds the second
-   video). Live canvas sits above the time tip, centered on the cursor
-   (left is set by JS, clamped to the bar edges). ── */
-.watch-art-mount .watch-hover-preview {
-  position: absolute;
-  bottom: calc(100% + 44px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 55;
+/* ── Hover frame (desktop pointers only — the JS layer is gated behind
+   (hover:hover)+(pointer:fine), so touch never builds it). The frame is a
+   160×90 canvas inside the timeline tooltip, above the time label, so the
+   two read as one unit. The hover controller sets its state:
+   `.is-visible` once a frame is on the canvas, `.is-pending` while the frame
+   for the hovered position is still loading. ── */
+.watch-hover-frame {
+  display: none;
+  /* Centred whenever the caption runs wider than the picture. */
+  align-self: center;
   width: 160px;
   height: 90px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
   background: #000;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  overflow: hidden;
-  opacity: 0;
-  transition: opacity 0.12s ease;
-  pointer-events: none;
 }
-.watch-art-mount .watch-hover-preview.is-visible {
-  opacity: 1;
+.watch-hover-frame.is-visible,
+.watch-hover-frame.is-pending {
+  display: block;
 }
-.watch-art-mount .watch-hover-preview canvas {
+.watch-hover-frame canvas {
   display: block;
   width: 100%;
   height: 100%;
+  visibility: hidden;
 }
-.watch-art-mount .watch-hover-preview-video {
+.watch-hover-frame.is-visible canvas {
+  visibility: visible;
+  animation: watch-frame-in 0.12s ease;
+}
+/* Loading: a quiet shimmer holds the frame's place, so a position that has
+   never been hovered reads as "coming" rather than as a missing preview. */
+.watch-hover-frame.is-pending {
+  background: linear-gradient(100deg, #1a1a1a 20%, #2c2c2c 45%, #1a1a1a 70%) 0 0 / 250%
+    100%;
+  animation: watch-frame-shimmer 1.1s linear infinite;
+}
+@keyframes watch-frame-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes watch-frame-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+/* Offscreen seek video for streams the keyframe storyboard can't read. */
+.watch-hover-preview-video {
   /* Offscreen but rendered — display:none can stop frame decode in some
      engines, breaking the seeked → canvas pipeline. */
   position: absolute;
@@ -719,21 +742,50 @@
   background: #555 !important;
   box-shadow: none;
 }
-/* Timeline hover tooltip (body-level, inline-styled by the lib) — pull it
-   onto the reference tooltip surface; flex+gap separates the timestamp
-   from the chapter label (the lib appends the spans adjacent). The
-   :not([hidden]) guard keeps the lib's own show/hide attribute working —
-   display:flex!important would otherwise pin it open forever. */
+/* ── Timeline hover tooltip — one body-level-independent unit mounted inside
+   the player (survives fullscreen, clamps to the player edges): the hovered
+   time, the span it falls in, and the hover frame stacked on top when the
+   controller has one. The [hidden] guard keeps the lib's own show/hide
+   attribute working. ── */
 .watch-timeline-hover-tooltip {
-  gap: 6px;
+  display: flex;
   align-items: baseline;
-  background: rgba(28, 28, 28, 0.95) !important;
-  border: 1px solid rgba(255, 255, 255, 0.08) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4) !important;
-  border-radius: 6px !important;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: rgba(28, 28, 28, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  color: #f8fafc;
+  font-size: 11px;
+  line-height: 1.35;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 999;
+  transform: translateX(-50%);
 }
-.watch-timeline-hover-tooltip:not([hidden]) {
-  display: flex !important;
+.watch-timeline-hover-tooltip[hidden] {
+  display: none;
+}
+/* With a frame: the label becomes a centred strip under the picture, and the
+   tooltip clips both to one rounded card. */
+.watch-timeline-hover-tooltip--framed {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 10px;
+}
+.watch-timeline-hover-tooltip--framed .watch-timeline-hover-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px 6px;
+}
+.watch-timeline-tooltip-time {
+  font-weight: 600;
 }
 
 /* ── Settings panel: dark glass sheet above the right pill ──────────────── */
@@ -1586,9 +1638,12 @@
     .art-control-progress-inner
     .art-progress-indicator,
   .watch-art-mount .art-video-player .art-mask .art-state,
-  .watch-art-mount .watch-hover-preview,
   .watch-skip-btn {
     transition: none !important;
+  }
+  .watch-hover-frame.is-visible canvas,
+  .watch-hover-frame.is-pending {
+    animation: none;
   }
   .watch-art-mount
     .art-bottom
