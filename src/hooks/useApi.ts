@@ -2,7 +2,7 @@ import axios from 'axios';
 import type { Anime } from './animeInterface';
 import {
   playbackUrl, API_BASE } from '../lib/apiBase';
-import { year, getCurrentSeason, getNextSeason } from './useTIme';
+import { getUpcomingSeason } from '../lib/upcomingSeason';
 
 // Aniraku data layer — post-Consumet wiring
 // - Metadata (search, lists, anime info): AniList GraphQL DIRECT to the
@@ -845,20 +845,15 @@ export const fetchTopAiringAnime = (page: number, perPage: number) =>
 export const fetchUpcomingSeasons = (page: number, perPage: number) => {
   // Nearest upcoming: soonest start date first (popularity tiebreak) so the
   // panel leads with titles airing within days, not next-season blockbusters
-  // that may be a year out. Next-season WINTER always belongs to the next
-  // calendar year (FALL 2026 -> WINTER 2027), otherwise AniList returns
-  // nothing.
-  const season = getNextSeason().toUpperCase();
-  const y =
-    Number(year) +
-    (season === 'WINTER' && getCurrentSeason().toUpperCase() === 'FALL'
-      ? 1
-      : 0);
+  // that may be a year out. The season is looked up on AniList's calendar,
+  // since asking for one that has already run (a December query for the
+  // spring that passed) comes back with nothing.
+  const { season, year: seasonYear } = getUpcomingSeason();
   return fetchListViaAnilist('Upcoming v3', {
     page,
     perPage,
     season,
-    seasonYear: y,
+    seasonYear,
     status: 'NOT_YET_RELEASED',
     sort: ['START_DATE', 'POPULARITY_DESC'],
   });
