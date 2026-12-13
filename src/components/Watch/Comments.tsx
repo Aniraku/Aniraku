@@ -589,8 +589,11 @@ export const Comments: React.FC<CommentsProps> = ({
   const isUnreleased = mediaStatus === `Not yet aired` && !hasEpisodes;
   const canShowEpisode = episodeNumber > 0 && !isMovie && !isUnreleased;
 
-  // Local copy of the `comments` accessibility setting.
-  const [commentsEnabled, setCommentsEnabled] = useState(readCommentsPref);
+  // The Comments setting, snapshotted at mount. Off means the whole section
+  // is absent (and nothing is fetched); `commentsEnabled` below is only the
+  // in-section collapse the ANIME/EP tabs drive once the setting is on.
+  const [settingEnabled] = useState(readCommentsPref);
+  const [commentsEnabled, setCommentsEnabled] = useState(settingEnabled);
   // Overall (ANIME scope) vs episode scope.
   const [overall, setOverall] = useState(!canShowEpisode);
   const [colorScheme, setColorScheme] = useState<ColorScheme>(() =>
@@ -645,6 +648,7 @@ export const Comments: React.FC<CommentsProps> = ({
 
   // Config + embed loader; skip on compact until the sheet opens.
   useEffect(() => {
+    if (!settingEnabled) return;
     if (anilistId === null || chapter === null) return;
     if (compact && !sheetOpened) return;
     window.theAnimeCommunityConfig = {
@@ -666,10 +670,11 @@ export const Comments: React.FC<CommentsProps> = ({
     return () => {
       disposed = true;
     };
-  }, [anilistId, chapter, mediaType, colorScheme, compact, sheetOpened]);
+  }, [anilistId, chapter, mediaType, colorScheme, compact, sheetOpened, settingEnabled]);
 
   // Comment count — fetched only in compact mode.
   useEffect(() => {
+    if (!settingEnabled) return;
     if (!compact) return;
     if (anilistId === null || chapter === null) return;
     const controller = new AbortController();
@@ -687,7 +692,7 @@ export const Comments: React.FC<CommentsProps> = ({
         /* count is decorative only */
       });
     return () => controller.abort();
-  }, [compact, anilistId, chapter, mediaType]);
+    }, [compact, anilistId, chapter, mediaType, settingEnabled]);
 
   // TAC-TIMESTAMP-CLICK -> local `comments:timestamp-click` event.
   // Origin-checked: only the TAC embed frame may drive player seeks.
@@ -745,6 +750,9 @@ export const Comments: React.FC<CommentsProps> = ({
 
   // Gate: nothing to show without a valid AniList id / chapter.
   if (anilistId === null || chapter === null) return null;
+
+  // Comments off in Settings: no section, no script, no count request.
+  if (!settingEnabled) return null;
 
   if (compact) {
     // Compact branch: button + drag sheet (settings + ids must be present).

@@ -256,10 +256,11 @@ export interface InfoCommentsProps {
 
 const InfoComments: React.FC<InfoCommentsProps> = ({ media, loading = false }) => {
   const { theme } = useTheme();
-  // Initialized from the comments setting, toggled by the title.
-  const [showFrame, setShowFrame] = useState<boolean>(() =>
-    readCommentsSetting(),
-  );
+  // The Comments setting, snapshotted at mount. Disabled means the section
+  // is absent entirely — no panel, and the embed script never loads.
+  const [commentsEnabled] = useState<boolean>(readCommentsSetting);
+  // Collapsed/expanded by clicking the title; starts from the setting above.
+  const [showFrame, setShowFrame] = useState<boolean>(commentsEnabled);
   // ColorScheme, recomputed on theme change (deps [themeName, compact]).
   const [scheme, setScheme] = useState<ColorScheme>(() => buildScheme());
 
@@ -290,6 +291,7 @@ const InfoComments: React.FC<InfoCommentsProps> = ({ media, loading = false }) =
 
   // Publish config, load embed.js, then reload the embed.
   useEffect(() => {
+    if (!commentsEnabled) return;
     if (anilistId === null || chapter === null) return;
     const w = window as TacWindow;
     w.theAnimeCommunityConfig = {
@@ -311,11 +313,12 @@ const InfoComments: React.FC<InfoCommentsProps> = ({ media, loading = false }) =
     return () => {
       cancelled = true;
     };
-  }, [anilistId, chapter, scheme]);
+  }, [anilistId, chapter, scheme, commentsEnabled]);
 
   // Timestamp bridge — re-dispatches TAC clicks for the Watch player.
   // Origin-checked: only the TAC embed frame may drive player seeks.
   useEffect(() => {
+    if (!commentsEnabled) return undefined;
     const onMessage = (e: MessageEvent) => {
       if (e.origin !== 'https://theanimecommunity.com') return;
       if (
@@ -331,7 +334,10 @@ const InfoComments: React.FC<InfoCommentsProps> = ({ media, loading = false }) =
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, []);
+  }, [commentsEnabled]);
+
+  // Comments off in Settings: no panel, no script, no notice.
+  if (!commentsEnabled) return null;
 
   return (
     <>
