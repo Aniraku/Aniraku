@@ -32,6 +32,7 @@ const Footer = () => {
         <Link to='/about'>About</Link>
         <Link to='/faq'>FAQ</Link>
         <Link to='/privacy'>Privacy</Link>
+        <Link to='/cookies'>Cookies</Link>
         <Link to='/terms'>Terms</Link>
         <Link to='/dmca'>DMCA</Link>
         <Link to='/license'>AGPL License</Link>

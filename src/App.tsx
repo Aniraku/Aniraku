@@ -73,6 +73,7 @@ const Terms = lazy(() => import('./pages/Terms'));
 const Dmca = lazy(() => import('./pages/Dmca'));
 const License = lazy(() => import('./pages/License'));
 const CommunityGuidelines = lazy(() => import('./pages/CommunityGuidelines'));
+const Cookies = lazy(() => import('./pages/Cookies'));
 // SEO/GEO static routes — entity + Q/A surfaces answer engines cite. Both
 // were previously missing (/about used to 404), so they are new indexable
 // URLs and are lazy like the rest of the static pages.
@@ -267,6 +268,7 @@ function App() {
                   <Route path='/terms' element={<Terms />} />
                   <Route path='/dmca' element={<Dmca />} />
                   <Route path='/license' element={<License />} />
+                  <Route path='/cookies' element={<Cookies />} />
                   <Route
                     path='/community-guidelines'
                     element={<CommunityGuidelines />}

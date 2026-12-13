@@ -58,11 +58,15 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
     },
   });
 
+  // Unique per build. The client compares this with localStorage and clears
+  // ephemeral caches when a new deployment boots. The service worker is
+  // stamped with the same value (plugin below) and swaps an open tab over to
+  // the new build by comparing the two.
+  const BUILD_ID = Date.now().toString(36);
+
   return defineConfig({
-    // Unique per build. The client compares this with localStorage and
-    // clears ephemeral caches when a new deployment boots.
     define: {
-      __BUILD_ID__: JSON.stringify(Date.now().toString(36)),
+      __BUILD_ID__: JSON.stringify(BUILD_ID),
     },
     plugins: [
       react(), // Using React plugin from Vite
@@ -83,6 +87,21 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
           });
         },
       },
+      // Stamps the service worker with the build it ships with, for
+      // public/sw-recovery.js.
+      {
+        name: 'aniraku-sw-build-stamp',
+        apply: 'build',
+        generateBundle() {
+          this.emitFile({
+            type: 'asset',
+            // Carries the build in its URL, so no cache can hand a new
+            // worker an older stamp.
+            fileName: `sw-build-${BUILD_ID}.js`,
+            source: `self.__ANIRAKU_BUILD = ${JSON.stringify(BUILD_ID)};\n`,
+          });
+        },
+      },
       // Service worker + PWA registration (/sw.js + registerSW.js)
       VitePWA({
         registerType: 'autoUpdate',
@@ -90,25 +109,36 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
         filename: 'sw.js', // live registers '/sw.js' with scope '/'
         manifest: false, // public/manifest.json is hand-maintained (Aniraku branding)
         workbox: {
-          // Precache the SHELL only (html/css/fonts/svg). Precaching every
+          // Precache the SHELL (css/fonts/svg) and no HTML. Precaching every
           // JS chunk made a first visit download ~2.5MB of lazy player code
           // in the background, competing with the page's own API calls and
           // images on slow connections. Lazy chunks are runtime-cached
           // CacheFirst instead — they're content-hashed immutable URLs, so
           // a cache hit is always correct.
-          globPatterns: ['**/*.{css,html,woff2,svg}'],
+          //
+          // index.html is left out on purpose. The worker answers a request
+          // for any precached file from its own copy before the routes below
+          // are consulted, and it reads `/` as `/index.html`. With the page
+          // precached, the first visit after a deployment was handed the
+          // previous version's page by the old worker: the old UI first, then
+          // a reload, whatever the connection. Offline, the page comes from
+          // the last good copy the navigation route kept instead.
+          globPatterns: ['**/*.{css,woff2,svg}'],
           // Navigation must always try the network first. The old
           // navigateFallback served the precached index before the network,
           // so after a deployment an old cached index could point at deleted
           // hashed chunks — a white screen, especially on iOS Safari/PWA
           // where service-worker updates can lag. NetworkFirst keeps the
           // deployed shell fresh and falls back to the last good document
-          // only when the network is unavailable.
+          // only when the network is unavailable. The wait is long enough
+          // that a slow connection still gets the deployed page rather than
+          // the previous one: showing that first is what made the site look
+          // out of date until it reloaded.
           cleanupOutdatedCaches: true,
-          // Self-heal already-open tabs that are stuck on a precached old
-          // index whose hashed chunks no longer exist. The new worker
-          // navigates controlled pages once on activation.
-          importScripts: ['/sw-recovery.js'],
+          // Swaps already-open tabs over to the new build once per
+          // deployment — only the ones still running the previous build,
+          // plus any left blank on a page whose files the deploy deleted.
+          importScripts: [`/sw-build-${BUILD_ID}.js`, '/sw-recovery.js'],
           // Disable the plugin's default navigation route. A precached
           // index.html is served before the network after a deploy and can
           // point at deleted hashed chunks — the iOS blank-screen failure.
@@ -121,7 +151,7 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'aniraku-documents-v2',
-                networkTimeoutSeconds: 4,
+                networkTimeoutSeconds: 20,
                 expiration: { maxEntries: 8 },
                 cacheableResponse: { statuses: [200] },
               },

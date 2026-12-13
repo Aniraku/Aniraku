@@ -1104,20 +1104,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Center play state: dark glass disc ─────────────────────────────────── */
+/* ── Center play state: dark glass disc ───────────────────────────────────
+   The disc is mostly opaque and desaturated on purpose: at half strength
+   with full-strength blur it took the colour of whatever frame sat beneath
+   it — tan footage made it read as a muddy brown disc. */
 .watch-art-mount .art-video-player .art-mask .art-state {
-  background-color: rgba(0, 0, 0, 0.55);
+  background-color: rgba(8, 8, 10, 0.78);
   border-radius: 50%;
-  border: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px) saturate(0.55);
+  backdrop-filter: blur(10px) saturate(0.55);
   transition: transform var(--art-transition-duration) ease,
     background-color 0.15s ease, opacity var(--art-transition-duration) ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .watch-art-mount .art-video-player .art-mask .art-state:hover {
-    background-color: rgba(0, 0, 0, 0.7);
+    background-color: rgba(8, 8, 10, 0.88);
   }
 }
 .watch-art-mount .art-video-player .art-mask .art-state .art-icon,
@@ -1559,9 +1562,9 @@
   .watch-art-mount .art-video-player .art-mask .art-state {
     width: 64px !important;
     height: 64px !important;
-    background-color: rgba(0, 0, 0, 0.45) !important;
-    -webkit-backdrop-filter: blur(4px) !important;
-    backdrop-filter: blur(4px) !important;
+    background-color: rgba(8, 8, 10, 0.62) !important;
+    -webkit-backdrop-filter: blur(6px) saturate(0.55) !important;
+    backdrop-filter: blur(6px) saturate(0.55) !important;
   }
   .watch-art-mount .art-video-player .art-mask .art-state .art-icon,
   .watch-art-mount .art-video-player .art-mask .art-state svg {
@@ -1638,7 +1641,7 @@
     background-color: rgba(255, 255, 255, 0.05);
   }
   .watch-art-mount .art-video-player .art-mask .art-state:hover {
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: rgba(8, 8, 10, 0.78);
   }
 }
 

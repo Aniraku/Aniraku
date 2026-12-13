@@ -10,7 +10,6 @@ import {
   fetchRecentEpisodes,
   fetchAdvancedSearch,
   getCurrentSeason,
-  getNextSeason,
   year,
   type Anime,
   type Paging,
@@ -25,6 +24,7 @@ import { EpisodeCard } from '../components/Home/EpisodeCard';
 import { BrowseStrip } from '../components/Home/BrowseStrip';
 import { HomeTabs } from '../components/Home/HomeTabs';
 import { SidePanel } from '../components/Home/SidePanels';
+import { getUpcomingSeason } from '../lib/upcomingSeason';
 
 import { useSeo } from '../utils/seo';
 // NSFW gate: every browse row and the hero carousel run through filterAdult
@@ -214,13 +214,8 @@ const Home = () => {
   // UPCOMING season/year (same treatment — the panel queries next season,
   // so its listPath must too instead of every NOT_YET_RELEASED title).
   const upcomingSeason = useMemo(() => {
-    const season = getNextSeason().toUpperCase();
-    const y =
-      Number(year) +
-      (season === 'WINTER' && getCurrentSeason().toUpperCase() === 'FALL'
-        ? 1
-        : 0);
-    return { season, year: String(y) };
+    const next = getUpcomingSeason();
+    return { season: next.season, year: String(next.year) };
   }, []);
   const upcomingPath =
     `/search?season=${upcomingSeason.season}` +

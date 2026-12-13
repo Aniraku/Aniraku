@@ -59,6 +59,7 @@ import {
   writeGuestRatings,
 } from '../lib/episodeRatings';
 import { syncAverageScore } from '../lib/providerSync';
+import { syncedScoreMessage } from '../lib/ratingScore';
 import { resolveDisplayTitle } from '../lib/displayLanguage';
 import { useTitleLogo } from '../lib/titleLogo';
 import { recordWatchEvent } from '../lib/watchEvents';
@@ -2097,9 +2098,12 @@ const WatchInner: React.FC = () => {
           void syncAverageScore(animeId, next).then(({ synced }) => {
             if (synced.length > 0) {
               showToast(
-                `Score ${avg}/10 synced to ${synced
-                  .map((p) => PROVIDER_LABELS[p] ?? p)
-                  .join(' & ')}`,
+                syncedScoreMessage(
+                  next,
+                  epNumber,
+                  selectedScore,
+                  synced.map((p) => PROVIDER_LABELS[p] ?? p),
+                ),
                 { type: 'success' },
               );
             }

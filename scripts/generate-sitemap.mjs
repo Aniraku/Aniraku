@@ -101,6 +101,7 @@ const STATIC_URLS = [
   { loc: '/about', freq: 'monthly', priority: '0.5' },
   { loc: '/faq', freq: 'monthly', priority: '0.5' },
   { loc: '/privacy', freq: 'monthly', priority: '0.3' },
+  { loc: '/cookies', freq: 'monthly', priority: '0.3' },
   { loc: '/terms', freq: 'monthly', priority: '0.3' },
   { loc: '/dmca', freq: 'monthly', priority: '0.3' },
   { loc: '/license', freq: 'yearly', priority: '0.2' },

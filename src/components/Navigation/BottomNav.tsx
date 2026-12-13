@@ -17,6 +17,7 @@ const FOCUSED_ROUTES = new Set([
   '/terms',
   '/dmca',
   '/license',
+  '/cookies',
   '/community-guidelines',
 ]);
 

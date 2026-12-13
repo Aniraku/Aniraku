@@ -705,7 +705,7 @@ const MEDIA_ROWS: RowConfig[] = [
   {
     key: 'comments',
     label: 'Comments',
-    description: 'Show TheAnimeCommunity comments on watch pages.',
+    description: 'Show TheAnimeCommunity comments on title and watch pages.',
     options: YES_NO,
   },
   {
