@@ -12,6 +12,7 @@
 // `aniraku-episode-ratings-{animeId}` key.
 import { supabase } from './supabase';
 import { API_BASE } from './apiBase';
+import { meanRating } from './ratingScore';
 
 export const EPISODE_RATINGS_LS_KEY = 'aniraku-episode-ratings';
 
@@ -28,11 +29,8 @@ export function normalizeScore(score: unknown): number | null {
 
 /** Mean of a ratings map, rounded to the nearest integer (provider score). */
 export function averageRating(ratings: Record<number | string, number>): number | null {
-  const scores = Object.values(ratings)
-    .map((s) => Math.round(Number(s)))
-    .filter((s) => Number.isInteger(s) && s >= 1 && s <= 10);
-  if (!scores.length) return null;
-  return Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+  const mean = meanRating(ratings);
+  return mean === null ? null : Math.round(mean);
 }
 
 export function readGuestRatings(
