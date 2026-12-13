@@ -194,6 +194,7 @@ const LegalPage = ({ title, eyebrow = 'Trust & transparency', revision = 'August
             {children}
             <Support>
               <Link to='/privacy'>Privacy</Link>
+              <Link to='/cookies'>Cookies</Link>
               <Link to='/terms'>Terms</Link>
               <Link to='/dmca'>DMCA & content reports</Link>
               <Link to='/license'>AGPL-3.0 license</Link>
