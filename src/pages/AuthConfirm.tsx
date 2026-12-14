@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { showToast } from '../components/Toaster';
+import { useSeo } from '../utils/seo';
 
 /**
  * Email-confirmation relay for the Aniraku Android app.
@@ -13,6 +14,14 @@ import { showToast } from '../components/Toaster';
  */
 
 const AuthConfirm: React.FC = () => {
+  // One-time auth relay: no content, no index, correct canonical even when
+  // reached through client-side navigation.
+  useSeo({
+    title: 'Confirming account — Aniraku',
+    description: 'Confirming your Aniraku account.',
+    canonicalPath: '/auth/confirm',
+    noindex: true,
+  });
   const [state, setState] = useState<'verifying' | 'verified' | 'error'>('verifying');
   const [relayQuery, setRelayQuery] = useState<string>('');
 

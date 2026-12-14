@@ -14,8 +14,11 @@
 // Cleanup semantics: every injected JSON-LD node carries a stable
 // `id="seo-jsonld-N"` so (a) re-applying replaces leftovers instead of
 // stacking duplicates, and (b) unmount removes exactly the nodes this hook
-// injected. Static site-level JSON-LD from index.html never matches the id
-// prefix and is never touched.
+// injected. The prerenderer marks its page-level nodes `data-seo="server"`
+// (the same marker the retired Pages Functions used) and this hook replaces
+// them on mount, so a client-side navigation cannot keep the previous
+// route's WebPage/TVSeries/FAQPage schema alive. The site-wide Organization /
+// WebSite / WebApplication nodes are never marked and are never touched.
 import { useEffect } from 'react';
 
 /** Canonical site origin — visible/canonical brand domain. */
@@ -136,6 +139,26 @@ export function breadcrumbLd(name: string, path: string): object {
 }
 
 /**
+ * WebPage node for the current route, wired into the site entity graph.
+ * Emitted automatically by useSeo so a client-side navigation always has a
+ * schema node that matches the newly set canonical.
+ */
+function webPageLd(path: string, title: string, description?: string): object {
+  const url = `${SITE_URL}${path === '/' ? '/' : path}`;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    url,
+    name: title,
+    ...(description ? { description } : {}),
+    isPartOf: { '@id': `${SITE_URL}/#website` },
+    about: { '@id': `${SITE_URL}/#organization` },
+    inLanguage: 'en-US',
+  };
+}
+
+/**
  * Route-level SEO hook. Applies title/meta/canonical/robots/JSON-LD on
  * mount (and whenever the options change), removes its injected JSON-LD
  * on unmount. Safe under React StrictMode double-invocation.
@@ -199,9 +222,20 @@ export function useSeo(options: SeoOptions): void {
     setMeta('robots', noindex === true ? 'noindex, nofollow' : INDEX_ROBOTS);
 
     if (jsonLd === undefined) {
-      clearStructuredData();
+      // A WebPage node is still emitted so the route never inherits the
+      // previous page's schema after a client-side navigation.
+      if (canonicalPath !== undefined) {
+        setStructuredData([webPageLd(canonicalPath, title, description)]);
+      } else {
+        clearStructuredData();
+      }
     } else {
-      setStructuredData(Array.isArray(jsonLd) ? jsonLd : [jsonLd]);
+      const nodes = Array.isArray(jsonLd) ? jsonLd : [jsonLd];
+      setStructuredData(
+        canonicalPath !== undefined
+          ? [webPageLd(canonicalPath, title, description), ...nodes]
+          : nodes,
+      );
     }
 
     return clearStructuredData;

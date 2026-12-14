@@ -1,44 +1,28 @@
 # =============================================================
 # robots.txt for Aniraku — https://www.aniraku.tech
-# Last updated: 2026-12-09
+# Last updated: 2026-12-14
+#
+# Policy: crawl everything that is public. Private and account-only
+# surfaces are NOT blocked here — they ship `noindex, nofollow` in
+# their HTML, and a crawler can only honour that meta tag if it is
+# allowed to fetch the page. A Disallow would leave those URLs
+# "Indexed, though blocked" in Search Console forever.
 # =============================================================
 
 User-agent: *
 Allow: /
-Allow: /trending
-Allow: /schedule
-Allow: /search
-Allow: /series
-Allow: /movies
-Allow: /shorts
-Allow: /info/
-Allow: /watch/
-Allow: /privacy
-Allow: /terms
-Allow: /dmca
-Allow: /license
-Allow: /community-guidelines
 
-# Allow sitemap files (required for Google to follow sitemap index)
-Allow: /sitemaps/
+# Utility documents: never content, never crawled.
+Disallow: /app.html
+Disallow: /404.html
 
-# Block private/auth routes only
-Disallow: /login
-Disallow: /signup
-Disallow: /profile
-Disallow: /settings
-Disallow: /lists
-Disallow: /auth/
-Disallow: /callback
-Disallow: /sync/callback
-Disallow: /history
-
-# Same-origin /api/* is retired (the app talks to the backend directly).
+# The former same-origin API is retired; the client talks to its
+# backend hosts directly. Nothing is served under /api/.
 Disallow: /api/
 
 # =============================================================
 # AI / LLM search and answer engines — explicitly allowed so
-# Aniraku pages can be cited by AI search (GEO). These are
+# Aniraku pages can be cited by AI search (GEO/AEO). These are
 # user/search agents, not bulk training crawlers.
 # =============================================================
 
@@ -60,17 +44,16 @@ Allow: /
 User-agent: Claude-User
 Allow: /
 
+User-agent: YouBot
+Allow: /
+
+User-agent: Diffbot
+Allow: /
+
 # =============================================================
-# AI / LLM agents (BLA: keep the site blind to training & data-
-# collection crawlers). User-initiated AI SEARCH agents
-# (OAI-SearchBot, ChatGPT-User, Perplexity-User, Claude-User,
-# Claude-SearchBot) are explicitly allowed above so AI-search
-# citations still link back to Aniraku. Search-INDEX crawlers
-# (PerplexityBot, YouBot, Diffbot) are also intentionally
-# allowed — they are what puts Aniraku pages into AI-search
-# results; blocking them removes citations without blocking any
-# training use. Flip these to
-# full blocks if you also want to exclude AI search.
+# AI training / data-collection crawlers — blocked. AI SEARCH
+# agents above stay allowed so citations still link to Aniraku;
+# these groups only cover bulk training and corpus building.
 # =============================================================
 
 # OpenAI — model training

@@ -38,6 +38,7 @@ import {
   readLocalHistoryRows,
   type HistoryRow,
 } from '../lib/watchHistory';
+import { useSeo } from '../utils/seo';
 import {
   ANIRAKU_BOOKMARKS_KEY,
   BOOKMARKS_KEY,
@@ -840,6 +841,14 @@ const APP_VERSION = '2.1.0';
 
 export const Settings: React.FC = () => {
   const navigate = useNavigate();
+  // Settings is account-only state: never a search result, and never left
+  // holding the previous page's canonical after a client-side navigation.
+  useSeo({
+    title: 'Settings — Aniraku',
+    description: 'Player, subtitle, theme and account settings for Aniraku.',
+    canonicalPath: '/settings',
+    noindex: true,
+  });
   const [activePane, setActivePane] = useState<PaneId>('general');
   const { settings, setSettings } = useSettings();
   const { theme: themeMode, setTheme } = useTheme();

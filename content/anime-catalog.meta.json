@@ -1,0 +1,30 @@
+{
+  "generatedAt": "2026-12-14T05:10:55.271Z",
+  "endpoint": "https://graphql.anilist.co",
+  "count": 2000,
+  "featured": 647,
+  "jobs": [
+    {
+      "label": "all-time popular",
+      "sort": "POPULARITY_DESC",
+      "pages": 60
+    },
+    {
+      "label": "trending now",
+      "sort": "TRENDING_DESC",
+      "pages": 10
+    },
+    {
+      "label": "currently airing",
+      "sort": "POPULARITY_DESC",
+      "pages": 20,
+      "status": "RELEASING"
+    },
+    {
+      "label": "top rated",
+      "sort": "SCORE_DESC",
+      "pages": 10,
+      "popularityGreater": 25000
+    }
+  ]
+}

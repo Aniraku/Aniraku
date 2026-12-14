@@ -9,31 +9,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover, interactive-widget=resizes-content" />
     <meta http-equiv="x-ua-compatible" content="ie=edge" />
     <meta name="color-scheme" content="dark light" />
-    <meta
-      name="description"
-      content="Watch anime online for free on Aniraku. Stream the latest anime episodes in HD with subtitles and dubs. Browse top airing, most popular, and trending anime series and movies. Open-source anime streaming platform powered by AniList."
-    />
-    <!-- theme-color placeholder; the bootstrap script fills the active value -->
-    <meta name="theme-color" content="#070908" />
 
-    <!-- Primary SEO — ported from Aniraku (https://www.aniraku.tech) -->
+    <!-- ================================================================
+         SEO HEAD — replaceable region.
+
+         scripts/prerender.mjs regenerates everything between these markers
+         for every static route and every anime page, so each URL gets its
+         own title, description, canonical, Open Graph and JSON-LD before
+         React boots. Do not add per-route tags outside this region: the
+         prerenderer would leave them on every page.
+
+         The inline resolver below keeps the long-tail SPA fallback
+         self-canonical instead of inheriting the homepage canonical (the
+         bug that made Google treat ~20k URLs as duplicates of `/`). It is
+         a no-op on prerendered pages and is hashed into the CSP by
+         scripts/sync-csp.mjs.
+         ================================================================ -->
+    <!--seo:start-->
     <title>Aniraku — Free Anime Streaming | Watch Sub &amp; Dub Online</title>
     <meta name="title" content="Aniraku — Free Anime Streaming | Watch Sub &amp; Dub Online" />
+    <meta name="description" content="Watch anime online for free on Aniraku. Stream the latest anime episodes in HD with subtitles and dubs. Browse top airing, most popular, and trending anime series and movies." />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-    <meta name="googlebot" content="index, follow, max-image-preview:large" />
+    <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
     <meta name="author" content="Aniraku Contributors" />
     <meta name="application-name" content="Aniraku" />
     <meta name="generator" content="Vite + React" />
     <meta name="referrer" content="origin-when-cross-origin" />
     <meta name="format-detection" content="telephone=no, email=no, address=no" />
     <meta name="google-site-verification" content="TDZR-G7WY51G5GXyVRg7sJLdrO3mASOSFP7gADbgC90" />
-
-    <!-- Canonical: the homepage default. Functions replace this tag for
-         /info, /watch and one-segment routes; useSeo keeps it in sync after
-         client-side navigation. -->
+    <meta name="theme-color" content="#070908" />
     <link rel="canonical" href="https://www.aniraku.tech/" id="canonical-link" />
+    <link rel="alternate" hreflang="en" href="https://www.aniraku.tech/" />
+    <link rel="alternate" hreflang="x-default" href="https://www.aniraku.tech/" />
 
-    <!-- Open Graph — ported verbatim from Aniraku (absolute URLs on aniraku.tech) -->
     <meta property="og:type" content="website" />
     <meta property="og:title" content="Aniraku — Free Anime Streaming | Watch Sub &amp; Dub Online" />
     <meta property="og:description" content="Watch anime online for free on Aniraku. Stream the latest anime episodes in HD with subtitles and dubs. Browse top airing, most popular, and trending anime series and movies." />
@@ -46,16 +54,23 @@
     <meta property="og:site_name" content="Aniraku" />
     <meta property="og:url" content="https://www.aniraku.tech/" />
 
-    <!-- Twitter Card — ported verbatim from Aniraku -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Aniraku — Free Anime Streaming | Watch Sub &amp; Dub Online" />
     <meta name="twitter:description" content="Watch anime online for free on Aniraku. Stream the latest anime episodes in HD with subtitles and dubs." />
     <meta name="twitter:image" content="https://www.aniraku.tech/og-image.png" />
+    <meta name="twitter:image:alt" content="Aniraku — Free Anime Streaming Platform" />
     <meta name="twitter:site" content="@sho_islam0311" />
     <meta name="twitter:creator" content="@sho_islam0311" />
-    <meta name="twitter:image:alt" content="Aniraku — Free Anime Streaming Platform" />
 
-    <!-- PWA / Apple — ported from Aniraku -->
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://www.aniraku.tech/#organization","name":"Aniraku","alternateName":["Aniraku.tech","Aniraku Anime"],"url":"https://www.aniraku.tech/","logo":{"@type":"ImageObject","url":"https://www.aniraku.tech/icons/icon-512.png","width":512,"height":512},"description":"Aniraku is a free, open-source anime streaming client. Watch anime online in HD with subtitles and dubs.","foundingDate":"2025","sameAs":["https://github.com/Aniraku/Aniraku","https://twitter.com/sho_islam0311","https://t.me/aniraku_updates"],"contactPoint":[{"@type":"ContactPoint","contactType":"copyright","email":"sho.islam0311@proton.me","url":"https://www.aniraku.tech/dmca"}]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","@id":"https://www.aniraku.tech/#website","name":"Aniraku","url":"https://www.aniraku.tech/","description":"Free anime streaming platform. Watch anime online in HD with subtitles and dubs. Browse top airing, most popular, and trending anime.","inLanguage":"en-US","publisher":{"@id":"https://www.aniraku.tech/#organization"},"potentialAction":{"@type":"SearchAction","target":{"@type":"EntryPoint","urlTemplate":"https://www.aniraku.tech/search?query={search_term_string}"},"query-input":"required name=search_term_string"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Aniraku","url":"https://www.aniraku.tech/","applicationCategory":"EntertainmentApplication","operatingSystem":"Web Browser","browserRequirements":"Requires JavaScript. Requires HTML5.","isAccessibleForFree":true,"description":"Open-source anime media client for streaming anime online. Watch sub and dub anime, browse by genre, check the airing schedule and build a catalog.","offers":{"@type":"Offer","price":"0","priceCurrency":"USD","description":"Free to use"},"provider":{"@id":"https://www.aniraku.tech/#organization"},"featureList":["Watch anime online in HD","Subtitles and dub support","Browse by genre","Airing schedule","Top rated anime","Most popular anime","Anime movies","TV series catalog","A-Z anime list","Search anime"]}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","@id":"https://www.aniraku.tech/#webpage","url":"https://www.aniraku.tech/","name":"Aniraku — Free Anime Streaming | Watch Sub & Dub Online","description":"Watch anime online for free on Aniraku. Stream the latest anime episodes in HD with subtitles and dubs.","isPartOf":{"@id":"https://www.aniraku.tech/#website"},"about":{"@id":"https://www.aniraku.tech/#organization"},"inLanguage":"en-US"}</script>
+
+    <script>(function(){try{var p=location.pathname.replace(/\/+$/,"")||"/";var c=document.getElementById("canonical-link");if(!c)return;var u="https://www.aniraku.tech"+(p==="/"?"/":p);if(c.getAttribute("href")!==u)c.setAttribute("href",u);var o=document.querySelector('meta[property="og:url"]');if(o)o.setAttribute("content",u);}catch(e){}})();</script>
+    <!--seo:end-->
+
+    <!-- PWA / Apple -->
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -68,8 +83,6 @@
     <link rel="icon" type="image/x-icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" type="image/png" href="/icons/icon-192.png" sizes="192x192" />
     <link rel="manifest" href="/manifest.json" />
-
-    <!-- Apple splash screens: none (Aniraku ships none; legacy splash PNGs orphaned on disk) -->
 
     <!-- Performance hints (streaming server config — provenance: live site) -->
     <link rel="preconnect" href="https://graphql.aniraku.tech" crossorigin />
@@ -162,85 +175,6 @@
       h.setAttribute("data-theme", t);
     </script>
 
-
-
-
-    <!-- ========================================================= -->
-    <!-- JSON-LD Structured Data (ported from Aniraku) -->
-    <!-- ========================================================= -->
-
-    <!-- Organization -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "name": "Aniraku",
-      "url": "https://www.aniraku.tech",
-      "logo": "https://www.aniraku.tech/icons/icon-512.png",
-      "description": "Aniraku is an open-source anime streaming media client. Watch anime online for free with subtitles and dubs.",
-      "sameAs": [
-        "https://github.com/Aniraku/Aniraku",
-        "https://twitter.com/sho_islam0311",
-        "https://t.me/aniraku_updates"
-      ],
-      "foundingDate": "2025",
-      "license": "https://www.aniraku.tech/license"
-    }
-    </script>
-
-    <!-- WebSite with SearchAction (search route: /search?query=) -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "Aniraku",
-      "url": "https://www.aniraku.tech",
-      "description": "Free anime streaming platform. Watch anime online in HD with subtitles and dubs. Browse top airing, most popular, and trending anime.",
-      "inLanguage": "en-US",
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": {
-          "@type": "EntryPoint",
-          "urlTemplate": "https://www.aniraku.tech/search?query={search_term_string}"
-        },
-        "query-input": "required name=search_term_string"
-      }
-    }
-    </script>
-
-    <!-- WebApplication -->
-    <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "Aniraku",
-      "url": "https://www.aniraku.tech",
-      "applicationCategory": "EntertainmentApplication",
-      "operatingSystem": "Web Browser",
-      "description": "Open-source anime media client for streaming anime online. Features include watch sub and dub anime, browse by genre, airing schedule, and personalized catalog.",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD",
-        "description": "Free to use"
-      },
-      "featureList": [
-        "Watch anime online in HD",
-        "Subtitles and dub support",
-        "Browse by genre",
-        "Airing schedule",
-        "Top rated anime",
-        "Most popular anime",
-        "Anime movies",
-        "TV series catalog",
-        "A-Z anime list",
-        "Search anime"
-      ]
-    }
-    </script>
-
-    <!-- BreadcrumbList is added per route by the Pages Functions and useSeo. -->
-
     <!-- Speculative navigation for info/watch -->
     <script type="speculationrules">
       {
@@ -258,8 +192,9 @@
     <div id="root"></div>
     <noscript>
       <p>
-        Aniraku requires JavaScript.
-        <a href="https://outdatedbrowser.com">Upgrade your browser</a>
+        Aniraku uses JavaScript for the video player. The catalog, synopses
+        and links on this page still work.
+        <a href="https://www.aniraku.tech/">Continue browsing</a>.
       </p>
     </noscript>
     <!-- Main JavaScript file -->

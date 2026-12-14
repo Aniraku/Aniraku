@@ -49,7 +49,7 @@ Styles are done with styled-components plus plain CSS files next to their compon
 ## Branches — read this before opening a PR
 
 - Feature work targets **`preview/mal-v4.4.1-beta`** (deploys to `test.aniraku.tech`).
-- **`main`** (deploys to `www.aniraku.tech`) advances by merging preview, and it must stay on the **official AniList API** (`https://graphql.anilist.co`) while preview uses the **mirror** (`https://graphql-mirror.redacted.invalid`). The only sanctioned differences are 4 code reads (`useApi.ts`, `Info.tsx`, `sync.ts`, `generate-sitemap.mjs`) + the CSP line in `vercel.json`. If your diff touches those files, say so in the PR.
+- **`main`** (deploys to `www.aniraku.tech`) advances by merging preview, and it must stay on the **official AniList API** (`https://graphql.anilist.co`) while preview uses the **mirror** (`https://graphql-mirror.redacted.invalid`). The only sanctioned differences are 4 code reads (`useApi.ts`, `Info.tsx`, `sync.ts`, `generate-catalog.mjs`) + the CSP line in `vercel.json`. If your diff touches those files, say so in the PR.
 - Never commit `.env.production` or `.freebuff/` — local-only, git-ignored, once purged from history.
 - The full flow map lives in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — read the section for whatever you're changing (player, history, sync, statuses).
 
@@ -70,6 +70,42 @@ Styles are done with styled-components plus plain CSS files next to their compon
 2. Lazy-import it in `src/App.tsx` and add a route
 3. Set the page title (each page sets `document.title` in an effect)
 4. If it belongs in the nav, add it to `Navbar.tsx` / `SideMenu.tsx`
+5. If search engines should index it, add it to `scripts/seo/pages.mjs`
+   (title, description, H1, copy, schema type, sitemap flags). If it is
+   private or account-only, add it to `NOINDEX_PAGES` there instead — and call
+   `useSeo({ ..., noindex: true })` on the React page so a client-side
+   navigation cannot inherit the previous page's canonical.
+
+## SEO, prerendering and the sitemap
+
+The deployed site is not a bare SPA. `npm run build` writes a real HTML
+document per indexable URL, so crawlers get that page's own title,
+description, canonical, Open Graph tags and JSON-LD **before** JavaScript
+runs:
+
+```
+content/anime-catalog.json   committed AniList snapshot (2,000 titles)
+scripts/seo/pages.mjs        static route copy + private-route list
+scripts/prerender.mjs        after vite build: writes dist/{route}/index.html
+scripts/generate-sitemap.mjs before vite build: sitemaps + llms-full.txt
+scripts/verify-seo.mjs       build gate (unique titles, self canonicals, CSP)
+```
+
+Rules that keep it working:
+
+- Never put per-route `<title>`/`<meta>`/`canonical`/JSON-LD outside the
+  `<!--seo:start-->…<!--seo:end-->` region in `index.html`; the prerenderer
+  replaces that whole region per page.
+- Every URL in `public/sitemaps/*.xml` must have a prerendered file behind it,
+  or the build fails. Only list pages with unique content.
+- Refresh the catalog with `npm run catalog` (network, ~4 min). The JSON is
+  committed, so builds stay offline and reproducible. Bump
+  `SEO_PRERENDER_LIMIT` only while staying under Cloudflare Pages' 20,000-file
+  deployment cap (currently ~4.1k files at 2,000 titles).
+- `dist/app.html` is the SPA fallback for the long tail; it rewrites its own
+  canonical to the requested path. Never point the Cloudflare `_redirects`
+  catch-all back at `index.html` — that was the bug that made every URL claim
+  to be the homepage.
 
 ## Pull requests
 

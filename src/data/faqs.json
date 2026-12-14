@@ -1,0 +1,62 @@
+[
+  {
+    "id": "what-is-aniraku",
+    "question": "What is Aniraku?",
+    "answer": "Aniraku is a free, open-source anime streaming website where you can watch subtitled and dubbed (sub and dub) anime online in HD. It uses AniList for titles, cover art, scores and airing schedules, and its client source code is public on GitHub under the GNU AGPL-3.0 license."
+  },
+  {
+    "id": "is-aniraku-free",
+    "question": "Is Aniraku free to use?",
+    "answer": "Yes. Aniraku is completely free — there is no subscription and no payment required to browse the catalog or watch episodes. An optional free account only exists for syncing watch history, bookmarks, ratings and comments across devices."
+  },
+  {
+    "id": "do-i-need-an-account",
+    "question": "Do I need an account to watch anime on Aniraku?",
+    "answer": "No. You can search the catalog, open any title and play episodes as a guest. An account is only needed for account-backed features such as cloud sync, ratings, comments and your profile."
+  },
+  {
+    "id": "sub-and-dub",
+    "question": "Does Aniraku have English subtitles and English dubs?",
+    "answer": "Yes. Aniraku lists both subtitled and English-dubbed versions whenever a source provides them, and Settings lets you choose your preferred title and character language. Availability still differs between titles and between episodes of the same title."
+  },
+  {
+    "id": "new-episodes",
+    "question": "How often are new episodes added?",
+    "answer": "Catalog and metadata refresh continuously from AniList, so newly released episodes normally appear shortly after they air. The homepage rails and the schedule page are the fastest way to see the latest additions."
+  },
+  {
+    "id": "is-aniraku-safe",
+    "question": "Is Aniraku safe?",
+    "answer": "Aniraku does not ask for payment details or identity documents, browsing works without signing in, and the site runs no advertising. It stays free because the community supports it voluntarily — Patreon or USDT on BSC (BEP20) — which covers hosting, releases, and open-source development. Report anything that looks suspicious through the issue tracker or the contact address on the DMCA page."
+  },
+  {
+    "id": "where-does-data-come-from",
+    "question": "Where does Aniraku get its anime data?",
+    "answer": "Titles, images, descriptions, scores, genres and airing information are requested from AniList, with TMDB-backed enrichment for some episode details. Playback resolution may use public third-party sources whose availability Aniraku does not control."
+  },
+  {
+    "id": "does-aniraku-host-video",
+    "question": "Does Aniraku host the video files itself?",
+    "answer": "No. Aniraku is an open-source discovery and playback client: it does not intentionally host or maintain a permanent library of episode files on its own servers, which is why the DMCA page explains exactly what the project can and cannot remove."
+  },
+  {
+    "id": "is-aniraku-open-source",
+    "question": "Is Aniraku open source? Can I self-host it?",
+    "answer": "Yes. The client source code is published on GitHub under the GNU Affero General Public License v3.0, so anyone can read it, report problems, or fork and run their own copy under the license terms."
+  },
+  {
+    "id": "devices",
+    "question": "Can I watch Aniraku on my phone, tablet or TV?",
+    "answer": "Yes. Aniraku runs in any modern browser on phones, tablets, desktops and most TV browsers, and it can be installed as a Progressive Web App without going through an app store."
+  },
+  {
+    "id": "report-a-problem",
+    "question": "How do I report a broken video or a copyright issue?",
+    "answer": "Broken videos, wrong subtitles and bad sources belong in the project issue tracker. Copyright notices go to the DMCA & copyright page (sho.islam0311@proton.me) and must include the exact URL, title and episode reference."
+  },
+  {
+    "id": "does-aniraku-track-me",
+    "question": "Does Aniraku track my watch history?",
+    "answer": "Aniraku does not share or sell your personal information with anyone for marketing, advertising, or data-broker purposes. Guest watch history and bookmarks are stored in your own browser’s local storage, the site runs no advertising, and metadata requests go directly from your browser to AniList."
+  }
+]

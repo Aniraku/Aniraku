@@ -1,59 +1,77 @@
 # Aniraku
 
 > Aniraku (https://www.aniraku.tech) is a free, open-source anime streaming
-> web app. It streams anime episodes in HD with subtitles (soft-subs) and
-> dubs, and builds its catalog on AniList data. No account is required to
-> watch; an optional free account syncs bookmarks, watch history, and ratings
-> across devices.
+> website where you can watch anime online in HD with subtitles and English
+> dubs. The catalog, scores and airing schedules come from AniList. No account
+> and no payment are required to browse or watch; an optional free account
+> syncs bookmarks, watch history, ratings and comments across devices.
 
-Aniraku is an AGPL-3.0 open-source project (github.com/Aniraku/Aniraku).
-It is a media client: video files are served by third-party providers and
-the catalog is metadata from AniList (graphql.anilist.co).
+Aniraku is an AGPL-3.0 open-source project (github.com/Aniraku/Aniraku). It is
+a media client: video is resolved from third-party providers, and catalog
+metadata comes from AniList (graphql.anilist.co). It is not affiliated with
+AniList, TMDB, any studio, or any streaming service.
 
 ## Key pages
 
-- Home: anime discovery hub — featured banner, latest episodes, top airing, upcoming: https://www.aniraku.tech/
-- Shows: ongoing and complete series, sorted by popularity, score, or newest: https://www.aniraku.tech/series
-- Movies: anime films from the catalog: https://www.aniraku.tech/movies
-- Trending: what is being watched right now: https://www.aniraku.tech/trending
-- Schedule: weekly airing schedule with per-day grouping: https://www.aniraku.tech/schedule
-- Shorts: vertical anime trailer feed: https://www.aniraku.tech/shorts
-- Anime detail pages: synopsis, episodes, characters, related anime at /info/{anilist-id}/{slug} (e.g. https://www.aniraku.tech/info/16498/attack-on-titan)
-- Watch pages: the streaming player for an episode at /watch/{anilist-id} (e.g. https://www.aniraku.tech/watch/16498)
-- Search: /search?query={term} — text search across the AniList catalog (search-result URLs are noindex)
-- FAQ: how the site works: https://www.aniraku.tech/faq
-- About: project background and contacts: https://www.aniraku.tech/about
+- Home — anime discovery hub: trending, airing now, top rated, movies: https://www.aniraku.tech/
+- Series — ongoing and complete TV anime, sortable by popularity, score, newest: https://www.aniraku.tech/series
+- Movies — feature films in the catalog: https://www.aniraku.tech/movies
+- Trending — what is being watched this season: https://www.aniraku.tech/trending
+- Schedule — weekly airing calendar grouped by weekday: https://www.aniraku.tech/schedule
+- Shorts — vertical anime trailer feed: https://www.aniraku.tech/shorts
+- Anime detail — synopsis, episode count, studio, score, genres, related titles: https://www.aniraku.tech/info/{anilist-id}/{slug} (e.g. https://www.aniraku.tech/info/16498/attack-on-titan)
+- Watch — the player and episode list for a title: https://www.aniraku.tech/watch/{anilist-id}/{slug} (e.g. https://www.aniraku.tech/watch/16498/attack-on-titan)
+- Search — text search over the AniList catalog: https://www.aniraku.tech/search?query={term} (result URLs are noindex)
+- FAQ — how the site works, plainly answered: https://www.aniraku.tech/faq
+- About — project background, safety, open source, contact: https://www.aniraku.tech/about
 - Terms: https://www.aniraku.tech/terms
 - Privacy: https://www.aniraku.tech/privacy
-- DMCA / takedown policy: https://www.aniraku.tech/dmca
+- Cookies & browser storage: https://www.aniraku.tech/cookies
+- DMCA / copyright intake: https://www.aniraku.tech/dmca
 - License (AGPL-3.0): https://www.aniraku.tech/license
 - Community guidelines: https://www.aniraku.tech/community-guidelines
+- Full machine-readable summary of every page: https://www.aniraku.tech/llms-full.txt
 
 ## Content facts
 
-- Streaming is free; there is no subscription or paid tier. Voluntary support
-  (Patreon or USDT on BSC/BEP20) funds hosting and development and never
-  unlocks features.
+- Streaming is free; there is no subscription, paywall or paid tier. Voluntary
+  support (Patreon, or USDT on BSC/BEP20) funds hosting and development and
+  never unlocks features.
 - Accounts are optional and exist only for cross-device sync of bookmarks,
-  watch history, and ratings.
+  watch history, ratings and comments. Browsing and watching work as a guest.
 - Sub and dub sources are listed per episode when available; availability
-  differs by title and episode.
+  differs by title and between episodes of the same title.
+- Titles, cover art, scores, genres and airing data come from AniList, with
+  TMDB-backed enrichment for some episode details.
 - Themes: Dark (default), AniList, Catppuccin.
-- Installable as a PWA on Android, iOS, and desktop Chrome.
-- The site is an independent media client and is not affiliated with AniList,
-  TMDB, or any anime studio.
+- Installable as a PWA on Android, iOS and desktop Chrome; no app store needed.
+- The site runs no advertising and sets no advertising or tracking cookies.
+  Guest history and bookmarks live in the browser's local storage.
+- Site language: English (en-US). Catalog titles include English, romaji and
+  native names.
 
 ## For machines
 
 - Sitemap index: https://www.aniraku.tech/sitemap.xml
-- 20K+ anime detail URLs live under /info/{id}/{slug}; use the sitemap
-  rather than enumerating ids. Hentai pages are noindexed and excluded from
-  the sitemap.
-- Anime detail and watch pages are client-rendered; title, description,
-  canonical and JSON-LD (TVSeries/Movie/VideoObject/BreadcrumbList) are
-  applied when the app hydrates. Use the sitemap as the crawl surface.
-- Canonical host is https://www.aniraku.tech; every page carries a canonical
-  link to that host.
-- Crawlers: standard search and AI-search agents are allowed; bulk AI
-  training crawlers are disallowed in robots.txt.
-
+  (`/sitemaps/pages.xml` for hub + policy pages, `/sitemaps/anime-N.xml` for
+  anime detail and watch pages).
+- Every URL in the sitemap is prerendered: it returns a full HTML document
+  whose `<title>`, `<meta name="description">`, `<link rel="canonical">`,
+  Open Graph tags and JSON-LD already describe that exact page. JavaScript is
+  not required to read titles, synopses, episode counts or the FAQ.
+- Page schema (JSON-LD): `Organization`, `WebSite` + `SearchAction`,
+  `WebApplication` on the home page; `WebPage`/`CollectionPage`/`AboutPage`/
+  `FAQPage` + `BreadcrumbList` on hub and policy pages; `TVSeries` or `Movie`
+  + `BreadcrumbList` on anime detail pages; `WebPage` + `WatchAction` on watch
+  pages.
+- Canonical host: https://www.aniraku.tech (www, HTTPS). Every page is
+  self-canonical; `?ep=` query strings on watch URLs canonicalise to the base
+  watch URL.
+- Hentai/NSFW titles are excluded from the catalog, the sitemap, and are
+  noindexed if reached directly. Account, settings, history and list pages
+  carry `noindex, nofollow`.
+- Crawlers: standard search engines and AI search/answer agents (OpenAI
+  SearchBot, ChatGPT-User, PerplexityBot, Perplexity-User, Claude-SearchBot,
+  Claude-User, YouBot, Diffbot) are allowed. Bulk AI training crawlers
+  (GPTBot, ClaudeBot, CCBot, Google-Extended, Applebot-Extended, Bytespider,
+  Amazonbot, Meta) are disallowed in robots.txt.
