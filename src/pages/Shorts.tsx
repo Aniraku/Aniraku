@@ -76,7 +76,7 @@ const Shorts = () => {
   useSeo({
     title: 'Shorts — Anime Trailers | Aniraku',
     description:
-      'Watch anime trailers and teasers in a fast vertical feed on Aniraku.',
+      'Watch anime trailers and teasers in a fast vertical feed on Aniraku. Swipe through upcoming and airing series, then open the full title page to watch.',
     canonicalPath: '/shorts',
     jsonLd: breadcrumbLd('Shorts', '/shorts'),
   });

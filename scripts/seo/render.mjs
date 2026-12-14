@@ -80,7 +80,11 @@ export function renderHead(page) {
   const indexable = page.noindex !== true;
   const robots = indexable ? INDEX_ROBOTS : NOINDEX_ROBOTS;
   const image = page.image || OG_IMAGE;
-  const imageAlt = page.imageAlt || `${page.title} — Aniraku`;
+  const imageAlt =
+    page.imageAlt ||
+    (page.title.includes('Aniraku')
+      ? page.title
+      : `${page.title} — Aniraku`);
   const ogType = page.ogType || 'website';
   // A fallback shell is one document served for many URLs, so it has no
   // canonical of its own. The inline resolver below writes the requested

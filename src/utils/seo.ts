@@ -68,7 +68,7 @@ function setMeta(name: string, content: string): void {
   el.setAttribute('content', content);
 }
 
-/** Set (or create) <meta property="..."> content (og:*, twitter:*). */
+/** Set (or create) <meta property="..."> content (og:*). */
 function setMetaProperty(property: string, content: string): void {
   let el = document.querySelector<HTMLMetaElement>(
     `meta[property="${property}"]`,
@@ -79,6 +79,31 @@ function setMetaProperty(property: string, content: string): void {
     document.head.appendChild(el);
   }
   el.setAttribute('content', content);
+}
+
+/**
+ * Set (or create) a twitter:* tag. The prerenderer emits these with
+ * name="twitter:…" (the form Twitter documents), so updating by property=
+ * created a second, conflicting tag instead of updating the existing one.
+ * Reuse whichever form is present, preferring name=, and drop the other.
+ */
+function setTwitterMeta(property: string, content: string): void {
+  const byName = document.querySelector<HTMLMetaElement>(
+    `meta[name="${property}"]`,
+  );
+  const byProperty = document.querySelector<HTMLMetaElement>(
+    `meta[property="${property}"]`,
+  );
+  let el = byName ?? byProperty;
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute('name', property);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+  if (byName && byProperty && byName !== byProperty) {
+    byProperty.remove();
+  }
 }
 
 /** Point <link rel="canonical"> at SITE_URL + path (created if missing). */
@@ -183,7 +208,7 @@ export function useSeo(options: SeoOptions): void {
     document.title = title;
     setMeta('title', title);
     setMetaProperty('og:title', title);
-    setMetaProperty('twitter:title', title);
+    setTwitterMeta('twitter:title', title);
 
     // Description
     if (description !== undefined) {
@@ -194,7 +219,7 @@ export function useSeo(options: SeoOptions): void {
     const socialDescription = ogDescription ?? description;
     if (socialDescription !== undefined) {
       setMetaProperty('og:description', socialDescription);
-      setMetaProperty('twitter:description', socialDescription);
+      setTwitterMeta('twitter:description', socialDescription);
     }
 
     // Canonical + social URLs
@@ -202,15 +227,15 @@ export function useSeo(options: SeoOptions): void {
       setCanonical(canonicalPath);
       const url = `${SITE_URL}${canonicalPath}`;
       setMetaProperty('og:url', url);
-      setMetaProperty('twitter:url', url);
+      setTwitterMeta('twitter:url', url);
       setMetaProperty('og:type', ogType ?? 'website');
     }
 
     // Social image.
     if (image !== undefined) {
       setMetaProperty('og:image', image);
-      setMetaProperty('twitter:image', image);
-      setMetaProperty('twitter:card', 'summary_large_image');
+      setTwitterMeta('twitter:image', image);
+      setTwitterMeta('twitter:card', 'summary_large_image');
     }
 
     // Per-page keywords.

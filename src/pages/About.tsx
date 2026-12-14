@@ -84,7 +84,7 @@ const About = () => {
   useSeo({
     title: 'About Aniraku — Open-Source Anime Streaming',
     description:
-      'What Aniraku is, how it works, and the open-source project behind it. A free anime streaming client powered by AniList metadata.',
+      'What Aniraku is, how it works, and the open-source project behind it. A free anime streaming client powered by AniList metadata, with no ads and no required account.',
     canonicalPath: '/about',
     jsonLd: breadcrumbLd('About', '/about'),
   });

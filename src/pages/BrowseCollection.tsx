@@ -145,9 +145,16 @@ const BrowseCollection = ({ mode }: BrowseCollectionProps) => {
     return () => observer.disconnect();
   }, [hasNextPage, loadMore, loading]);
 
+  // Title/description must match scripts/seo/pages.mjs exactly — the
+  // prerendered document is what crawlers index first, and a different
+  // runtime title made /series and /movies show up under the wrong name.
   useSeo({
-    title: `${pageTitle} — Watch Anime Films & Series | Aniraku`,
-    description: pageLede,
+    title: isMovies
+      ? 'Anime Movies — Watch Anime Films Online Free | Aniraku'
+      : 'Anime Series — Watch TV Anime Online Free | Aniraku',
+    description: isMovies
+      ? 'Browse anime films on Aniraku — feature-length stories from the AniList catalog, streaming free in HD with subtitles and dubs. Every film links to its synopsis and player.'
+      : 'Browse ongoing and complete anime series on Aniraku. Ongoing shows and finished classics, ordered by popularity, score or release date, streaming free in HD with subtitles and dubs.',
     canonicalPath: `/${mode}`,
     jsonLd: breadcrumbLd(pageTitle, `/${mode}`),
   });
