@@ -19,11 +19,11 @@
          React boots. Do not add per-route tags outside this region: the
          prerenderer would leave them on every page.
 
-         The inline resolver below keeps the long-tail SPA fallback
-         self-canonical instead of inheriting the homepage canonical (the
-         bug that made Google treat ~20k URLs as duplicates of `/`). It is
-         a no-op on prerendered pages and is hashed into the CSP by
-         scripts/sync-csp.mjs.
+         The inline resolver below keeps fallback documents (Vercel's
+         app.html shell) self-canonical instead of inheriting the homepage
+         canonical (the bug that made Google treat ~20k URLs as duplicates
+         of `/`). It is a no-op on prerendered pages, and the 404 document
+         opts out of it. It is hashed into the CSP by scripts/sync-csp.mjs.
          ================================================================ -->
     <!--seo:start-->
     <title>Aniraku — Free Anime Streaming | Watch Sub &amp; Dub Online</title>

@@ -82,10 +82,12 @@ export function renderHead(page) {
   const image = page.image || OG_IMAGE;
   const imageAlt = page.imageAlt || `${page.title} — Aniraku`;
   const ogType = page.ogType || 'website';
-  // The SPA fallback is one document served for many URLs, so it has no
+  // A fallback shell is one document served for many URLs, so it has no
   // canonical of its own. The inline resolver below writes the requested
-  // path into a canonical/og:url element it creates on the fly.
+  // path into a canonical/og:url element it creates on the fly. The 404
+  // document opts out of both: it is a real 404, not a canonical page.
   const omitCanonical = page.omitCanonical === true;
+  const omitResolver = page.omitResolver === true;
   const canonicalTags = omitCanonical
     ? ''
     : `    <link rel="canonical" href="${esc(canonical)}" id="canonical-link" />\n${
@@ -129,7 +131,7 @@ ${omitCanonical ? '' : `    <meta property="og:url" content="${esc(canonical)}" 
     <meta name="twitter:creator" content="@sho_islam0311" />
 
 ${jsonLdBlock(page.jsonLd || [])}
-    ${CANONICAL_RESOLVER}
+    ${omitResolver ? '' : CANONICAL_RESOLVER}
     ${SEO_END}`;
 }
 
@@ -702,6 +704,55 @@ export function renderFallbackHead() {
       jsonLd: [ORGANIZATION_LD, WEBSITE_LD, WEBAPP_LD],
     }),
   };
+}
+
+/**
+ * Real 404 document. Cloudflare Pages serves a root `404.html` with HTTP 404
+ * for any path without a static file and, crucially, stops falling back to
+ * `index.html`. That is what prevents nonexistent URLs (and stale asset
+ * hashes) from returning 200 with the homepage canonical — the soft-404
+ * pattern Search Console reported.
+ *
+ * The document still boots the real app bundle, so a valid client-side route
+ * outside the prerendered catalog renders normally; only the status is 404.
+ * It must never declare a canonical and is always `noindex`.
+ */
+export function renderNotFoundHead() {
+  const title = 'Page not found — Aniraku';
+  const description =
+    'The page you requested does not exist. Browse anime series, movies and the airing schedule on Aniraku.';
+  return {
+    title,
+    description,
+    noindex: true,
+    head: renderHead({
+      title,
+      description,
+      path: '/404.html',
+      noindex: true,
+      omitCanonical: true,
+      omitResolver: true,
+      jsonLd: [ORGANIZATION_LD, WEBSITE_LD],
+    }),
+  };
+}
+
+export function renderNotFoundBody() {
+  return renderShell(
+    [
+      BREADCRUMB([
+        { name: 'Home', path: '/' },
+        { name: 'Page not found', path: null },
+      ]),
+      '<p class="akx__kicker">404</p>',
+      '<h1>Page not found</h1>',
+      '<p class="akx__lede">The page you requested does not exist, or it moved. The catalog and the links below are still available.</p>',
+      `<nav aria-label="Site"><ul class="akx__links">${SITE_LINKS.map(
+        (link) => `<li><a href="${esc(link.path)}">${esc(link.label)}</a></li>`,
+      ).join('')}</ul></nav>`,
+      siteFooter(),
+    ].join('\n'),
+  );
 }
 
 export function renderNoindexBody(page) {

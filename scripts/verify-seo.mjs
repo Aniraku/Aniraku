@@ -37,6 +37,7 @@ function routeForFile(file) {
   const rel = path.relative(DIST, file).split(path.sep).join('/');
   if (rel === 'index.html') return '/';
   if (rel === 'app.html') return '/app.html';
+  if (rel === '404.html') return '/404.html';
   // Cloudflare Pages serves /series from series.html; the canonical uses
   // the extensionless URL, so that is the route this document owns.
   if (rel.endsWith('.html')) return `/${rel.slice(0, -'.html'.length)}`;
@@ -99,6 +100,8 @@ for (const file of files) {
 
   const canonicalTags = [...html.matchAll(/<link[^>]+rel="canonical"[^>]*>/gi)];
   const isFallbackShell = route === '/app.html';
+  const isNotFound = route === '/404.html';
+  const isUtility = isFallbackShell || isNotFound;
   let canonical = null;
   if (isFallbackShell) {
     // One document, many URLs: a static canonical would consolidate every
@@ -113,6 +116,12 @@ for (const file of files) {
       fail(
         `${route}: SPA fallback is missing the requested-path canonical resolver`,
       );
+    }
+  } else if (isNotFound) {
+    // A 404 must not nominate a canonical URL; the response status is the
+    // signal, and the app sets noindex again after hydration.
+    if (canonicalTags.length !== 0) {
+      fail(`${route}: the 404 document must not declare a canonical`);
     }
   } else {
     if (canonicalTags.length !== 1) {
@@ -145,7 +154,6 @@ for (const file of files) {
 
   const robotsTag = /<meta[^>]+name="robots"[^>]*>/i.exec(html);
   const robots = robotsTag ? attr(robotsTag[0], 'content') || '' : '';
-  const isUtility = route === '/app.html';
   const shouldNoindex = [
     '/login',
     '/signup',
@@ -162,7 +170,15 @@ for (const file of files) {
   if (shouldNoindex && !/noindex/i.test(robots)) {
     fail(`${route}: expected noindex robots, got "${robots}"`);
   }
-  if (!shouldNoindex && !/noindex/i.test(robots) && !/index/i.test(robots)) {
+  if (isNotFound && !/noindex/i.test(robots)) {
+    fail(`${route}: the 404 document must be noindex`);
+  }
+  if (
+    !shouldNoindex &&
+    !isNotFound &&
+    !/noindex/i.test(robots) &&
+    !/index/i.test(robots)
+  ) {
     fail(`${route}: missing an indexable robots directive`);
   }
 
@@ -173,6 +189,10 @@ for (const file of files) {
       fail(
         `${route}: the SPA fallback must not declare og:url (the resolver sets it)`,
       );
+    }
+  } else if (isNotFound) {
+    if (ogUrlTag) {
+      fail(`${route}: the 404 document must not declare og:url`);
     }
   } else if (ogUrl !== canonical) {
     fail(`${route}: og:url (${ogUrl}) does not match canonical (${canonical})`);

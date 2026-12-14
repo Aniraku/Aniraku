@@ -12,11 +12,13 @@
 //   dist/info/{id}/{slug}.html              curated anime detail pages
 //   dist/watch/{id}/{slug}.html             matching player pages
 //   dist/app.html                           neutral fallback for Vercel
+//   dist/404.html                           real 404 for paths without a document
 //
 // Cloudflare Pages serves the extensionless URL (`/series`) straight from
-// `series.html`; the root `index.html` is its SPA fallback for paths without
-// a document. A `_redirects` catch-all or a root `404.html` would override
-// the prerendered files, so neither is shipped.
+// `series.html`; a root `404.html` makes paths without a document return
+// HTTP 404 instead of falling back to the homepage, while still booting the
+// app bundle so client-side routes keep working. A `_redirects` catch-all
+// would override the prerendered files, so it is not shipped.
 //
 // Each document keeps the real app bundle (so boot is unchanged) but ships
 // this route's title, description, canonical, Open Graph and JSON-LD, plus
@@ -42,6 +44,8 @@ import {
   renderAnimeHead,
   renderFallbackBody,
   renderFallbackHead,
+  renderNotFoundBody,
+  renderNotFoundHead,
   renderNoindexBody,
   assembleDocument,
   SEO_START,
@@ -245,7 +249,7 @@ for (const page of NOINDEX_PAGES) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Neutral fallback for hosts that rewrite unknown paths (Vercel)
+// 4. Fallback shell for Vercel + the real 404 document for Cloudflare Pages
 // ---------------------------------------------------------------------------
 const fallback = renderFallbackHead();
 fs.writeFileSync(
@@ -259,6 +263,22 @@ fs.writeFileSync(
 stats.files++;
 stats.bytes += fs.statSync(path.join(distDir, 'app.html')).size;
 
+// A root 404.html makes Cloudflare Pages answer unknown paths with HTTP 404
+// instead of falling back to index.html (which is the homepage and would
+// claim `/` as canonical for every missing URL). The app bundle is included,
+// so valid client-side routes outside the prerendered catalog still render.
+const notFound = renderNotFoundHead();
+fs.writeFileSync(
+  path.join(distDir, '404.html'),
+  assembleDocument(baseHtml, {
+    head: notFound.head,
+    body: renderNotFoundBody(),
+  }),
+  'utf8',
+);
+stats.files++;
+stats.bytes += fs.statSync(path.join(distDir, '404.html')).size;
+
 // ---------------------------------------------------------------------------
 // 5. Report
 // ---------------------------------------------------------------------------
@@ -269,11 +289,12 @@ Prerender complete:
   anime info pages  ${stats.anime}
   watch pages       ${stats.watch}
   noindex pages     ${stats.noindex}
-  fallback file     1 (app.html, Vercel only)
+  utility files     2 (app.html, 404.html)
   documents         ${stats.files}  (${mb} MiB)
 
   Home           dist/index.html
-  Cloudflare     404-free SPA fallback to dist/index.html
+  Cloudflare     dist/404.html (real 404 for paths without a document)
+  Vercel         dist/app.html (rewrite fallback)
   Canonical      every indexable page points at itself
 `);
 

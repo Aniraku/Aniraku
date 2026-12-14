@@ -102,16 +102,16 @@ Rules that keep it working:
   committed, so builds stay offline and reproducible. Bump
   `SEO_PRERENDER_LIMIT` only while staying under Cloudflare Pages' 20,000-file
   deployment cap (currently ~4.1k files at 2,000 titles).
-- Cloudflare Pages serves `/series` from `dist/series.html` (clean URL) and
-  falls back to `dist/index.html` for paths with no document. That fallback
-  page rewrites its own canonical to the requested path.
-- Never add a `_redirects` catch-all (`/* /something 200`) and never add a
-  root `dist/404.html`. Cloudflare applies redirects before static assets, so
-  a catch-all swallows every prerendered page and the catch-all target's
-  clean URL creates a redirect loop; a root `404.html` disables the SPA
-  fallback. Both recreate the Search Console bugs this pipeline exists to fix.
-- `dist/app.html` is only the fallback shell for the Vercel rewrite. It is not
-  used by Cloudflare Pages.
+- Cloudflare Pages serves `/series` from `dist/series.html` (clean URL).
+  Paths with no document get `dist/404.html` with HTTP 404. That document
+  still boots the app bundle, so client-side routes outside the prerendered
+  catalog render normally, but crawlers see a real 404 instead of a 200 copy
+  of the homepage.
+- Never add a `_redirects` catch-all (`/* /something 200`). Cloudflare
+  applies redirects before static assets, so a catch-all swallows every
+  prerendered page and the target's clean URL creates a redirect loop.
+- `dist/app.html` is only the fallback shell for the Vercel rewrite. It is
+  not used by Cloudflare Pages.
 
 ## Pull requests
 
