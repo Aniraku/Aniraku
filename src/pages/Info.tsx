@@ -118,10 +118,19 @@ const sanitizeText = (html: string): string =>
     ? html.replace(/<[^>]+>/g, '').replace(/\([^)]*\)/g, '')
     : '';
 
-const metaDescription = (html: string): string => {
+// Mirrors scripts/seo/site.mjs truncate(): word-boundary cut at 200
+// chars, no ellipsis. The old slice(0,154)+'…' ended og/TVSeries
+// descriptions mid-word ("…devour huma…") in the rendered wave.
+const metaDescription = (html: string, max = 200): string => {
   const text = sanitizeText(html).replace(/\s+/g, ' ').trim();
-  return text.length > 154 ? `${text.slice(0, 154)}…` : text;
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const at = cut.lastIndexOf(' ');
+  return (at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[,;:\-.]+$/, '');
 };
+
+const fullPlotText = (html: string): string =>
+  sanitizeText(html).replace(/\s+/g, ' ').trim();
 
 // Display title for h1 / document.title / og:title (stored preference).
 const displayTitle = (anime: Anime): string =>
@@ -3536,6 +3545,15 @@ const Info: React.FC = () => {
   const seoPlot = animeInfo
     ? metaDescription(animeInfo.description || '')
     : undefined;
+  const seoFullPlot = animeInfo
+    ? fullPlotText(animeInfo.description || '')
+    : undefined;
+  const seoAltName = animeInfo
+    ? [animeInfo.title?.native, animeInfo.title?.romaji].find(
+        (candidate) => candidate && candidate !== seoTitle,
+      )
+    : undefined;
+  const seoStudio = animeInfo?.studios?.[0] || undefined;
   const seoDate = (d?: { year?: number; month?: number; day?: number }) =>
     d?.year && d.month && d.day
       ? `${d.year}-${String(d.month).padStart(2, '0')}-${String(
@@ -3566,10 +3584,23 @@ const Info: React.FC = () => {
               '@context': 'https://schema.org',
               '@type': seoFormat === 'MOVIE' ? 'Movie' : 'TVSeries',
               name: seoTitle,
+              ...(seoAltName ? { alternateName: seoAltName } : {}),
               url: `${SITE_URL}${seoPath}`,
               description:
-                seoPlot || `Watch ${seoTitle} online for free on Aniraku.`,
-              image: seoImage,
+                seoFullPlot ||
+                seoPlot ||
+                `Watch ${seoTitle} online for free on Aniraku.`,
+              image: animeInfo.image || seoImage,
+              isAccessibleForFree: true,
+              ...(seoStudio
+                ? {
+                    productionCompany: {
+                      '@type': 'Organization',
+                      name: seoStudio,
+                    },
+                  }
+                : {}),
+              sameAs: `https://anilist.co/anime/${animeInfo.id}`,
               genre: animeInfo.genres || [],
               ...(seoDate(animeInfo.startDate)
                 ? { startDate: seoDate(animeInfo.startDate) }
@@ -3580,7 +3611,7 @@ const Info: React.FC = () => {
               ...(animeInfo.totalEpisodes && seoFormat !== 'MOVIE'
                 ? { numberOfEpisodes: animeInfo.totalEpisodes }
                 : {}),
-              inLanguage: 'Japanese',
+              inLanguage: 'ja',
               provider: {
                 '@type': 'Organization',
                 name: 'Aniraku',
@@ -4045,7 +4076,7 @@ const Info: React.FC = () => {
       <HeroStage>
         <BannerImg
           src={hasBanner ? bannerImage : BANNER_PLACEHOLDER}
-          alt='Banner'
+          alt={`${title} banner`}
           style={{
             filter: hasBanner ? 'grayscale(0%)' : 'grayscale(100%)',
             opacity: hasBanner ? 1 : 0.2,
@@ -4058,7 +4089,7 @@ const Info: React.FC = () => {
               <CoverCard className='infoCoverCard'>
                 <Poster
                   src={animeInfo.image || POSTER_PLACEHOLDER}
-                  alt='Cover'
+                  alt={`${title} cover art`}
                 />
               </CoverCard>
               {(animeInfo.id || animeInfo.malId) && (
@@ -4087,11 +4118,15 @@ const Info: React.FC = () => {
               )}
             </PosterCol>
             <HeroInfo className='infoHeroInfo'>
+              {/* Single h1 for all viewports (sr-only). The visible
+                  desktop/mobile title blocks below are divs — rendering
+                  both as h1 duplicated the heading in the DOM. */}
+              <h1 className='vh'>{title}</h1>
               {/* Desktop: the title + chips sit right of the poster, ON the
                   scrim (≥951). ≤950 the mobile title shows instead. */}
               <TitleBlock>
                 {titleLogo && !titleLogoFailed ? (
-                  <h1 className='infoTitleLogo'>
+                  <div className='infoTitleLogo'>
                     <img
                       src={titleLogo}
                       alt={title}
@@ -4100,9 +4135,9 @@ const Info: React.FC = () => {
                       decoding='async'
                       onError={() => setTitleLogoFailed(true)}
                     />
-                  </h1>
+                  </div>
                 ) : (
-                  <Title>{title}</Title>
+                  <Title as='div'>{title}</Title>
                 )}
                 {chipList(true)}
               </TitleBlock>
@@ -4111,7 +4146,7 @@ const Info: React.FC = () => {
                   (MobileSynopsis) instead of squeezed into this column */}
               <TitleBlock $mobile className='infoTitleBlockMobile'>
                 {titleLogo && !titleLogoFailed ? (
-                  <h1 className='infoTitleLogo infoTitleLogo--mobile'>
+                  <div className='infoTitleLogo infoTitleLogo--mobile'>
                     <img
                       src={titleLogo}
                       alt={title}
@@ -4120,9 +4155,11 @@ const Info: React.FC = () => {
                       decoding='async'
                       onError={() => setTitleLogoFailed(true)}
                     />
-                  </h1>
+                  </div>
                 ) : (
-                  <Title $mobile>{title}</Title>
+                  <Title $mobile as='div'>
+                    {title}
+                  </Title>
                 )}
                 {chipList(false)}
               </TitleBlock>

@@ -80,6 +80,7 @@ export function renderHead(page) {
   const indexable = page.noindex !== true;
   const robots = indexable ? INDEX_ROBOTS : NOINDEX_ROBOTS;
   const image = page.image || OG_IMAGE;
+  const imageType = page.imageType || 'image/png';
   const imageAlt =
     page.imageAlt ||
     (page.title.includes('Aniraku')
@@ -120,7 +121,7 @@ ${page.keywords ? `    <meta name="keywords" content="${esc(page.keywords)}" />\
     <meta property="og:image" content="${esc(image)}" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:type" content="${esc(imageType)}" />
     <meta property="og:image:alt" content="${esc(imageAlt)}" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="Aniraku" />
@@ -186,7 +187,7 @@ const SHELL_CSS = `
 .akx dd{margin:0}
 .akx footer{margin-top:2.5rem;border-top:1px solid #1c2421;padding-top:1rem;font-size:.85rem;color:var(--akx-mut)}
 @media (max-width:560px){.akx dl{grid-template-columns:1fr}.akx dt{font-size:.8rem}}
-html.js .akx{visibility:hidden}
+.akx{visibility:hidden}
 `;
 
 export const BREADCRUMB = (items) =>
@@ -224,9 +225,20 @@ export function siteFooter() {
   )}</ul><p>Aniraku is a free, open-source anime streaming client. Catalog data from AniList. Not affiliated with any anime studio or streaming service.</p></footer>`;
 }
 
-/** Wrap body content in the pre-hydration shell. */
+/**
+ * Wrap body content in the pre-hydration shell.
+ *
+ * The shell is hidden by default (.akx{visibility:hidden} in SHELL_CSS)
+ * and revealed only inside <noscript>: humans with JS never see the
+ * plain-HTML article flash before React boots, while no-JS crawlers
+ * and browsers still get the full readable page. Hiding via CSS alone
+ * (instead of a 'js' class from an inline script) cannot be defeated
+ * by script-timing delays such as Cloudflare Rocket Loader deferring
+ * the inline bootstrap scripts until window load. React's createRoot
+ * replaces #root wholesale on mount, noscript element included.
+ */
 export function renderShell(body) {
-  return `<div id="root"><div class="akx"><style>${SHELL_CSS}</style><div class="akx__wrap">${body}</div></div></div>`;
+  return `<div id="root"><div class="akx"><style>${SHELL_CSS}</style><div class="akx__wrap">${body}</div></div><noscript><style>.akx{visibility:visible}</style></noscript></div>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -488,7 +500,7 @@ export function animeSchema(item, pageKind) {
     ...(item.episodes > 0 && type !== 'Movie'
       ? { numberOfEpisodes: item.episodes }
       : {}),
-    inLanguage: 'Japanese',
+    inLanguage: 'ja',
     isAccessibleForFree: true,
     ...(item.studio
       ? { productionCompany: { '@type': 'Organization', name: item.studio } }
@@ -651,7 +663,11 @@ export function renderAnimeHead(item, pageKind, suffix = '') {
       description,
       path: canonicalPath,
       ogType: type,
-      image: item.banner || item.cover || undefined,
+      // Same 1200x630 JPEG the runtime useSeo sets (img.anili.st media
+      // endpoint) — previously the banner URL shipped with a declared
+      // image/png type and fixed 1200x630 dimensions it didn't have.
+      image: `https://img.anili.st/media/${item.id}`,
+      imageType: 'image/jpeg',
       imageAlt: `${data.title} — Aniraku`,
       ogDescription: truncate(data.desc, 200) || description,
       keywords,

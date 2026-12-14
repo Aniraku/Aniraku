@@ -72,7 +72,7 @@ export function truncate(text, max) {
   if (value.length <= max) return value;
   const cut = value.slice(0, max);
   const at = cut.lastIndexOf(' ');
-  return `${(at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[,;:\-.]+$/, '')}…`;
+  return (at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[,;:\-.]+$/, '');
 }
 
 /**
