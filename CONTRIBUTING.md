@@ -86,7 +86,7 @@ runs:
 ```
 content/anime-catalog.json   committed AniList snapshot (2,000 titles)
 scripts/seo/pages.mjs        static route copy + private-route list
-scripts/prerender.mjs        after vite build: writes dist/{route}/index.html
+scripts/prerender.mjs        after vite build: writes dist/{route}.html
 scripts/generate-sitemap.mjs before vite build: sitemaps + llms-full.txt
 scripts/verify-seo.mjs       build gate (unique titles, self canonicals, CSP)
 ```
@@ -102,10 +102,16 @@ Rules that keep it working:
   committed, so builds stay offline and reproducible. Bump
   `SEO_PRERENDER_LIMIT` only while staying under Cloudflare Pages' 20,000-file
   deployment cap (currently ~4.1k files at 2,000 titles).
-- `dist/app.html` is the SPA fallback for the long tail; it rewrites its own
-  canonical to the requested path. Never point the Cloudflare `_redirects`
-  catch-all back at `index.html` — that was the bug that made every URL claim
-  to be the homepage.
+- Cloudflare Pages serves `/series` from `dist/series.html` (clean URL) and
+  falls back to `dist/index.html` for paths with no document. That fallback
+  page rewrites its own canonical to the requested path.
+- Never add a `_redirects` catch-all (`/* /something 200`) and never add a
+  root `dist/404.html`. Cloudflare applies redirects before static assets, so
+  a catch-all swallows every prerendered page and the catch-all target's
+  clean URL creates a redirect loop; a root `404.html` disables the SPA
+  fallback. Both recreate the Search Console bugs this pipeline exists to fix.
+- `dist/app.html` is only the fallback shell for the Vercel rewrite. It is not
+  used by Cloudflare Pages.
 
 ## Pull requests
 

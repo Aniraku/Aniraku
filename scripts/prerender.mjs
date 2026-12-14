@@ -8,15 +8,19 @@
 //
 // After `vite build` this script writes:
 //   dist/index.html                         home
-//   dist/{route}/index.html                 every static route
-//   dist/info/{id}/{slug}/index.html        curated anime detail pages
-//   dist/watch/{id}/{slug}/index.html       matching player pages
-//   dist/app.html                           neutral SPA fallback (long tail)
-//   dist/404.html                           noindex not-found page
+//   dist/{route}.html                       every static route
+//   dist/info/{id}/{slug}.html              curated anime detail pages
+//   dist/watch/{id}/{slug}.html             matching player pages
+//   dist/app.html                           neutral fallback for Vercel
 //
-// Each document keeps the real app bundle (so hydration is unchanged) but
-// ships this route's title, description, canonical, Open Graph and JSON-LD,
-// plus readable content a crawler can index without executing JavaScript.
+// Cloudflare Pages serves the extensionless URL (`/series`) straight from
+// `series.html`; the root `index.html` is its SPA fallback for paths without
+// a document. A `_redirects` catch-all or a root `404.html` would override
+// the prerendered files, so neither is shipped.
+//
+// Each document keeps the real app bundle (so boot is unchanged) but ships
+// this route's title, description, canonical, Open Graph and JSON-LD, plus
+// readable content a crawler can index without executing JavaScript.
 //
 // Usage: node scripts/prerender.mjs [distDir]
 
@@ -120,7 +124,7 @@ function collectionFor(kind) {
 function routeFile(routePath) {
   if (routePath === '/') return path.join(distDir, 'index.html');
   const clean = routePath.replace(/^\/+|\/+$/g, '');
-  return path.join(distDir, clean, 'index.html');
+  return path.join(distDir, clean + '.html');
 }
 
 function writeRoute(routePath, html) {
@@ -241,7 +245,7 @@ for (const page of NOINDEX_PAGES) {
 }
 
 // ---------------------------------------------------------------------------
-// 4. Neutral SPA fallback + 404
+// 4. Neutral fallback for hosts that rewrite unknown paths (Vercel)
 // ---------------------------------------------------------------------------
 const fallback = renderFallbackHead();
 fs.writeFileSync(
@@ -255,34 +259,6 @@ fs.writeFileSync(
 stats.files++;
 stats.bytes += fs.statSync(path.join(distDir, 'app.html')).size;
 
-const notFoundHead = renderHead({
-  title: 'Page not found — Aniraku',
-  description:
-    'The page you requested does not exist. Browse anime series, movies and the airing schedule on Aniraku.',
-  path: '/404.html',
-  noindex: true,
-  jsonLd: staticPageJsonLd({
-    path: '/404.html',
-    title: 'Page not found — Aniraku',
-    description: 'The page you requested does not exist.',
-    h1: 'Page not found',
-    schema: 'WebPage',
-  }),
-});
-fs.writeFileSync(
-  path.join(distDir, '404.html'),
-  assembleDocument(baseHtml, {
-    head: notFoundHead,
-    body: renderNoindexBody({
-      h1: 'Page not found',
-      body: '<p>The page you requested does not exist or has moved.</p>',
-    }),
-  }),
-  'utf8',
-);
-stats.files++;
-stats.bytes += fs.statSync(path.join(distDir, '404.html')).size;
-
 // ---------------------------------------------------------------------------
 // 5. Report
 // ---------------------------------------------------------------------------
@@ -293,11 +269,11 @@ Prerender complete:
   anime info pages  ${stats.anime}
   watch pages       ${stats.watch}
   noindex pages     ${stats.noindex}
-  utility files     2 (app.html, 404.html)
+  fallback file     1 (app.html, Vercel only)
   documents         ${stats.files}  (${mb} MiB)
 
   Home           dist/index.html
-  SPA fallback   dist/app.html
+  Cloudflare     404-free SPA fallback to dist/index.html
   Canonical      every indexable page points at itself
 `);
 

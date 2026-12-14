@@ -3,9 +3,3 @@
 /binance-pay-qr.png / 302
 /binance-pay-qr / 302
 /assets/images/binance-pay-qr.png / 302
-
-# SPA fallback — static only, no Pages Functions (zero function invocations).
-# Real pages are prerendered files and are served before this rule; only
-# paths without a document (the non-catalog long tail) reach app.html, which
-# carries a neutral head and rewrites its canonical to the requested path.
-/* /app.html 200

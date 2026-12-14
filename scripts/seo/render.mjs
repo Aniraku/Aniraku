@@ -30,10 +30,11 @@ export const SEO_END = '<!--seo:end-->';
 export const ROOT_EMPTY = '<div id="root"></div>';
 
 /**
- * Canonical resolver for every document that is NOT prerendered for its
- * exact path (the SPA fallback and static routes served without a matching
- * file). Before this, every URL on the site carried the homepage canonical,
- * which is what made 20k pages look like duplicates of `/` to Google.
+ * Canonical resolver for documents served at a path they were not
+ * prerendered for — the Cloudflare Pages SPA fallback (`index.html`) and any
+ * host that rewrites unknown paths. Before this, every URL on the site
+ * carried the homepage canonical, which is what made 20k pages look like
+ * duplicates of `/` to Google.
  *
  * The script is byte-identical on every page so scripts/sync-csp.mjs can
  * hash it once. On prerendered pages it is a no-op (the canonical already
@@ -662,7 +663,7 @@ export function renderAnimeHead(item, pageKind, suffix = '') {
   };
 }
 
-/** Body for the neutral SPA fallback (`/app.html`). */
+/** Body for the neutral fallback shell used by the Vercel rewrite (`/app.html`). */
 export function renderFallbackBody() {
   return renderShell(
     [

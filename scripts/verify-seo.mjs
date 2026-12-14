@@ -37,9 +37,9 @@ function routeForFile(file) {
   const rel = path.relative(DIST, file).split(path.sep).join('/');
   if (rel === 'index.html') return '/';
   if (rel === 'app.html') return '/app.html';
-  if (rel === '404.html') return '/404.html';
-  if (rel.endsWith('/index.html'))
-    return `/${rel.slice(0, -'/index.html'.length)}`;
+  // Cloudflare Pages serves /series from series.html; the canonical uses
+  // the extensionless URL, so that is the route this document owns.
+  if (rel.endsWith('.html')) return `/${rel.slice(0, -'.html'.length)}`;
   return `/${rel}`;
 }
 
@@ -49,7 +49,7 @@ function routeForFile(file) {
  * rule below.
  */
 const HOST_VERIFICATION =
-  /^\/(?:google|yandex|BingSiteAuth|msvalidate)[\w-]*\.html?$/i;
+  /^\/(?:google|yandex|BingSiteAuth|msvalidate)[\w-]*(?:\.html?)?$/i;
 
 function decodeEntities(value) {
   return String(value)
@@ -145,7 +145,7 @@ for (const file of files) {
 
   const robotsTag = /<meta[^>]+name="robots"[^>]*>/i.exec(html);
   const robots = robotsTag ? attr(robotsTag[0], 'content') || '' : '';
-  const isUtility = route === '/app.html' || route === '/404.html';
+  const isUtility = route === '/app.html';
   const shouldNoindex = [
     '/login',
     '/signup',
@@ -157,7 +157,6 @@ for (const file of files) {
     '/auth/new-password',
     '/auth/confirm',
     '/sync/callback',
-    '/404.html',
   ].includes(route);
 
   if (shouldNoindex && !/noindex/i.test(robots)) {
@@ -242,7 +241,7 @@ function fileForSitemapUrl(url) {
   const route = url.slice(SITE.length) || '/';
   if (route === '/') return path.join(DIST, 'index.html');
   const clean = route.replace(/^\/+|\/+$/g, '');
-  return path.join(DIST, clean, 'index.html');
+  return path.join(DIST, clean + '.html');
 }
 
 const sitemapIndex = path.join(PUBLIC, 'sitemap.xml');
@@ -277,7 +276,7 @@ if (!fs.existsSync(sitemapIndex)) {
       fail(`sitemap URL has no prerendered document: ${url}`);
       continue;
     }
-    if (url.endsWith('/app.html') || url.endsWith('/404.html')) {
+    if (url.endsWith('/app.html')) {
       fail(`utility page must not be in the sitemap: ${url}`);
     }
     if (

@@ -12,9 +12,9 @@
 User-agent: *
 Allow: /
 
-# Utility documents: never content, never crawled.
+# Vercel fallback shell; never content, never crawled. Cloudflare uses
+# the root index.html SPA fallback, which is intentionally not disallowed.
 Disallow: /app.html
-Disallow: /404.html
 
 # The former same-origin API is retired; the client talks to its
 # backend hosts directly. Nothing is served under /api/.
