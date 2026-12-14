@@ -125,6 +125,11 @@
     <link rel="stylesheet" href="/src/styles/interactions.css" />
 
     <script>
+      // JS is available: hide the prerendered crawler shell (.akx) so
+      // humans never see the plain-HTML article flash before React boots.
+      // The shell stays in the raw HTML for no-JS crawlers/users; React's
+      // createRoot replaces #root wholesale on mount.
+      document.documentElement.classList.add('js');
       // One-time pre-swap migration (mirrors src/lib/storageMigration.ts):
       // copy legacy theme keys forward so returning users keep their theme
       // on first paint, before the bundle boots.

@@ -186,6 +186,7 @@ const SHELL_CSS = `
 .akx dd{margin:0}
 .akx footer{margin-top:2.5rem;border-top:1px solid #1c2421;padding-top:1rem;font-size:.85rem;color:var(--akx-mut)}
 @media (max-width:560px){.akx dl{grid-template-columns:1fr}.akx dt{font-size:.8rem}}
+html.js .akx{visibility:hidden}
 `;
 
 export const BREADCRUMB = (items) =>
