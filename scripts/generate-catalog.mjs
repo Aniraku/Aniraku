@@ -283,8 +283,10 @@ async function main() {
   const json = `[\n${kept.map((entry) => JSON.stringify(entry)).join(',\n')}\n]\n`;
   fs.writeFileSync(OUT_FILE, json, 'utf8');
 
+  // No wall-clock timestamp here: the daily refresh workflow commits only when
+  // the catalog actually changed, so a byte-stable meta file keeps no-op runs
+  // from triggering a Pages deploy. Freshness lives in each entry's updatedAt.
   const meta = {
-    generatedAt: new Date().toISOString(),
     endpoint: ENDPOINT,
     count: kept.length,
     featured: kept.filter((entry) => entry.featured).length,
