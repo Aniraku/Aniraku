@@ -1,38 +1,54 @@
 #!/usr/bin/env node
 // scripts/generate-catalog.mjs — refresh content/anime-catalog.json.
 //
-// Why a curated catalog instead of the whole 20k-title AniList dump:
-//   * Google will not index 20k templated pages on a young site. Submitting
-//     them burned the crawl budget and produced the 19,997 "Discovered —
-//     currently not indexed" rows in Search Console.
-//   * Prerendering needs a file per URL. 20k anime × info+watch would exceed
-//     Cloudflare Pages' 20,000-file deployment limit.
-//   * The top titles by popularity + everything currently airing covers the
-//     search demand that actually exists, and keeps every prerendered page
-//     genuinely useful.
+// The catalog is the full non-adult AniList anime catalog
+// (TV / TV_SHORT / MOVIE / OVA / ONA / SPECIAL, excluding Hentai) — the same
+// population AniList and MyAnimeList expose. Each title becomes one
+// prerendered canonical page (/watch/{id}/{slug}); /info is a 301.
 //
-// The output is committed, so `npm run build` never touches the network.
-// Re-run this weekly (or via workflow_dispatch) to keep the catalog fresh:
+// Why the mirror endpoint: the official AniList API caps pagination at 5,000
+// entries, which cannot cover the ~18,000-title catalog. The Aniraku mirror
+// (graphql.aniraku.tech, same data, no rate limits; needs the site Origin /
+// Referer / UA headers) supports full pagination. Override with
+// ANILIST_ENDPOINT=https://graphql.anilist.co for a capped subset.
+//
+// Refresh is automated by .github/workflows/seo-refresh.yml (daily schedule +
+// workflow_dispatch), or run locally:
 //
 //   npm run catalog
 //
 // Env:
-//   SEO_CATALOG_LIMIT   max titles kept (default 2000)
-//   ANILIST_ENDPOINT    override (default https://graphql.anilist.co)
+//   SEO_CATALOG_LIMIT   max titles kept (default 19000 — fits the Cloudflare
+//                       Pages 20,000-file limit with one page per title)
+//   ANILIST_ENDPOINT    override endpoint
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { stripTags, truncate, animeSlug } from './seo/site.mjs';
 
-const ENDPOINT = process.env.ANILIST_ENDPOINT || 'https://graphql.anilist.co';
-const LIMIT = Number(process.env.SEO_CATALOG_LIMIT || 2000);
+const ENDPOINT =
+  process.env.ANILIST_ENDPOINT || 'https://graphql.aniraku.tech/';
+const IS_MIRROR = /aniraku\.tech/i.test(ENDPOINT);
+const LIMIT = Number(process.env.SEO_CATALOG_LIMIT || 19000);
 const PER_PAGE = 50;
-const MIN_INTERVAL_MS = 2200; // ~27 req/min, under AniList's 30/min window
+// The mirror has no rate limit (parallel pages); the official API allows 30
+// requests/min, so stay sequential and spaced there.
+const CONCURRENCY = IS_MIRROR ? 5 : 1;
+const MIN_INTERVAL_MS = IS_MIRROR ? 40 : 2200;
 const MAX_ATTEMPTS = 6;
 const BACKOFF_BASE_MS = 5000;
 const BACKOFF_CAP_MS = 120000;
-const USER_AGENT =
-  'AnirakuCatalog/1.0 (+https://www.aniraku.tech; contact via repo issues)';
+// The mirror gates on a browser UA + site Origin/Referer (the same gate the
+// web client passes); the official API accepts a descriptive UA.
+const USER_AGENT = IS_MIRROR
+  ? 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36'
+  : 'AnirakuCatalog/1.0 (+https://www.aniraku.tech; contact via repo issues)';
+const ORIGIN_HEADERS = IS_MIRROR
+  ? {
+      Origin: 'https://www.aniraku.tech',
+      Referer: 'https://www.aniraku.tech/',
+    }
+  : {};
 
 const OUT_FILE = path.resolve('content/anime-catalog.json');
 const META_FILE = path.resolve('content/anime-catalog.meta.json');
@@ -58,48 +74,30 @@ const MEDIA_FIELDS = `
   studios(isMain: true) { nodes { name } }
 `;
 
-// Each job is a slice of demand we want covered. Overlap is expected and
-// deduped by id.
-const JOBS = [
-  { label: 'all-time popular', sort: 'POPULARITY_DESC', pages: 60 },
-  { label: 'trending now', sort: 'TRENDING_DESC', pages: 10, featured: true },
-  {
-    label: 'currently airing',
-    sort: 'POPULARITY_DESC',
-    status: 'RELEASING',
-    pages: 20,
-    featured: true,
-  },
-  {
-    label: 'top rated',
-    sort: 'SCORE_DESC',
-    popularityGreater: 25000,
-    pages: 10,
-  },
-];
+// Full catalog query — stable ID-ascending pagination so pages never overlap
+// or skip rows while the list changes underneath.
+const CATALOG_QUERY = `query ($page: Int) {
+  Page(page: $page, perPage: ${PER_PAGE}) {
+    pageInfo { total lastPage hasNextPage currentPage }
+    media(
+      type: ANIME
+      isAdult: false
+      genre_not_in: ["Hentai"]
+      format_in: [TV, TV_SHORT, MOVIE, OVA, ONA, SPECIAL]
+      sort: [ID]
+    ) {
+      ${MEDIA_FIELDS}
+    }
+  }
+}`;
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-function buildQuery(job) {
-  const filters = ['type: ANIME', 'isAdult: false', 'genre_not_in: ["Hentai"]'];
-  if (job.status) filters.push(`status: ${job.status}`);
-  if (job.popularityGreater)
-    filters.push(`popularity_greater: ${job.popularityGreater}`);
-  return `query ($page: Int) {
-    Page(page: $page, perPage: ${PER_PAGE}) {
-      pageInfo { hasNextPage }
-      media(${filters.join(', ')}, sort: [${job.sort}]) {
-        ${MEDIA_FIELDS}
-      }
-    }
-  }`;
-}
-
 let lastRequestAt = 0;
 
-async function request(query, page, label) {
+async function request(page, label) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const since = Date.now() - lastRequestAt;
     if (since < MIN_INTERVAL_MS) await sleep(MIN_INTERVAL_MS - since);
@@ -113,8 +111,9 @@ async function request(query, page, label) {
           'Content-Type': 'application/json',
           Accept: 'application/json',
           'User-Agent': USER_AGENT,
+          ...ORIGIN_HEADERS,
         },
-        body: JSON.stringify({ query, variables: { page } }),
+        body: JSON.stringify({ query: CATALOG_QUERY, variables: { page } }),
       });
     } catch (error) {
       const wait = Math.min(
@@ -156,9 +155,7 @@ async function request(query, page, label) {
     }
     return json.data.Page;
   }
-  throw new Error(
-    `${label} page ${page} failed after ${MAX_ATTEMPTS} attempts`,
-  );
+  throw new Error(`${label} page ${page} failed after ${MAX_ATTEMPTS} attempts`);
 }
 
 function dateString(date) {
@@ -203,55 +200,69 @@ function toEntry(media, featured) {
 async function main() {
   console.log(`Catalog endpoint: ${ENDPOINT}`);
   console.log(
-    `Keeping up to ${LIMIT} titles (popular + trending + airing + top rated)`,
+    `Fetching the full anime catalog (limit ${LIMIT}, ${CONCURRENCY} parallel pages)`,
+  );
+
+  const first = await request(1, 'catalog');
+  const lastPage = Math.max(1, Number(first.pageInfo?.lastPage) || 1);
+  const total = Number(first.pageInfo?.total) || 0;
+  console.log(
+    `  API reports ${total} titles across ${lastPage} pages (perPage ${PER_PAGE})`,
+  );
+
+  const pages = new Map();
+  pages.set(1, first);
+  let nextPage = 2;
+  let fetched = first.media?.length || 0;
+  let donePages = 1;
+
+  const worker = async () => {
+    for (;;) {
+      const page = nextPage;
+      if (page > lastPage) return;
+      nextPage += 1;
+      const data = await request(page, 'catalog');
+      pages.set(page, data);
+      fetched += data.media?.length || 0;
+      donePages += 1;
+      if (donePages % 25 === 0 || donePages === lastPage) {
+        console.log(`  page ${donePages}/${lastPage} — ${fetched} rows`);
+      }
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(CONCURRENCY, Math.max(lastPage - 1, 1)) }, worker),
   );
 
   const byId = new Map();
-  const featuredIds = new Set();
-
-  for (const job of JOBS) {
-    const query = buildQuery(job);
-    let fetched = 0;
-    for (let page = 1; page <= job.pages; page++) {
-      const data = await request(query, page, job.label);
-      const media = data.media || [];
-      if (media.length === 0) break;
-      for (const row of media) {
-        const isFeatured = job.featured === true;
-        if (isFeatured) featuredIds.add(row.id);
-        if (!byId.has(row.id)) {
-          const entry = toEntry(row, isFeatured);
-          if (entry) byId.set(row.id, entry);
-        } else if (isFeatured) {
-          byId.get(row.id).featured = true;
-        }
-      }
-      fetched += media.length;
-      if (media.length < PER_PAGE || data.pageInfo?.hasNextPage === false)
-        break;
-      if (page % 5 === 0) {
-        console.log(
-          `  ${job.label}: page ${page}, ${fetched} rows, ${byId.size} unique`,
-        );
-      }
+  for (let page = 1; page <= lastPage; page++) {
+    const data = pages.get(page);
+    if (!data) continue;
+    for (const row of data.media || []) {
+      if (!row?.id || byId.has(row.id)) continue;
+      const entry = toEntry(row, row.status === 'RELEASING');
+      if (entry) byId.set(row.id, entry);
     }
-    console.log(
-      `  ${job.label}: done — ${fetched} rows, ${byId.size} unique so far`,
-    );
   }
 
-  // Featured (airing/trending) first, then popularity. Airing titles are what
-  // the homepage and schedule need this week; classics still fill the rest.
+  // Airing titles first, then popularity (loadCatalog re-sorts popularity
+  // desc for the prerender/sitemap order). Slice only protects against API
+  // growth beyond the Cloudflare Pages file budget.
   const entries = [...byId.values()].sort(
     (a, b) =>
       Number(b.featured) - Number(a.featured) ||
       b.popularity - a.popularity ||
       a.id - b.id,
   );
-
   const kept = entries.slice(0, LIMIT);
   if (kept.length === 0)
     throw new Error('No catalog entries fetched — aborting.');
+  if (entries.length > LIMIT) {
+    console.warn(
+      `  WARNING: ${entries.length} titles fetched; kept ${LIMIT} ` +
+        '(raise SEO_CATALOG_LIMIT once the Cloudflare Pages file budget allows).',
+    );
+  }
 
   // Hard validation before writing: unique ids, usable slugs.
   const ids = new Set();
@@ -277,13 +288,12 @@ async function main() {
     endpoint: ENDPOINT,
     count: kept.length,
     featured: kept.filter((entry) => entry.featured).length,
-    jobs: JOBS.map(({ label, sort, pages, status, popularityGreater }) => ({
-      label,
-      sort,
-      pages,
-      ...(status ? { status } : {}),
-      ...(popularityGreater ? { popularityGreater } : {}),
-    })),
+    source: {
+      total,
+      pages: lastPage,
+      filters:
+        'type: ANIME, isAdult: false, genre_not_in: [Hentai], format_in: [TV, TV_SHORT, MOVIE, OVA, ONA, SPECIAL]',
+    },
   };
   fs.writeFileSync(META_FILE, `${JSON.stringify(meta, null, 2)}\n`, 'utf8');
 

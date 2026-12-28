@@ -19,8 +19,7 @@ AniList, TMDB, any studio, or any streaming service.
 - Trending — what is being watched this season: https://www.aniraku.tech/trending
 - Schedule — weekly airing calendar grouped by weekday: https://www.aniraku.tech/schedule
 - Shorts — vertical anime trailer feed: https://www.aniraku.tech/shorts
-- Anime detail — synopsis, episode count, studio, score, genres, related titles: https://www.aniraku.tech/info/{anilist-id}/{slug} (e.g. https://www.aniraku.tech/info/16498/attack-on-titan)
-- Watch — the player and episode list for a title: https://www.aniraku.tech/watch/{anilist-id}/{slug} (e.g. https://www.aniraku.tech/watch/16498/attack-on-titan)
+- Anime page — synopsis, episode count, studio, score, genres, related titles, episode list and player, one canonical URL per title: https://www.aniraku.tech/watch/{anilist-id}/{slug} (e.g. https://www.aniraku.tech/watch/16498/attack-on-titan). The legacy /info/{anilist-id}/{slug} URL 301-redirects here.
 - Search — text search over the AniList catalog: https://www.aniraku.tech/search?query={term} (result URLs are noindex)
 - FAQ — how the site works, plainly answered: https://www.aniraku.tech/faq
 - About — project background, safety, open source, contact: https://www.aniraku.tech/about

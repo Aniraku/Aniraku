@@ -67,7 +67,7 @@ import {
 // Runtime SEO through the shared helper: title, description, keywords,
 // og/twitter, canonical, JSON-LD, and cleanup.
 import { SITE_URL, useSeo } from '../utils/seo';
-import { anilistQuery, infoPath, ANIRAKU_API_BASE } from '../hooks/useApi';
+import { anilistQuery, ANIRAKU_API_BASE } from '../hooks/useApi';
 import { ensureTrackCounts, useTrackCounts } from '../lib/audioTracks';
 import { infoPathFor, watchPathFor } from '../utils/animePaths';
 import {
@@ -3535,13 +3535,14 @@ const Info: React.FC = () => {
   const seoImage = animeInfo
     ? `https://img.anili.st/media/${animeInfo.id}`
     : undefined;
-  // Canonical must equal the sitemap URL form (useApi animeSlug —
-  // english||romaji, [^a-z0-9]+→'-'). The old no-slug /info/{id} form is
-  // what GSC flagged as "Alternate page with proper canonical tag";
-  // The canonical tag always uses this slug form; legacy wrong-slug URLs
-  // resolve through the SPA route and receive the canonical signal here.
+  // The indexable canonical page for a title is /watch/{id}/{slug} (the
+  // /info route 301s there at the edge; the SPA still renders this detail
+  // view on in-app navigation). Point canonical/schema at that URL so a
+  // client-rendered /info state never claims a redirecting URL.
   const seoPath =
-    animeId && animeInfo ? infoPath(animeId, animeInfo.title) : undefined;
+    animeId && animeInfo
+      ? watchPathFor({ id: animeId, title: animeInfo.title })
+      : undefined;
   const seoPlot = animeInfo
     ? metaDescription(animeInfo.description || '')
     : undefined;

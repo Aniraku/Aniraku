@@ -86,6 +86,8 @@
 
     <!-- Performance hints (streaming server config — provenance: live site) -->
     <link rel="preconnect" href="https://graphql.aniraku.tech" crossorigin />
+    <link rel="preconnect" href="https://api.aniraku.tech" crossorigin />
+    <link rel="dns-prefetch" href="https://api.aniraku.tech" />
     <link rel="dns-prefetch" href="https://graphql.anilist.co" />
     <link rel="dns-prefetch" href="https://sbjdrjaovcgvttfnpfsz.supabase.co" />
     <link rel="preconnect" href="https://sbjdrjaovcgvttfnpfsz.supabase.co" crossorigin />
@@ -94,22 +96,15 @@
     <link rel="preconnect" href="https://s4.anilist.co" crossorigin />
     <link rel="dns-prefetch" href="https://image.tmdb.org" />
     <link rel="preconnect" href="https://image.tmdb.org" crossorigin />
-    <!-- Fonts: Inter (variable 100–900) is the single family — one async
-         request covers every weight via the variable axis. The stylesheet
-         loads ASYNC via a tiny inline loader so the render is never blocked
-         on fonts.googleapis.com; sync-csp.mjs hashes this script
-         automatically. font-display:swap hides the swap. -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <script>
-      (function () {
-        var l = document.createElement('link');
-        l.rel = 'stylesheet';
-        l.href =
-          'https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap';
-        document.head.appendChild(l);
-      })();
-    </script>
+    <!-- Fonts: Inter (variable 100–900) is self-hosted at /fonts/ — one
+         same-origin WOFF2, preloaded, no third-party round-trips. -->
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/fonts/inter-latin-var.woff2"
+      crossorigin
+    />
 
     <!-- Font tokens -->
     <link rel="stylesheet" href="/src/styles/fonts.css" />

@@ -1,0 +1,47 @@
+name: SEO catalog refresh
+
+# Keeps the anime catalog and XML sitemaps in step with AniList the way
+# AniList/MAL catalogue pages stay current: refresh the full catalog snapshot
+# daily and commit it. Cloudflare Pages builds on push, so the new titles,
+# lastmod dates, prerendered HTML and llms-full.txt ship automatically.
+#
+# Requires "Read and write permissions" for GITHUB_TOKEN (org/repo setting:
+# Settings → Actions → General → Workflow permissions). Without it the push
+# step is rejected and no deploy happens.
+
+on:
+  schedule:
+    - cron: '23 3 * * *' # daily 03:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: seo-catalog-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Refresh full AniList catalog
+        run: node scripts/generate-catalog.mjs
+      - name: Regenerate sitemaps and llms-full.txt
+        run: node scripts/generate-sitemap.mjs
+      - name: Commit and push if the catalog changed
+        run: |
+          git config user.name "Shoislam0311"
+          git config user.email "sho.islam0311@gmail.com"
+          git add -A content/anime-catalog.json content/anime-catalog.meta.json public/sitemaps public/sitemap.xml public/llms-full.txt
+          if git diff --cached --quiet; then
+            echo "No catalog changes."
+            exit 0
+          fi
+          git commit -m "chore(seo): auto-refresh anime catalog and sitemaps"
+          git push

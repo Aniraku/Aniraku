@@ -408,9 +408,12 @@ export const STATIC_PAGES = [
     ogType: 'website',
     changefreq: 'weekly',
     priority: '0.5',
-    // Utility landing page: indexable, but never submitted in the sitemap
-    // (query states are noindexed by the React page).
+    // Utility landing page: never in the sitemap. noindex at the document
+    // level too, so every /search?query=... URL Google crawls sees noindex
+    // in the raw HTML (previously only after hydration — the query URLs
+    // showed up as "Duplicate without user-selected canonical").
     sitemap: false,
+    noindex: true,
   },
 ];
 

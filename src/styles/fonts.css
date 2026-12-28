@@ -1,9 +1,22 @@
-/* Font tokens — Google Fonts loaded ASYNC via a tiny inline loader script
-   in index.html (non-blocking). Inter (variable 100–900) is the single
-   family: neutral streaming UI voice for headings and body alike. Body
-   text renders through var(--app-font-family) (nocturne.css). Subtitle
-   picker options are system fonts + bundled display faces (Homemade Apple
-   / Butterfly Kids, same as Aniraku's player). */
+/* Font tokens — Inter (variable 100–900) is self-hosted at
+   /fonts/inter-latin-var.woff2 (latin subset, 48 KB, preloaded in
+   index.html). One same-origin request covers every weight via the
+   variable axis; no Google Fonts round-trip. Body text renders through
+   var(--app-font-family) (nocturne.css). Subtitle picker options are
+   system fonts + bundled display faces (Homemade Apple / Butterfly
+   Kids, same as Aniraku's player). */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/inter-latin-var.woff2') format('woff2');
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
+    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122,
+    U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 :root {
   --font-body: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }

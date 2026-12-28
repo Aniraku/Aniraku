@@ -59,14 +59,22 @@ if (!fs.existsSync(baseFile)) {
   process.exit(1);
 }
 
-const baseHtml = fs.readFileSync(baseFile, 'utf8');
-if (!baseHtml.includes(SEO_START)) {
+const rawBaseHtml = fs.readFileSync(baseFile, 'utf8');
+if (!rawBaseHtml.includes(SEO_START)) {
   console.error(
     'FATAL: dist/index.html has no <!--seo:start--> marker. The prerenderer ' +
       'would emit duplicate <title> tags.',
   );
   process.exit(1);
 }
+// Cloudflare Rocket Loader rewrites/defer every script tag unless it carries
+// data-cfasync="false". The Vite plugin marks build-time scripts; the PWA
+// registration script is injected after that hook, so normalize the base
+// document once here — every prerendered route is assembled from it.
+const baseHtml = rawBaseHtml.replace(
+  /<script(?![^>]*\bdata-cfasync\b)/g,
+  '<script data-cfasync="false"',
+);
 
 const catalog = loadCatalog();
 const items = prerenderItems(catalog).map((item) => ({
@@ -81,7 +89,7 @@ const items = prerenderItems(catalog).map((item) => ({
 
 console.log(
   `Prerendering ${items.length} anime titles from a ${catalog.length}-title catalog ` +
-    `(SEO_PRERENDER_LIMIT=${process.env.SEO_PRERENDER_LIMIT || 2000})`,
+    `(SEO_PRERENDER_LIMIT=${process.env.SEO_PRERENDER_LIMIT || 19000})`,
 );
 
 // Genre + fallback indexes for static internal links on anime pages.
@@ -161,7 +169,7 @@ function writeDocument(routePath, head, body, more = {}) {
 for (const page of STATIC_PAGES) {
   const collectionItems = page.collection
     ? collectionFor(page.collection).map((item) => ({
-        path: item.infoPath,
+        path: item.watchPath,
         titleText: item.titleText,
         format: item.format,
         year: item.year,
@@ -197,11 +205,10 @@ for (const page of STATIC_PAGES) {
 // ---------------------------------------------------------------------------
 // 2. Anime detail + watch pages (curated catalog)
 // ---------------------------------------------------------------------------
-const animePages = [];
-for (const item of items) {
-  animePages.push({ item, kind: 'info', suffix: '' });
-  animePages.push({ item, kind: 'watch', suffix: '' });
-}
+// One canonical HTML document per anime: /watch/{id}/{slug}. /info/{id}/{slug}
+// is a 301 to it (public/_redirects) — two near-identical pages per title
+// doubled the file count (20k-file Cloudflare limit) and split the index.
+const animePages = items.map((item) => ({ item, kind: 'watch', suffix: '' }));
 
 // Duplicate <title> disambiguation: remakes and specials can share an
 // English title. Only the colliding pages get " (year)" appended, so the
@@ -298,9 +305,9 @@ Prerender complete:
   Canonical      every indexable page points at itself
 `);
 
-if (stats.files > 18000) {
+if (stats.files > 19200) {
   console.warn(
-    `WARNING: ${stats.files} files exceeds the 20,000-file Cloudflare Pages ` +
+    `WARNING: ${stats.files} files risks the 20,000-file Cloudflare Pages ` +
       'limit once assets are added. Lower SEO_PRERENDER_LIMIT.',
   );
 }

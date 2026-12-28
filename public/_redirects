@@ -1,3 +1,17 @@
+# Canonical one-page-per-anime structure (see scripts/prerender.mjs):
+# /watch/{id}/{slug} is the single indexable page; /info 301s to it.
+/info/:animeId/:slug /watch/:animeId/:slug 301
+
+# Legacy 3-segment watch URLs → canonical ?ep= form.
+/watch/:animeId/:animeTitle/:episodeNumber /watch/:animeId/:animeTitle?ep=:episodeNumber 301
+
+# Client-side alias routes → their canonical destination (previously served
+# 404.html with HTTP 404 because no document matched).
+/home / 301
+/calendar /schedule 301
+/airing-schedule /schedule 301
+/profile/settings /settings 301
+
 # Retired payment QR assets — keep old links out of the edge asset cache.
 /binance-pay-qr.webp / 302
 /binance-pay-qr.png / 302

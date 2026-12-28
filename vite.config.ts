@@ -87,6 +87,25 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
           });
         },
       },
+      // Cloudflare Rocket Loader rewrites and defers every square-bracket
+      // script tag unless it opts out with data-cfasync="false". On the live
+      // zone that turned the module entry into a deferred loader hop and
+      // delayed boot on every device; mark every script (inline + built
+      // module) as opted out. Prerender copies this base document, so every
+      // route inherits the attribute.
+      {
+        name: 'aniraku-cfasync-opt-out',
+        apply: 'build',
+        transformIndexHtml: {
+          order: 'post',
+          handler(html: string) {
+            return html.replace(
+              /<script(?![^>]*\bdata-cfasync\b)/g,
+              '<script data-cfasync="false"',
+            );
+          },
+        },
+      },
       // Stamps the service worker with the build it ships with, for
       // public/sw-recovery.js.
       {
@@ -123,7 +142,15 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
           // previous version's page by the old worker: the old UI first, then
           // a reload, whatever the connection. Offline, the page comes from
           // the last good copy the navigation route kept instead.
+          // Decorative player fonts (Homemade Apple / Butterfly Kids, 123 KB)
+          // are only needed inside the Watch player's subtitle settings; skip
+          // them in the install-time precache so first visits on mobile don't
+          // fetch them. They are runtime-cached CacheFirst like other assets.
           globPatterns: ['**/*.{css,woff2,svg}'],
+          globIgnores: [
+            '**/Homemade-Apple-*.woff2',
+            '**/Butterfly-Kids-*.woff2',
+          ],
           // Navigation must always try the network first. The old
           // navigateFallback served the precached index before the network,
           // so after a deployment an old cached index could point at deleted
@@ -151,8 +178,11 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'aniraku-documents-v2',
-                networkTimeoutSeconds: 20,
-                expiration: { maxEntries: 8 },
+                // 20s blocked repeat visits on slow mobile networks until the
+                // network gave up. After 3.5s the cached document paints and
+                // the network response refreshes it in the background.
+                networkTimeoutSeconds: 3.5,
+                expiration: { maxEntries: 30 },
                 cacheableResponse: { statuses: [200] },
               },
             },

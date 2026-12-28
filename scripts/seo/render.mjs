@@ -40,7 +40,7 @@ export const ROOT_EMPTY = '<div id="root"></div>';
  * hash it once. On prerendered pages it is a no-op (the canonical already
  * equals the requested path).
  */
-export const CANONICAL_RESOLVER = `<script>(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";var u="https://www.aniraku.tech"+(p==="/"?"/":p);var h=document.head;var c=document.getElementById("canonical-link");if(!c){c=document.createElement("link");c.id="canonical-link";c.rel="canonical";h.appendChild(c);}if(c.getAttribute("href")!==u)c.setAttribute("href",u);var o=document.querySelector('meta[property="og:url"]');if(!o){o=document.createElement("meta");o.setAttribute("property","og:url");h.appendChild(o);}o.setAttribute("content",u);}catch(e){}})();</script>`;
+export const CANONICAL_RESOLVER = `<script data-cfasync="false">(function(){try{var p=location.pathname.replace(/\\/+$/,"")||"/";var u="https://www.aniraku.tech"+(p==="/"?"/":p);var h=document.head;var c=document.getElementById("canonical-link");if(!c){c=document.createElement("link");c.id="canonical-link";c.rel="canonical";h.appendChild(c);}if(c.getAttribute("href")!==u)c.setAttribute("href",u);var o=document.querySelector('meta[property="og:url"]');if(!o){o=document.createElement("meta");o.setAttribute("property","og:url");h.appendChild(o);}o.setAttribute("content",u);}catch(e){}})();</script>`;
 
 const INDEX_ROBOTS =
   'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1';
@@ -257,7 +257,8 @@ function collectionListItems(items, limit = 60) {
         item.episodes ? `${item.episodes} ep` : '',
         item.score ? `${item.score}/100` : '',
       ].filter(Boolean);
-      return `<li><a href="${esc(item.path)}">${title}</a> <span class="akx__meta">${esc(
+      const href = item.path || item.watchPath || item.infoPath || '/';
+      return `<li><a href="${esc(href)}">${title}</a> <span class="akx__meta">${esc(
         bits.join(' · '),
       )}</span></li>`;
     })
@@ -488,10 +489,10 @@ export function animeSchema(item, pageKind) {
   const node = {
     '@context': 'https://schema.org',
     '@type': type,
-    '@id': `${absolute(item.infoPath)}#anime`,
+    '@id': `${url}#anime`,
     name: title,
     ...(item.alt && item.alt !== title ? { alternateName: item.alt } : {}),
-    url: absolute(item.infoPath),
+    url,
     ...(item.descText ? { description: item.descText } : {}),
     ...(image ? { image } : {}),
     ...(item.genres?.length ? { genre: item.genres } : {}),
@@ -541,9 +542,12 @@ export function renderAnimeBody(item, pageKind, related = []) {
   const sections = isWatch
     ? `<h2>${esc(data.title)} episodes</h2>${data.episodeHtml}
        <h2>How to watch ${esc(data.title)} on Aniraku</h2>
-       <ol><li>Open the series page to check the synopsis, score and episode count.</li>
-       <li>Start an episode from the player; subtitled and dubbed sources are listed separately when available.</li>
-       <li>Use the episode list to continue, and the watch-history page to resume later.</li></ol>`
+       <ol><li>Start an episode from the player below; subtitled and dubbed sources are listed separately when available.</li>
+       <li>Use the episode list to continue, and the watch-history page to resume later.</li></ol>
+       <h2>${esc(data.title)} synopsis</h2><p>${esc(
+         data.desc || `${data.title} is listed in the Aniraku catalog.`,
+       )}</p>
+       <h2>${esc(data.title)}: details</h2>${data.detailList}`
     : `<h2>${esc(data.title)} synopsis</h2><p>${esc(
         data.desc || `${data.title} is listed in the Aniraku catalog.`,
       )}</p>
@@ -571,7 +575,11 @@ export function renderAnimeBody(item, pageKind, related = []) {
         : `${data.title} — episodes, synopsis and where to watch`,
     )}</h1>`,
     intro,
-    `<p><a href="${esc(otherPath)}">${esc(otherLabel)}</a></p>`,
+    // /info redirects to /watch now; linking it from its own canonical page
+    // would only point back at the same content.
+    ...(isWatch
+      ? []
+      : [`<p><a href="${esc(otherPath)}">${esc(otherLabel)}</a></p>`]),
     sections,
     data.faqHtml,
     relatedBlock,
@@ -628,6 +636,8 @@ export function renderAnimeHead(item, pageKind, suffix = '') {
     }),
   ];
   if (isWatch) {
+    const uploadDate =
+      item.start || (item.year ? `${item.year}-01-01` : undefined);
     extra.push({
       '@context': 'https://schema.org',
       '@type': 'WebPage',
@@ -635,27 +645,39 @@ export function renderAnimeHead(item, pageKind, suffix = '') {
       url: absolute(canonicalPath),
       name: `Watch ${data.title} online`,
       isPartOf: { '@id': `${SITE}/#website` },
-      mainEntity: { '@id': `${absolute(item.infoPath)}#anime` },
+      mainEntity: { '@id': `${absolute(canonicalPath)}#anime` },
       potentialAction: {
         '@type': 'WatchAction',
         target: absolute(item.watchPath),
       },
     });
-  } else {
-    // The Z/AI answer layer: the visible Q&A blocks below ship as FAQPage.
-    // Only on the detail page — the watch page repeats the same questions
-    // and two FAQPage nodes for one title would compete.
-    extra.push({
-      '@context': 'https://schema.org',
-      '@type': 'FAQPage',
-      '@id': `${absolute(canonicalPath)}#faq`,
-      mainEntity: data.faqs.map((faq) => ({
-        '@type': 'Question',
-        name: faq.question,
-        acceptedAnswer: { '@type': 'Answer', text: faq.answer },
-      })),
-    });
+    // Video rich-result candidate (name + thumbnailUrl + uploadDate are the
+    // three required properties).
+    if (item.cover && uploadDate) {
+      extra.push({
+        '@context': 'https://schema.org',
+        '@type': 'VideoObject',
+        name: `Watch ${data.title} online`,
+        description: description,
+        thumbnailUrl: item.cover,
+        uploadDate,
+        url: absolute(canonicalPath),
+        embedUrl: absolute(canonicalPath),
+        isFamilyFriendly: true,
+      });
+    }
   }
+  // Visible Q&A blocks ship as FAQPage on the one canonical page per title.
+  extra.push({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    '@id': `${absolute(canonicalPath)}#faq`,
+    mainEntity: data.faqs.map((faq) => ({
+      '@type': 'Question',
+      name: faq.question,
+      acceptedAnswer: { '@type': 'Answer', text: faq.answer },
+    })),
+  });
 
   return {
     head: renderHead({

@@ -465,6 +465,20 @@ export const HomeCarousel: FC<HomeCarouselProps> = ({ data = [] }) => {
 
   const active = slides[activeIndex];
 
+  // Fade slides stack in the viewport, so `loading="lazy"` still fetched ALL
+  // ~8 full-size banners (~2 MB) on first paint. Load only the active slide
+  // and its immediate neighbours; the rest keep a 1x1 placeholder until they
+  // become current.
+  const loadedSlides = useMemo(() => {
+    const count = slides.length;
+    if (count === 0) return new Set<number>();
+    return new Set([
+      activeIndex,
+      (activeIndex + 1) % count,
+      (activeIndex - 1 + count) % count,
+    ]);
+  }, [activeIndex, slides.length]);
+
   return (
     <Wrapper>
       <HeroSwiper
@@ -493,11 +507,15 @@ export const HomeCarousel: FC<HomeCarouselProps> = ({ data = [] }) => {
             <Slide key={`${anime.id}-${idx}`}>
               <ImageContainer>
                 <SlideImage
-                  src={src}
+                  src={
+                    loadedSlides.has(idx)
+                      ? src
+                      : 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+                  }
                   alt={name}
-                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  loading={idx === activeIndex ? 'eager' : 'lazy'}
                   decoding='async'
-                  fetchPriority={idx === 0 ? 'high' : 'low'}
+                  fetchPriority={idx === activeIndex ? 'high' : 'low'}
                   onLoad={() => setLoaded(true)}
                   onError={() => setLoaded(true)}
                   style={{ opacity: loaded ? 1 : 0 }}

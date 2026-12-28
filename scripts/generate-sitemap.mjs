@@ -118,13 +118,12 @@ console.log(
 );
 
 // ---------------------------------------------------------------------------
-// 2. Anime pages — info (canonical landing) + watch (player)
+// 2. Anime pages — one canonical URL per title (/info 301s to /watch)
 // ---------------------------------------------------------------------------
 const animeEntries = [];
 for (const item of items) {
   const lastmod = isoDate(item.updated) || catalogUpdated;
-  animeEntries.push(urlEntry(item.infoPath, lastmod, 'monthly', '0.7'));
-  animeEntries.push(urlEntry(item.watchPath, lastmod, 'monthly', '0.6'));
+  animeEntries.push(urlEntry(item.watchPath, lastmod, 'monthly', '0.7'));
 }
 
 const chunks = [];
@@ -160,8 +159,7 @@ const totalUrls = staticEntries.length + animeEntries.length;
 console.log(`
 Sitemap complete: ${totalUrls} URLs
   ${staticEntries.length} static routes
-  ${items.length} anime detail pages
-  ${items.length} watch pages
+  ${items.length} anime watch pages (canonical; /info 301s to /watch)
   lastmod uses each title's real AniList updatedAt (not the build date)
 `);
 
@@ -209,8 +207,8 @@ for (const faq of faqSource) {
 llmsLines.push(
   '## Anime catalog (top titles by popularity)',
   '',
-  'Every title below has a detail page and a watch page. Format: title — type,',
-  'year, episodes, genres — detail URL.',
+  'Every title below has one canonical watch page (synopsis, episodes and',
+  'player). Format: title — type, year, episodes, genres — URL.',
   '',
 );
 for (const item of items.slice(0, 400)) {
@@ -222,9 +220,7 @@ for (const item of items.slice(0, 400)) {
     item.episodes ? `${item.episodes} episodes` : '',
     (item.genres || []).slice(0, 3).join(', '),
   ].filter(Boolean);
-  llmsLines.push(
-    `- ${title} — ${bits.join(', ')} — ${SITE}${item.infoPath} (watch: ${SITE}${item.watchPath})`,
-  );
+  llmsLines.push(`- ${title} — ${bits.join(', ')} — ${SITE}${item.watchPath}`);
 }
 llmsLines.push(
   '',

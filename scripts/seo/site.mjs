@@ -365,9 +365,12 @@ export function loadCatalog(file = CATALOG_FILE) {
 /** Catalog slice that is actually prerendered and listed in the sitemap. */
 export function prerenderItems(
   catalog,
-  limit = Number(process.env.SEO_PRERENDER_LIMIT || 2000),
+  // One document per title (the /info copy is a 301). 19,000 docs + ~150
+  // assets stays under the 20,000-file Cloudflare Pages Free limit; the
+  // whole aired catalog currently sits at ~18,200.
+  limit = Number(process.env.SEO_PRERENDER_LIMIT || 19000),
 ) {
-  const cap = Number.isFinite(limit) && limit > 0 ? limit : 2000;
+  const cap = Number.isFinite(limit) && limit > 0 ? limit : 19000;
   return catalog.slice(0, cap);
 }
 
