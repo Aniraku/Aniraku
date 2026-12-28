@@ -337,6 +337,35 @@ export async function probeHlsVariants(
   }
 }
 
+const TS_PACKET = 188;
+
+/**
+ * Re-align an MPEG-TS body to its 188-byte packet grid, trimming any partial
+ * trailing packet. A short/aborted proxy body (or one stray leading byte)
+ * breaks the 0x47 stride for every packet after it, and mediabunny rejects
+ * the whole download with "Invalid TS packet sync byte". Returns null when no
+ * packet grid exists at all.
+ */
+export function alignTs(buf: Uint8Array): Uint8Array | null {
+  const limit = Math.min(buf.length - TS_PACKET * 4, TS_PACKET * 2);
+  for (let offset = 0; offset <= limit; offset += 1) {
+    if (
+      buf[offset] === 0x47 &&
+      buf[offset + TS_PACKET] === 0x47 &&
+      buf[offset + TS_PACKET * 2] === 0x47 &&
+      buf[offset + TS_PACKET * 3] === 0x47
+    ) {
+      const end = buf.length - ((buf.length - offset) % TS_PACKET);
+      // Verify the end of the body too — a mid-body truncation that happens
+      // to land on a packet boundary still leaves clean sync bytes, so the
+      // stride check above is authoritative; this confirms the tail.
+      if (end - offset < TS_PACKET) return null;
+      return buf.subarray(offset, end);
+    }
+  }
+  return null;
+}
+
 async function fetchSegmentBlob(
   playlist: MediaPlaylist,
   headers: Record<string, string> | null | undefined,
@@ -350,6 +379,9 @@ async function fetchSegmentBlob(
   let bytes = 0;
   const progress = () =>
     onSegment(done, total, bytes);
+  // No EXT-X-MAP → the segments are raw MPEG-TS. Validate their packet grid
+  // before accepting them (fMP4 segments have an init segment instead).
+  const needsTsGrid = !playlist.initUrl;
 
   // AES-128 support: fetch the 16-byte key once, decrypt every segment.
   let cryptoKey: CryptoKey | null = null;
@@ -381,7 +413,7 @@ async function fetchSegmentBlob(
   }
 
   const queue = [...playlist.segmentUrls];
-  const results = new Map<number, ArrayBuffer>();
+  const results = new Map<number, Uint8Array>();
   const worker = async () => {
     for (;;) {
       throwIfAborted(signal);
@@ -390,11 +422,32 @@ async function fetchSegmentBlob(
       // being taken is at position total - queue.length.
       const index = total - queue.length;
       const segmentUrl = queue.shift() as string;
-      let buf: ArrayBuffer | null = null;
+      let buf: Uint8Array | null = null;
       let lastError: unknown = null;
       for (let attempt = 0; attempt < SEGMENT_RETRIES; attempt++) {
         try {
-          buf = await fetchBuffer(segmentUrl, headers, proxyBase, signal);
+          let raw: Uint8Array = new Uint8Array(
+            await fetchBuffer(segmentUrl, headers, proxyBase, signal),
+          );
+          if (cryptoKey) {
+            const iv = staticIv ?? sequenceIv(index);
+            raw = new Uint8Array(
+              await crypto.subtle.decrypt(
+                { name: 'AES-CBC', iv: iv as BufferSource },
+                cryptoKey,
+                raw as unknown as BufferSource,
+              ),
+            );
+          }
+          if (needsTsGrid) {
+            // A truncated body fails decryption above or the grid check
+            // here; both are retried like a failed fetch instead of
+            // poisoning the concatenated stream.
+            const aligned = alignTs(raw);
+            if (!aligned) throw new Error('invalid MPEG-TS segment');
+            raw = aligned;
+          }
+          buf = raw;
           break;
         } catch (err) {
           if (signal.aborted || (err as Error)?.name === 'AbortError') {
@@ -409,18 +462,7 @@ async function fetchSegmentBlob(
           ? new Error(`Segment ${index + 1}/${total} failed: ${lastError.message}`)
           : new Error(`Segment ${index + 1}/${total} failed`);
       }
-      if (cryptoKey) {
-        const iv =
-          staticIv ?? sequenceIv(index);
-        const plain = await crypto.subtle.decrypt(
-          { name: 'AES-CBC', iv: iv as BufferSource },
-          cryptoKey,
-          buf,
-        );
-        results.set(index, plain);
-      } else {
-        results.set(index, buf);
-      }
+      results.set(index, buf);
       done += 1;
       bytes += buf.byteLength;
       progress();
@@ -435,7 +477,7 @@ async function fetchSegmentBlob(
   for (let i = 0; i < total; i++) {
     const part = results.get(i);
     if (part === undefined) throw new Error(`Missing segment ${i + 1}/${total}`);
-    parts.push(part);
+    parts.push(part as unknown as BlobPart);
   }
   return new Blob(parts);
 }
@@ -588,6 +630,7 @@ async function muxToMkv(
     EncodedVideoPacketSource,
     EncodedAudioPacketSource,
     EncodedPacketSink,
+    EncodedPacket,
   } = await import('mediabunny');
   throwIfAborted(signal);
 
@@ -727,40 +770,91 @@ async function muxToMkv(
       });
       await output.start();
 
-      if (videoTrack && videoSource) {
-        const sink = new EncodedPacketSink(videoTrack);
-        const decoderConfig = await videoTrack.getDecoderConfig();
-        type VideoMeta = Parameters<typeof videoSource.add>[1];
+      // Some sources restart their PTS mid-episode (a second program spliced
+      // into the episode: 2.016s right after 1281s). Playing tolerates the
+      // discontinuity; the MKV muxer rejects any packet whose timestamp goes
+      // backwards past the previous GOP. Slide the tail forward so it
+      // continues right after what was already muxed.
+      const sendPackets = async (
+        sink: {
+          getFirstPacket: () => Promise<import('mediabunny').EncodedPacket | null>;
+          getNextPacket: (
+            packet: import('mediabunny').EncodedPacket,
+          ) => Promise<import('mediabunny').EncodedPacket | null>;
+        },
+        source: {
+          add: (
+            packet: import('mediabunny').EncodedPacket,
+            meta?: unknown,
+          ) => Promise<void>;
+        },
+        decoderConfig: unknown,
+        onPacket?: (processed: number) => void,
+      ) => {
         let packet = await sink.getFirstPacket();
         let sentMeta = false;
+        let offset = 0;
+        // Mirrors mediabunny's PacketOrderValidator: a key packet must not
+        // start before the largest timestamp seen (which starts a new GOP),
+        // and a delta packet must not start before the largest timestamp of
+        // the GOP before the last key packet (B-frames reorder within a GOP).
+        let maxTimestamp = -Infinity;
+        let maxTimestampBeforeLastKey = -Infinity;
         let processed = 0;
+        const recenter = (ts: number, min: number) => {
+          if (min === -Infinity || ts >= min) return ts;
+          offset += min - ts;
+          return min;
+        };
         while (packet) {
           throwIfAborted(signal);
-          await videoSource.add(
-            packet,
-            sentMeta ? undefined : ({ decoderConfig } as VideoMeta),
+          const isKey = packet.type === 'key';
+          const timestamp = recenter(
+            packet.timestamp + offset,
+            isKey ? maxTimestamp : maxTimestampBeforeLastKey,
+          );
+          if (isKey) {
+            maxTimestampBeforeLastKey = maxTimestamp;
+          }
+          maxTimestamp = Math.max(maxTimestamp, timestamp);
+          const adjusted =
+            offset === 0
+              ? packet
+              : new EncodedPacket(
+                  packet.data,
+                  packet.type,
+                  timestamp,
+                  packet.duration,
+                  packet.sequenceNumber,
+                  packet.byteLength,
+                  packet.sideData,
+                );
+          await source.add(
+            adjusted,
+            sentMeta ? undefined : { decoderConfig },
           );
           sentMeta = true;
           processed += 1;
-          reportMux(Math.min(0.99, processed / Math.max(processed, 400)));
+          onPacket?.(processed);
           packet = await sink.getNextPacket(packet);
         }
+      };
+
+      if (videoTrack && videoSource) {
+        const sink = new EncodedPacketSink(videoTrack);
+        const decoderConfig = await videoTrack.getDecoderConfig();
+        await sendPackets(
+          sink,
+          videoSource as never,
+          decoderConfig,
+          (processed) =>
+            reportMux(Math.min(0.99, processed / Math.max(processed, 400))),
+        );
       }
       if (audioTrack && audioSource) {
         const sink = new EncodedPacketSink(audioTrack);
         const decoderConfig = await audioTrack.getDecoderConfig();
-        type AudioMeta = Parameters<typeof audioSource.add>[1];
-        let packet = await sink.getFirstPacket();
-        let sentMeta = false;
-        while (packet) {
-          throwIfAborted(signal);
-          await audioSource.add(
-            packet,
-            sentMeta ? undefined : ({ decoderConfig } as AudioMeta),
-          );
-          sentMeta = true;
-          packet = await sink.getNextPacket(packet);
-        }
+        await sendPackets(sink, audioSource as never, decoderConfig);
       }
       for (const { source, vtt } of subSources) {
         await source.add(vtt);

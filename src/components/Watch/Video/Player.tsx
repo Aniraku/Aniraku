@@ -24,9 +24,12 @@ import {
 import {
   configureSegmentPool,
   createPooledFragLoader,
+  pauseSegmentPool,
   prefetchSegments,
   resetSegmentPool,
+  resumeSegmentPool,
 } from '../../../lib/hlsPrefetch';
+import { useEpisodeDownloading } from '../../../lib/episodeDownload';
 import {
   attemptSkipSegment,
   shouldShowManualSkipOverlay,
@@ -1371,7 +1374,48 @@ export function Player({
   const artMountRef = useRef<HTMLDivElement | null>(null);
   const artInstanceRef = useRef<ArtInstance | null>(null);
   const hlsRef = useRef<HlsInstance | null>(null);
+  // Same-episode download: playback + player caches pause while it runs.
+  const downloadPausedRef = useRef(false);
+  const downloadingSameEpisode = useEpisodeDownloading(animeId, episode);
   const buildIdRef = useRef(0);
+
+  useEffect(() => {
+    if (downloadingSameEpisode === downloadPausedRef.current) return;
+    downloadPausedRef.current = downloadingSameEpisode;
+    const video = artInstanceRef.current?.video;
+    if (downloadingSameEpisode) {
+      try {
+        video?.pause?.();
+      } catch {
+        // nothing to pause yet
+      }
+      try {
+        hlsRef.current?.stopLoad();
+      } catch {
+        // native HLS / not mounted
+      }
+      pauseSegmentPool();
+    } else {
+      try {
+        hlsRef.current?.startLoad();
+      } catch {
+        // native HLS / not mounted
+      }
+      resumeSegmentPool();
+    }
+  }, [downloadingSameEpisode]);
+
+  // A player that unmounts mid-download must not leave the pool paused for
+  // the next episode.
+  useEffect(
+    () => () => {
+      if (downloadPausedRef.current) {
+        downloadPausedRef.current = false;
+        resumeSegmentPool();
+      }
+    },
+    [],
+  );
   const hlsPreloadPromiseRef = useRef<Promise<unknown> | null>(null);
   const bufferIndicatorCleanupRef = useRef<(() => void) | null>(null);
   const hoverPreviewCleanupRef = useRef<(() => void) | null>(null);
@@ -3925,6 +3969,9 @@ export function Player({
                   if (initSegment?.url) {
                     upcoming.unshift({ url: initSegment.url });
                   }
+                  // Same-episode download owns the pipe: don't stack prefetch
+                  // requests on top of it (pause/resume handled below).
+                  if (downloadPausedRef.current) return;
                   prefetchSegments(upcoming);
                 } catch {
                   // prefetch is best-effort — never disturb playback

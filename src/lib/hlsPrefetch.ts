@@ -46,6 +46,7 @@ let inFlight = 0;
 const queue: (() => void)[] = [];
 const maxInFlight = 3;
 let activeHeaders: Record<string, string> | null = null;
+let paused = false;
 
 function rangeKey(
   url: string,
@@ -70,12 +71,27 @@ function evictIfNeeded(): void {
 }
 
 function pump(): void {
+  if (paused) return;
   while (inFlight < maxInFlight && queue.length > 0) {
     const job = queue.shift();
     if (!job) return;
     inFlight += 1;
     void job();
   }
+}
+
+/**
+ * Hold the prefetch pool while an episode download is running — playback and
+ * the download share the same bandwidth, and the same stream. In-flight
+ * requests finish; nothing new is started until resumed.
+ */
+export function pauseSegmentPool(): void {
+  paused = true;
+}
+
+export function resumeSegmentPool(): void {
+  paused = false;
+  pump();
 }
 
 /** Update the request headers used by prefetch fetches (CDN Referer etc). */

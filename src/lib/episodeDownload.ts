@@ -127,18 +127,67 @@ export interface EpisodeDownloadArgs {
 
 const activeTasks = new Map<string, AbortController>();
 
+const activeKeys = new Map<string, string>(); // task id → `${anilistId}:${episode}`
+const activeKeyListeners = new Set<() => void>();
+// Referentially stable snapshot (useSyncExternalStore compares by reference).
+let activeKeyList: string[] = [];
+const EMPTY_KEYS = activeKeyList;
+
+function emitActiveKey(): void {
+  activeKeyList = [...activeKeys.values()];
+  activeKeyListeners.forEach((l) => l());
+}
+
+function subscribeActiveDownloads(listener: () => void): () => void {
+  activeKeyListeners.add(listener);
+  return () => {
+    activeKeyListeners.delete(listener);
+  };
+}
+
+export function getActiveDownloadKeys(): string[] {
+  return activeKeyList;
+}
+
+function setActiveKey(id: string, key: string | null): void {
+  if (key === null) {
+    if (!activeKeys.has(id)) return;
+    activeKeys.delete(id);
+  } else {
+    activeKeys.set(id, key);
+  }
+  emitActiveKey();
+}
+
+/**
+ * True when a download of this exact anime + episode is in flight — the
+ * watch page uses this to pause playback and stop the player's caches while
+ * the downloader takes the bandwidth.
+ */
+export function isEpisodeDownloading(
+  anilistId: string | number | null | undefined,
+  episode: number | string | null | undefined,
+): boolean {
+  if (anilistId == null || episode == null) return false;
+  const key = `${anilistId}:${Number(episode)}`;
+  for (const v of activeKeys.values()) if (v === key) return true;
+  return false;
+}
+
 /**
  * Kick off an episode download with zero UI friction. Returns immediately
  * after validation; progress lives in the floating DownloadStack pill.
  */
 export function startEpisodeDownload(args: EpisodeDownloadArgs): void {
   const id = `${args.anilistId}:${args.episode}:${args.lang}`;
+  const episodeKey = `${args.anilistId}:${Number(args.episode)}`;
   if (activeTasks.has(id)) {
     showToast('Already downloading this episode', { type: 'info' });
     return;
   }
   const controller = new AbortController();
   activeTasks.set(id, controller);
+  setActiveKey(id, episodeKey);
 
   const fileNameBase = `aniraku-${args.titleSlug || 'anime'}-episode-${args.episode}${
     args.lang === 'dub' ? '-dub' : ''
@@ -263,6 +312,7 @@ export function startEpisodeDownload(args: EpisodeDownloadArgs): void {
       }
     } finally {
       activeTasks.delete(id);
+      setActiveKey(id, null);
     }
   })();
 }
@@ -279,4 +329,26 @@ export function useDownloadTasks(): DownloadTask[] {
     getTaskList,
     () => EMPTY_TASKS,
   );
+}
+
+/** `anilistId:episode` keys of every in-flight download list (for the player). */
+export function useActiveDownloadKeys(): string[] {
+  return useSyncExternalStore(
+    subscribeActiveDownloads,
+    getActiveDownloadKeys,
+    () => EMPTY_KEYS,
+  );
+}
+
+/** True while this exact anime + episode is being downloaded. */
+export function useEpisodeDownloading(
+  anilistId: string | number | null | undefined,
+  episode: number | string | null | undefined,
+): boolean {
+  const keys = useActiveDownloadKeys();
+  if (anilistId == null || episode == null) return false;
+  const key = `${anilistId}:${Number(episode)}`;
+  // Key set is small; membership check is enough to keep snapshot stable
+  // when unrelated episodes change.
+  return keys.includes(key);
 }
