@@ -124,7 +124,9 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
       // Service worker + PWA registration (/sw.js + registerSW.js)
       VitePWA({
         registerType: 'autoUpdate',
-        injectRegister: 'script', // emits <script id="vite-plugin-pwa:register-sw" src="/registerSW.js">
+        // Registration lives in public/registerSW.js so it can pass
+        // updateViaCache: 'none' — update checks must bypass the HTTP cache.
+        injectRegister: null,
         filename: 'sw.js', // live registers '/sw.js' with scope '/'
         manifest: false, // public/manifest.json is hand-maintained (Aniraku branding)
         workbox: {
