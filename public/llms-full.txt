@@ -6,7 +6,7 @@
 > required to browse or watch. Source code: https://github.com/Aniraku/Aniraku
 > (AGPL-3.0).
 
-Generated from the production content set on 2026-12-28.
+Generated from the production content set on 2026-12-29.
 
 ## Pages
 
@@ -243,8 +243,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Tokyo Ghoul √A — TV, 2015, 12 episodes, Action, Drama, Horror — https://www.aniraku.tech/watch/20850/tokyo-ghoul-a
 - Made in Abyss — TV, 2017, 13 episodes, Adventure, Drama, Fantasy — https://www.aniraku.tech/watch/97986/made-in-abyss
 - Food Wars! — TV, 2015, 24 episodes, Comedy, Ecchi — https://www.aniraku.tech/watch/20923/food-wars
-- HAIKYU!! 2nd Season — TV, 2015, 25 episodes, Comedy, Drama, Sports — https://www.aniraku.tech/watch/20992/haikyu-2nd-season
 - Is It Wrong to Try to Pick Up Girls in a Dungeon? — TV, 2015, 13 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/20920/is-it-wrong-to-try-to-pick-up-girls-in-a-dungeon
+- HAIKYU!! 2nd Season — TV, 2015, 25 episodes, Comedy, Drama, Sports — https://www.aniraku.tech/watch/20992/haikyu-2nd-season
 - DAN DA DAN — TV, 2024, 12 episodes, Action, Comedy, Drama — https://www.aniraku.tech/watch/171018/dan-da-dan
 - Soul Eater — TV, 2008, 51 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/3588/soul-eater
 - The Devil is a Part-Timer! — TV, 2013, 13 episodes, Comedy, Fantasy, Romance — https://www.aniraku.tech/watch/15809/the-devil-is-a-part-timer
@@ -254,8 +254,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - My Teen Romantic Comedy SNAFU — TV, 2013, 13 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/14813/my-teen-romantic-comedy-snafu
 - Gurren Lagann — TV, 2007, 27 episodes, Action, Comedy, Drama — https://www.aniraku.tech/watch/2001/gurren-lagann
 - Fairy Tail — TV, 2009, 175 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/6702/fairy-tail
-- Demon Slayer: Kimetsu no Yaiba Swordsmith Village Arc — TV, 2023, 11 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/145139/demon-slayer-kimetsu-no-yaiba-swordsmith-village-arc
 - I Want to Eat Your Pancreas — MOVIE, 2018, 1 episodes, Drama, Romance, Slice of Life — https://www.aniraku.tech/watch/99750/i-want-to-eat-your-pancreas
+- Demon Slayer: Kimetsu no Yaiba Swordsmith Village Arc — TV, 2023, 11 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/145139/demon-slayer-kimetsu-no-yaiba-swordsmith-village-arc
 - KONOSUBA -God's blessing on this wonderful world! 2 — TV, 2017, 10 episodes, Adventure, Comedy, Ecchi — https://www.aniraku.tech/watch/21699/konosuba-god-s-blessing-on-this-wonderful-world-2
 - Dororo — TV, 2019, 24 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/101347/dororo
 - Hell’s Paradise — TV, 2023, 13 episodes, Action, Adventure, Mystery — https://www.aniraku.tech/watch/128893/hell-s-paradise
@@ -320,8 +320,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Maid-Sama! — TV, 2010, 26 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/7054/maid-sama
 - Kuroko's Basketball — TV, 2012, 25 episodes, Comedy, Sports — https://www.aniraku.tech/watch/11771/kuroko-s-basketball
 - High School of the Dead — TV, 2010, 12 episodes, Action, Drama, Ecchi — https://www.aniraku.tech/watch/8074/high-school-of-the-dead
-- Demon Slayer: Kimetsu no Yaiba Hashira Training Arc — TV, 2024, 8 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/166240/demon-slayer-kimetsu-no-yaiba-hashira-training-arc
 - The Seven Deadly Sins: Revival of the Commandments — TV, 2018, 24 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/99539/the-seven-deadly-sins-revival-of-the-commandments
+- Demon Slayer: Kimetsu no Yaiba Hashira Training Arc — TV, 2024, 8 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/166240/demon-slayer-kimetsu-no-yaiba-hashira-training-arc
 - WONDER EGG PRIORITY — TV, 2021, 12 episodes, Action, Drama, Fantasy — https://www.aniraku.tech/watch/124845/wonder-egg-priority
 - Saga of Tanya the Evil — TV, 2017, 12 episodes, Action, Fantasy — https://www.aniraku.tech/watch/21613/saga-of-tanya-the-evil
 - Vinland Saga Season 2 — TV, 2023, 24 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/136430/vinland-saga-season-2
@@ -333,8 +333,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Elfen Lied — TV, 2004, 13 episodes, Action, Drama, Ecchi — https://www.aniraku.tech/watch/226/elfen-lied
 - The Pet Girl of Sakurasou — TV, 2012, 24 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/13759/the-pet-girl-of-sakurasou
 - JUJUTSU KAISEN Season 3: The Culling Game Part 1 — TV, 2026, 12 episodes, Action, Drama, Supernatural — https://www.aniraku.tech/watch/172463/jujutsu-kaisen-season-3-the-culling-game-part-1
-- My Hero Academia Season 6 — TV, 2022, 25 episodes, Action, Adventure — https://www.aniraku.tech/watch/139630/my-hero-academia-season-6
 - That Time I Got Reincarnated as a Slime Season 2 Part 2 — TV, 2021, 12 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/116742/that-time-i-got-reincarnated-as-a-slime-season-2-part-2
+- My Hero Academia Season 6 — TV, 2022, 25 episodes, Action, Adventure — https://www.aniraku.tech/watch/139630/my-hero-academia-season-6
 - Mushoku Tensei: Jobless Reincarnation Season 2 — TV, 2023, 13 episodes, Adventure, Drama, Ecchi — https://www.aniraku.tech/watch/146065/mushoku-tensei-jobless-reincarnation-season-2
 - BOCCHI THE ROCK! — TV, 2022, 12 episodes, Comedy, Music, Slice of Life — https://www.aniraku.tech/watch/130003/bocchi-the-rock
 - Gachiakuta — TV, 2025, 24 episodes, Action, Drama, Fantasy — https://www.aniraku.tech/watch/178025/gachiakuta
@@ -372,8 +372,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Overlord III — TV, 2018, 13 episodes, Action, Adventure, Fantasy — https://www.aniraku.tech/watch/101474/overlord-iii
 - Chivalry of a Failed Knight — TV, 2015, 12 episodes, Action, Ecchi, Fantasy — https://www.aniraku.tech/watch/21092/chivalry-of-a-failed-knight
 - Perfect Blue — MOVIE, 1998, 1 episodes, Drama, Horror, Psychological — https://www.aniraku.tech/watch/437/perfect-blue
-- The Rising of the Shield Hero Season 2 — TV, 2022, 13 episodes, Action, Adventure, Fantasy — https://www.aniraku.tech/watch/111321/the-rising-of-the-shield-hero-season-2
 - The Garden of Words — MOVIE, 2013, 1 episodes, Drama, Psychological, Romance — https://www.aniraku.tech/watch/16782/the-garden-of-words
+- The Rising of the Shield Hero Season 2 — TV, 2022, 13 episodes, Action, Adventure, Fantasy — https://www.aniraku.tech/watch/111321/the-rising-of-the-shield-hero-season-2
 - The Ancient Magus' Bride — TV, 2017, 24 episodes, Drama, Fantasy, Romance — https://www.aniraku.tech/watch/98436/the-ancient-magus-bride
 - Masamune-kun's Revenge — TV, 2017, 12 episodes, Comedy, Romance, Slice of Life — https://www.aniraku.tech/watch/21857/masamune-kun-s-revenge
 - Zom 100: Bucket List of the Dead — TV, 2023, 12 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/159831/zom-100-bucket-list-of-the-dead
@@ -432,8 +432,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Lycoris Recoil — TV, 2022, 13 episodes, Action, Slice of Life — https://www.aniraku.tech/watch/143270/lycoris-recoil
 - The Case Study of Vanitas — TV, 2021, 12 episodes, Action, Drama, Fantasy — https://www.aniraku.tech/watch/131646/the-case-study-of-vanitas
 - My Love Story with Yamada-kun at Lv999 — TV, 2023, 13 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/154965/my-love-story-with-yamada-kun-at-lv999
-- given — TV, 2019, 11 episodes, Drama, Music, Romance — https://www.aniraku.tech/watch/108430/given
 - NANA — TV, 2006, 47 episodes, Drama, Music, Romance — https://www.aniraku.tech/watch/877/nana
+- given — TV, 2019, 11 episodes, Drama, Music, Romance — https://www.aniraku.tech/watch/108430/given
 - Demon Slayer: Kimetsu no Yaiba Infinity Castle — MOVIE, 2025, 1 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/178788/demon-slayer-kimetsu-no-yaiba-infinity-castle
 - The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat — TV, 2021, 12 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/129898/the-world-s-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat
 - SHIMONETA: A Boring World Where the Concept of Dirty Jokes Doesn’t Exist — TV, 2015, 12 episodes, Comedy, Ecchi — https://www.aniraku.tech/watch/20910/shimoneta-a-boring-world-where-the-concept-of-dirty-jokes-doesn-t-exist
@@ -476,12 +476,12 @@ player). Format: title — type, year, episodes, genres — URL.
 - Classroom of the Elite Season 3 — TV, 2024, 13 episodes, Drama, Psychological — https://www.aniraku.tech/watch/146066/classroom-of-the-elite-season-3
 - Daily Lives of High School Boys — TV, 2012, 12 episodes, Comedy, Slice of Life — https://www.aniraku.tech/watch/11843/daily-lives-of-high-school-boys
 - Wolf Children — MOVIE, 2012, 1 episodes, Drama, Fantasy, Romance — https://www.aniraku.tech/watch/12355/wolf-children
-- A Whisker Away — MOVIE, 2020, 1 episodes, Drama, Fantasy, Romance — https://www.aniraku.tech/watch/114963/a-whisker-away
 - Dorohedoro — TV, 2020, 12 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/105228/dorohedoro
+- A Whisker Away — MOVIE, 2020, 1 episodes, Drama, Fantasy, Romance — https://www.aniraku.tech/watch/114963/a-whisker-away
 - A Certain Magical Index — TV, 2008, 24 episodes, Action, Sci-Fi, Supernatural — https://www.aniraku.tech/watch/4654/a-certain-magical-index
 - My Hero Academia Season 7 — TV, 2024, 21 episodes, Action, Adventure — https://www.aniraku.tech/watch/163139/my-hero-academia-season-7
-- Haven't You Heard? I'm Sakamoto — TV, 2016, 12 episodes, Comedy, Slice of Life — https://www.aniraku.tech/watch/21595/haven-t-you-heard-i-m-sakamoto
 - Yamada and the Seven Witches — TV, 2015, 12 episodes, Comedy, Mystery, Romance — https://www.aniraku.tech/watch/20966/yamada-and-the-seven-witches
+- Haven't You Heard? I'm Sakamoto — TV, 2016, 12 episodes, Comedy, Slice of Life — https://www.aniraku.tech/watch/21595/haven-t-you-heard-i-m-sakamoto
 - Kokoro Connect — TV, 2012, 13 episodes, Drama, Romance, Slice of Life — https://www.aniraku.tech/watch/11887/kokoro-connect
 - The Disastrous Life of Saiki K. Season 2 — TV, 2018, 24 episodes, Comedy, Slice of Life, Supernatural — https://www.aniraku.tech/watch/98034/the-disastrous-life-of-saiki-k-season-2
 - Josee, the Tiger and the Fish — MOVIE, 2020, 1 episodes, Drama, Romance, Slice of Life — https://www.aniraku.tech/watch/113596/josee-the-tiger-and-the-fish
