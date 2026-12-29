@@ -106,8 +106,7 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
           },
         },
       },
-      // Stamps the service worker with the build it ships with, for
-      // public/sw-recovery.js.
+      // Stamps the service worker with the build it ships with.
       {
         name: 'aniraku-sw-build-stamp',
         apply: 'build',
@@ -164,10 +163,9 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
           // the previous one: showing that first is what made the site look
           // out of date until it reloaded.
           cleanupOutdatedCaches: true,
-          // Swaps already-open tabs over to the new build once per
-          // deployment — only the ones still running the previous build,
-          // plus any left blank on a page whose files the deploy deleted.
-          importScripts: [`/sw-build-${BUILD_ID}.js`, '/sw-recovery.js'],
+          // Build stamp only. Existing tabs are never reloaded by a deploy;
+          // new windows/navigations get the new HTML via NetworkFirst.
+          importScripts: [`/sw-build-${BUILD_ID}.js`],
           // Disable the plugin's default navigation route. A precached
           // index.html is served before the network after a deploy and can
           // point at deleted hashed chunks — the iOS blank-screen failure.
@@ -180,10 +178,10 @@ export default ({ mode }: ConfigEnv): UserConfigExport => {
               handler: 'NetworkFirst',
               options: {
                 cacheName: 'aniraku-documents-v2',
-                // 20s blocked repeat visits on slow mobile networks until the
-                // network gave up. After 3.5s the cached document paints and
-                // the network response refreshes it in the background.
-                networkTimeoutSeconds: 3.5,
+                // Wait for the network (no short timeout): a new window or
+                // navigation must always receive the newest deployment's
+                // HTML. The cached document is only an offline/network-error
+                // fallback.
                 expiration: { maxEntries: 30 },
                 cacheableResponse: { statuses: [200] },
               },

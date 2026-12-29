@@ -9,8 +9,6 @@
 # is picked up by open tabs promptly (default Pages caching gave sw.js 4h).
 /sw.js
   Cache-Control: no-cache
-/sw-recovery.js
-  Cache-Control: no-cache
 /registerSW.js
   Cache-Control: no-cache
 /.well-known/assetlinks.json
