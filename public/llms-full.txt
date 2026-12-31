@@ -6,7 +6,7 @@
 > required to browse or watch. Source code: https://github.com/Aniraku/Aniraku
 > (AGPL-3.0).
 
-Generated from the production content set on 2026-12-30.
+Generated from the production content set on 2026-12-31.
 
 ## Pages
 
@@ -185,8 +185,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Attack on Titan Season 3 Part 2 — TV, 2019, 10 episodes, Action, Drama, Fantasy — https://www.aniraku.tech/watch/104578/attack-on-titan-season-3-part-2
 - Naruto: Shippuden — TV, 2007, 500 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/1735/naruto-shippuden
 - ERASED — TV, 2016, 12 episodes, Drama, Mystery, Psychological — https://www.aniraku.tech/watch/21234/erased
-- My Hero Academia Season 3 — TV, 2018, 25 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/100166/my-hero-academia-season-3
 - Black Clover — TV, 2017, 170 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/97940/black-clover
+- My Hero Academia Season 3 — TV, 2018, 25 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/100166/my-hero-academia-season-3
 - Steins;Gate — TV, 2011, 24 episodes, Drama, Psychological, Sci-Fi — https://www.aniraku.tech/watch/9253/steins-gate
 - Rascal Does Not Dream of Bunny Girl Senpai — TV, 2018, 13 episodes, Comedy, Drama, Mystery — https://www.aniraku.tech/watch/101291/rascal-does-not-dream-of-bunny-girl-senpai
 - HAIKYU!! — TV, 2014, 25 episodes, Comedy, Drama, Sports — https://www.aniraku.tech/watch/20464/haikyu
@@ -292,8 +292,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Komi Can’t Communicate — TV, 2021, 12 episodes, Comedy, Romance, Slice of Life — https://www.aniraku.tech/watch/133965/komi-can-t-communicate
 - Solo Leveling Season 2 -Arise from the Shadow- — TV, 2025, 13 episodes, Action, Adventure, Fantasy — https://www.aniraku.tech/watch/176496/solo-leveling-season-2-arise-from-the-shadow
 - The Promised Neverland Season 2 — TV, 2021, 11 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/108725/the-promised-neverland-season-2
-- To Your Eternity — TV, 2021, 20 episodes, Adventure, Drama, Fantasy — https://www.aniraku.tech/watch/114535/to-your-eternity
 - JoJo's Bizarre Adventure: Diamond is Unbreakable — TV, 2016, 39 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/21450/jojo-s-bizarre-adventure-diamond-is-unbreakable
+- To Your Eternity — TV, 2021, 20 episodes, Adventure, Drama, Fantasy — https://www.aniraku.tech/watch/114535/to-your-eternity
 - High School DxD — TV, 2012, 12 episodes, Action, Comedy, Ecchi — https://www.aniraku.tech/watch/11617/high-school-dxd
 - Re:ZERO -Starting Life in Another World- Season 2 Part 2 — TV, 2021, 12 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/119661/re-zero-starting-life-in-another-world-season-2-part-2
 - Fruits Basket (2019) — TV, 2019, 25 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/105334/fruits-basket-2019
@@ -302,8 +302,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Tokyo Ghoul:re — TV, 2018, 12 episodes, Action, Horror, Mystery — https://www.aniraku.tech/watch/100240/tokyo-ghoul-re
 - Rent-a-Girlfriend — TV, 2020, 12 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/113813/rent-a-girlfriend
 - GOBLIN SLAYER — TV, 2018, 12 episodes, Action, Adventure, Fantasy — https://www.aniraku.tech/watch/101165/goblin-slayer
-- JoJo's Bizarre Adventure: Golden Wind — TV, 2018, 39 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/102883/jojo-s-bizarre-adventure-golden-wind
 - Princess Mononoke — MOVIE, 1997, 1 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/164/princess-mononoke
+- JoJo's Bizarre Adventure: Golden Wind — TV, 2018, 39 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/102883/jojo-s-bizarre-adventure-golden-wind
 - Clannad — TV, 2007, 23 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/2167/clannad
 - Fire Force Season 2 — TV, 2020, 24 episodes, Action, Drama, Sci-Fi — https://www.aniraku.tech/watch/114236/fire-force-season-2
 - The God of High School — TV, 2020, 13 episodes, Action, Fantasy — https://www.aniraku.tech/watch/116006/the-god-of-high-school
@@ -360,8 +360,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - BEASTARS — TV, 2019, 12 episodes, Drama, Mystery, Psychological — https://www.aniraku.tech/watch/107660/beastars
 - Attack on Titan Final Season THE FINAL CHAPTERS Special 1 — SPECIAL, 2023, 1 episodes, Action, Drama, Fantasy — https://www.aniraku.tech/watch/146984/attack-on-titan-final-season-the-final-chapters-special-1
 - Serial Experiments Lain — TV, 1998, 13 episodes, Drama, Mystery, Psychological — https://www.aniraku.tech/watch/339/serial-experiments-lain
-- HAIKYU!! TO THE TOP Part 2 — TV, 2020, 12 episodes, Comedy, Drama, Sports — https://www.aniraku.tech/watch/113538/haikyu-to-the-top-part-2
 - Neon Genesis Evangelion: The End of Evangelion — MOVIE, 1997, 1 episodes, Action, Drama, Mecha — https://www.aniraku.tech/watch/32/neon-genesis-evangelion-the-end-of-evangelion
+- HAIKYU!! TO THE TOP Part 2 — TV, 2020, 12 episodes, Comedy, Drama, Sports — https://www.aniraku.tech/watch/113538/haikyu-to-the-top-part-2
 - Kimi ni Todoke: From Me to You — TV, 2009, 25 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/6045/kimi-ni-todoke-from-me-to-you
 - Black Lagoon — TV, 2006, 12 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/889/black-lagoon
 - 5 Centimeters per Second — MOVIE, 2007, 3 episodes, Drama, Romance, Slice of Life — https://www.aniraku.tech/watch/1689/5-centimeters-per-second
@@ -375,8 +375,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - The Rising of the Shield Hero Season 2 — TV, 2022, 13 episodes, Action, Adventure, Fantasy — https://www.aniraku.tech/watch/111321/the-rising-of-the-shield-hero-season-2
 - The Garden of Words — MOVIE, 2013, 1 episodes, Drama, Psychological, Romance — https://www.aniraku.tech/watch/16782/the-garden-of-words
 - The Ancient Magus' Bride — TV, 2017, 24 episodes, Drama, Fantasy, Romance — https://www.aniraku.tech/watch/98436/the-ancient-magus-bride
-- Zom 100: Bucket List of the Dead — TV, 2023, 12 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/159831/zom-100-bucket-list-of-the-dead
 - Masamune-kun's Revenge — TV, 2017, 12 episodes, Comedy, Romance, Slice of Life — https://www.aniraku.tech/watch/21857/masamune-kun-s-revenge
+- Zom 100: Bucket List of the Dead — TV, 2023, 12 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/159831/zom-100-bucket-list-of-the-dead
 - Blue Spring Ride — TV, 2014, 12 episodes, Drama, Romance, Slice of Life — https://www.aniraku.tech/watch/20596/blue-spring-ride
 - Is It Wrong to Try to Pick Up Girls in a Dungeon? II — TV, 2019, 12 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/101167/is-it-wrong-to-try-to-pick-up-girls-in-a-dungeon-ii
 - KONOSUBA -God's blessing on this wonderful world!- Legend of Crimson — MOVIE, 2019, 1 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/102976/konosuba-god-s-blessing-on-this-wonderful-world-legend-of-crimson
@@ -391,8 +391,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Log Horizon — TV, 2013, 25 episodes, Action, Adventure, Fantasy — https://www.aniraku.tech/watch/17265/log-horizon
 - Bungo Stray Dogs 2 — TV, 2016, 12 episodes, Action, Comedy, Mystery — https://www.aniraku.tech/watch/21679/bungo-stray-dogs-2
 - Grand Blue Dreaming — TV, 2018, 12 episodes, Comedy, Slice of Life, Sports — https://www.aniraku.tech/watch/100922/grand-blue-dreaming
-- The Quintessential Quintuplets 2 — TV, 2021, 12 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/109261/the-quintessential-quintuplets-2
 - Dragon Ball — TV, 1986, 153 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/223/dragon-ball
+- The Quintessential Quintuplets 2 — TV, 2021, 12 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/109261/the-quintessential-quintuplets-2
 - Orange — TV, 2016, 13 episodes, Drama, Romance, Supernatural — https://www.aniraku.tech/watch/21647/orange
 - Kakegurui xx — TV, 2019, 12 episodes, Drama, Mystery, Psychological — https://www.aniraku.tech/watch/100876/kakegurui-xx
 - DAN DA DAN Season 2 — TV, 2025, 12 episodes, Action, Comedy, Drama — https://www.aniraku.tech/watch/185660/dan-da-dan-season-2
@@ -405,8 +405,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Great Pretender — ONA, 2020, 23 episodes, Action, Comedy, Drama — https://www.aniraku.tech/watch/110349/great-pretender
 - Yuri!!! on ICE — TV, 2016, 12 episodes, Comedy, Drama, Sports — https://www.aniraku.tech/watch/21709/yuri-on-ice
 - Blood Blockade Battlefront — TV, 2015, 12 episodes, Action, Comedy, Supernatural — https://www.aniraku.tech/watch/20727/blood-blockade-battlefront
-- No Game, No Life Zero — MOVIE, 2017, 1 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/21875/no-game-no-life-zero
 - Summer Time Rendering — TV, 2022, 25 episodes, Action, Drama, Mystery — https://www.aniraku.tech/watch/129201/summer-time-rendering
+- No Game, No Life Zero — MOVIE, 2017, 1 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/21875/no-game-no-life-zero
 - SAKAMOTO DAYS — ONA, 2025, 11 episodes, Action, Comedy — https://www.aniraku.tech/watch/177709/sakamoto-days
 - Food Wars! The Third Plate — TV, 2017, 12 episodes, Comedy, Ecchi — https://www.aniraku.tech/watch/99255/food-wars-the-third-plate
 - My Teen Romantic Comedy SNAFU Climax! — TV, 2020, 12 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/108489/my-teen-romantic-comedy-snafu-climax
@@ -446,13 +446,13 @@ player). Format: title — type, year, episodes, genres — URL.
 - Grave of the Fireflies — MOVIE, 1988, 1 episodes, Drama — https://www.aniraku.tech/watch/578/grave-of-the-fireflies
 - Fate/stay night: Unlimited Blade Works 2nd Season — TV, 2015, 13 episodes, Action, Drama, Fantasy — https://www.aniraku.tech/watch/20792/fate-stay-night-unlimited-blade-works-2nd-season
 - The Seven Deadly Sins: Imperial Wrath of the Gods — TV, 2019, 24 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/108928/the-seven-deadly-sins-imperial-wrath-of-the-gods
+- Akashic Records of Bastard Magic Instructor — TV, 2017, 12 episodes, Action, Comedy, Fantasy — https://www.aniraku.tech/watch/21700/akashic-records-of-bastard-magic-instructor
 - Cautious Hero: The Hero Is Overpowered but Overly Cautious — TV, 2019, 12 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/105156/cautious-hero-the-hero-is-overpowered-but-overly-cautious
 - Violet Evergarden: the Movie — MOVIE, 2020, 1 episodes, Drama, Fantasy, Slice of Life — https://www.aniraku.tech/watch/103047/violet-evergarden-the-movie
-- Akashic Records of Bastard Magic Instructor — TV, 2017, 12 episodes, Action, Comedy, Fantasy — https://www.aniraku.tech/watch/21700/akashic-records-of-bastard-magic-instructor
 - Kiznaiver — TV, 2016, 12 episodes, Drama, Romance, Sci-Fi — https://www.aniraku.tech/watch/21421/kiznaiver
 - The Eminence in Shadow Season 2 — TV, 2023, 12 episodes, Action, Comedy, Fantasy — https://www.aniraku.tech/watch/161964/the-eminence-in-shadow-season-2
-- 86 EIGHTY-SIX Part 2 — TV, 2021, 12 episodes, Action, Drama, Mecha — https://www.aniraku.tech/watch/131586/86-eighty-six-part-2
 - My Dress-Up Darling Season 2 — TV, 2025, 12 episodes, Comedy, Ecchi, Romance — https://www.aniraku.tech/watch/154768/my-dress-up-darling-season-2
+- 86 EIGHTY-SIX Part 2 — TV, 2021, 12 episodes, Action, Drama, Mecha — https://www.aniraku.tech/watch/131586/86-eighty-six-part-2
 - The Melancholy of Haruhi Suzumiya — TV, 2006, 14 episodes, Comedy, Mystery, Sci-Fi — https://www.aniraku.tech/watch/849/the-melancholy-of-haruhi-suzumiya
 - Is It Wrong to Try to Pick Up Girls in a Dungeon? III — TV, 2020, 12 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/112124/is-it-wrong-to-try-to-pick-up-girls-in-a-dungeon-iii
 - Cells at Work! — TV, 2018, 13 episodes, Action, Comedy, Sci-Fi — https://www.aniraku.tech/watch/100977/cells-at-work
@@ -482,16 +482,16 @@ player). Format: title — type, year, episodes, genres — URL.
 - A Certain Magical Index — TV, 2008, 24 episodes, Action, Sci-Fi, Supernatural — https://www.aniraku.tech/watch/4654/a-certain-magical-index
 - Yamada and the Seven Witches — TV, 2015, 12 episodes, Comedy, Mystery, Romance — https://www.aniraku.tech/watch/20966/yamada-and-the-seven-witches
 - Haven't You Heard? I'm Sakamoto — TV, 2016, 12 episodes, Comedy, Slice of Life — https://www.aniraku.tech/watch/21595/haven-t-you-heard-i-m-sakamoto
-- The Disastrous Life of Saiki K. Season 2 — TV, 2018, 24 episodes, Comedy, Slice of Life, Supernatural — https://www.aniraku.tech/watch/98034/the-disastrous-life-of-saiki-k-season-2
 - Kokoro Connect — TV, 2012, 13 episodes, Drama, Romance, Slice of Life — https://www.aniraku.tech/watch/11887/kokoro-connect
+- The Disastrous Life of Saiki K. Season 2 — TV, 2018, 24 episodes, Comedy, Slice of Life, Supernatural — https://www.aniraku.tech/watch/98034/the-disastrous-life-of-saiki-k-season-2
 - Josee, the Tiger and the Fish — MOVIE, 2020, 1 episodes, Drama, Romance, Slice of Life — https://www.aniraku.tech/watch/113596/josee-the-tiger-and-the-fish
 - Fate/stay night — TV, 2006, 24 episodes, Action, Fantasy, Romance — https://www.aniraku.tech/watch/356/fate-stay-night
 - Ponyo — MOVIE, 2008, 1 episodes, Adventure, Fantasy — https://www.aniraku.tech/watch/2890/ponyo
 - Baccano! — TV, 2007, 13 episodes, Action, Mystery, Supernatural — https://www.aniraku.tech/watch/2251/baccano
 - Berserk — TV, 1997, 25 episodes, Action, Adventure, Drama — https://www.aniraku.tech/watch/33/berserk
 - MASHLE: MAGIC AND MUSCLES Season 2 — TV, 2024, 12 episodes, Action, Comedy, Fantasy — https://www.aniraku.tech/watch/166610/mashle-magic-and-muscles-season-2
-- Higehiro: After Being Rejected, I Shaved and Took in a High School Runaway — TV, 2021, 13 episodes, Drama, Romance, Slice of Life — https://www.aniraku.tech/watch/114232/higehiro-after-being-rejected-i-shaved-and-took-in-a-high-school-runaway
 - Hellsing Ultimate — OVA, 2006, 10 episodes, Action, Horror, Supernatural — https://www.aniraku.tech/watch/777/hellsing-ultimate
+- Higehiro: After Being Rejected, I Shaved and Took in a High School Runaway — TV, 2021, 13 episodes, Drama, Romance, Slice of Life — https://www.aniraku.tech/watch/114232/higehiro-after-being-rejected-i-shaved-and-took-in-a-high-school-runaway
 - Kiki's Delivery Service — MOVIE, 1989, 1 episodes, Adventure, Drama, Fantasy — https://www.aniraku.tech/watch/512/kiki-s-delivery-service
 - Wise Man’s Grandchild — TV, 2019, 12 episodes, Action, Comedy, Fantasy — https://www.aniraku.tech/watch/100112/wise-man-s-grandchild
 - Fruits Basket Season 2 — TV, 2020, 25 episodes, Comedy, Drama, Psychological — https://www.aniraku.tech/watch/111762/fruits-basket-season-2
@@ -510,8 +510,8 @@ player). Format: title — type, year, episodes, genres — URL.
 - Spice and Wolf — TV, 2008, 13 episodes, Adventure, Fantasy, Romance — https://www.aniraku.tech/watch/2966/spice-and-wolf
 - Scum's Wish — TV, 2017, 12 episodes, Drama, Ecchi, Psychological — https://www.aniraku.tech/watch/21701/scum-s-wish
 - Free! -Iwatobi Swim Club- — TV, 2013, 12 episodes, Comedy, Drama, Slice of Life — https://www.aniraku.tech/watch/18507/free-iwatobi-swim-club
-- Vivy -Fluorite Eye's Song- — TV, 2021, 13 episodes, Action, Drama, Music — https://www.aniraku.tech/watch/128546/vivy-fluorite-eye-s-song
 - Tomo-chan Is a Girl! — TV, 2023, 13 episodes, Comedy, Romance, Slice of Life — https://www.aniraku.tech/watch/151806/tomo-chan-is-a-girl
+- Vivy -Fluorite Eye's Song- — TV, 2021, 13 episodes, Action, Drama, Music — https://www.aniraku.tech/watch/128546/vivy-fluorite-eye-s-song
 - Overlord IV — TV, 2022, 13 episodes, Action, Adventure, Fantasy — https://www.aniraku.tech/watch/133844/overlord-iv
 - The Angel Next Door Spoils Me Rotten — TV, 2023, 12 episodes, Romance, Slice of Life — https://www.aniraku.tech/watch/143338/the-angel-next-door-spoils-me-rotten
 - Mushoku Tensei: Jobless Reincarnation Season 3 — TV, 2026, 14 episodes, Adventure, Drama, Ecchi — https://www.aniraku.tech/watch/178789/mushoku-tensei-jobless-reincarnation-season-3
@@ -532,16 +532,16 @@ player). Format: title — type, year, episodes, genres — URL.
 - GAMERS! — TV, 2017, 12 episodes, Comedy, Drama, Romance — https://www.aniraku.tech/watch/97766/gamers
 - The Girl Who Leapt Through Time — MOVIE, 2006, 1 episodes, Drama, Romance, Sci-Fi — https://www.aniraku.tech/watch/2236/the-girl-who-leapt-through-time
 - INUYASHIKI LAST HERO — TV, 2017, 11 episodes, Action, Drama, Psychological — https://www.aniraku.tech/watch/97922/inuyashiki-last-hero
-- Darwin's Game — TV, 2020, 11 episodes, Action, Mystery, Sci-Fi — https://www.aniraku.tech/watch/105190/darwin-s-game
 - More than a Married Couple, but Not Lovers. — TV, 2022, 12 episodes, Comedy, Drama, Ecchi — https://www.aniraku.tech/watch/141949/more-than-a-married-couple-but-not-lovers
+- Darwin's Game — TV, 2020, 11 episodes, Action, Mystery, Sci-Fi — https://www.aniraku.tech/watch/105190/darwin-s-game
 - InuYasha — TV, 2000, 167 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/249/inuyasha
 - Himouto! Umaru-chan — TV, 2015, 12 episodes, Comedy, Slice of Life — https://www.aniraku.tech/watch/20987/himouto-umaru-chan
 - K — TV, 2012, 13 episodes, Action, Mystery, Supernatural — https://www.aniraku.tech/watch/14467/k
 - Kamisama Kiss — TV, 2012, 13 episodes, Comedy, Fantasy, Romance — https://www.aniraku.tech/watch/14713/kamisama-kiss
 - Attack on Titan Final Season THE FINAL CHAPTERS Special 2 — SPECIAL, 2023, 1 episodes, Action, Drama, Fantasy — https://www.aniraku.tech/watch/162314/attack-on-titan-final-season-the-final-chapters-special-2
 - The Seven Deadly Sins: Signs of A Holy War — TV, 2016, 4 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/21385/the-seven-deadly-sins-signs-of-a-holy-war
-- Food Wars! The Third Plate: Totsuki Train Arc — TV, 2018, 12 episodes, Comedy, Ecchi — https://www.aniraku.tech/watch/100773/food-wars-the-third-plate-totsuki-train-arc
 - Welcome to Demon School! Iruma-kun — TV, 2019, 23 episodes, Comedy, Fantasy — https://www.aniraku.tech/watch/107693/welcome-to-demon-school-iruma-kun
+- Food Wars! The Third Plate: Totsuki Train Arc — TV, 2018, 12 episodes, Comedy, Ecchi — https://www.aniraku.tech/watch/100773/food-wars-the-third-plate-totsuki-train-arc
 - Monster Musume: Everyday Life With Monster Girls — TV, 2015, 12 episodes, Comedy, Ecchi, Fantasy — https://www.aniraku.tech/watch/21093/monster-musume-everyday-life-with-monster-girls
 - Trigun — TV, 1998, 26 episodes, Action, Adventure, Comedy — https://www.aniraku.tech/watch/6/trigun
 - Monogatari Series Second Season — TV, 2013, 26 episodes, Comedy, Drama, Mystery — https://www.aniraku.tech/watch/17074/monogatari-series-second-season
