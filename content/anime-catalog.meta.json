@@ -1,9 +1,9 @@
 {
   "endpoint": "https://graphql.aniraku.tech/",
-  "count": 18195,
-  "featured": 147,
+  "count": 18196,
+  "featured": 149,
   "source": {
-    "total": 18195,
+    "total": 18196,
     "pages": 364,
     "filters": "type: ANIME, isAdult: false, genre_not_in: [Hentai], format_in: [TV, TV_SHORT, MOVIE, OVA, ONA, SPECIAL]"
   }

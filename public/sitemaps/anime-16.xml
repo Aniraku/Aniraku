@@ -1,8 +1,26 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://www.aniraku.tech/watch/20081/ijiwaru-baa-san-1996</loc>
+    <loc>https://www.aniraku.tech/watch/5594/fuusen-no-doratarou</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/7420/if-you-were-me-anima-vision</loc>
+    <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/11609/shuukan-shimakou-sono-toki-shimakou-ga-ugoita</loc>
+    <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/16804/solar-i-ii-iii</loc>
+    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -15,6 +33,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/108242/uneasiness-and-triangle</loc>
     <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/109690/asunal-kanayama</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -55,20 +79,20 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/199413/world-of-sphira</loc>
-    <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/206919/tom-and-jerry-forbidden-compass</loc>
-    <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/5693/shinran-sama-negai-soshite-hikari</loc>
     <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/8478/doubutsu-kankyou-kaigi</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/98962/kakinoki-mokkii</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -87,12 +111,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/109345/ikiteirutte-subarashii</loc>
     <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/109690/asunal-kanayama</loc>
-    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -122,7 +140,7 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/129175/jijia-shou-shen-baolie-feiche</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -146,7 +164,7 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/151780/balala-xiao-moxian-mofa-xing-yuan-bao</loc>
-    <lastmod>2026-12-30</lastmod>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -157,8 +175,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/8478/doubutsu-kankyou-kaigi</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/193242/chibizenji-sensei-inokori-kougiroku</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/10245/burning-village</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -176,12 +200,6 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/21768/osiris-no-tenbin-2</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/98962/kakinoki-mokkii</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -241,6 +259,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/143389/keep-forgetting</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/145766/kochira-katsushikaku-kameari-kouenmae-hashutsujo-special-odorokimomonoki-tou-no-daikessen</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
@@ -265,8 +289,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/193242/chibizenji-sensei-inokori-kougiroku</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/172965/sore-ike-anpanman-baikinman-to-ehon-no-lulun</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/177240/kawaranai-mono</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -277,14 +307,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/6730/tonde-mon-pe</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/216858/haru-to-gen-70-sai-hajimete-kosodate</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/10245/burning-village</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/6730/tonde-mon-pe</loc>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -343,8 +373,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/143389/keep-forgetting</loc>
-    <lastmod>2026-12-25</lastmod>
+    <loc>https://www.aniraku.tech/watch/133731/jiuzhou-feichang-dao</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -361,8 +391,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/172965/sore-ike-anpanman-baikinman-to-ehon-no-lulun</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/168553/monk-seishin</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -393,6 +423,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/3372/rgb-adventure</loc>
     <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/12371/bosco-no-mori-no-nakamatachi</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -451,12 +487,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/133731/jiuzhou-feichang-dao</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/138944/kero-kero-keroppi-no-mitsubachi-daisoudou</loc>
     <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
@@ -475,26 +505,26 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/168553/monk-seishin</loc>
-    <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/170511/sumikko-gurashi-sorairo-no-mainichi</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/177240/kawaranai-mono</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/176283/harimaware-koinu-2nd-season</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/179213/shaonian-bai-ma-zui-chun-feng-2nd-season</loc>
     <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/184998/maarui-kanojo-to-zannen-na-kareshi-2nd-season</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -517,8 +547,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/12371/bosco-no-mori-no-nakamatachi</loc>
-    <lastmod>2026-12-27</lastmod>
+    <loc>https://www.aniraku.tech/watch/213668/eri</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -559,8 +589,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/145841/tesla-note-mickey-to-oliver-no-agent-yousei-kouza-tsuika-kouza</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/172016/oshiri-tantei-saraba-itoshiki-oshiri-yo</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -571,20 +601,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/176283/harimaware-koinu-2nd-season</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/184998/maarui-kanojo-to-zannen-na-kareshi-2nd-season</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/216858/haru-to-gen-70-sai-hajimete-kosodate</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/204698/gelpiyo</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -607,8 +625,26 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/126880/sugar-bunnies-fleur-ova</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/128215/from-north-field</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/133728/hua-jianghu-huan-shi-men-sheng-2</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/141863/tou-xing-jiuyue-tian</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -619,20 +655,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/172016/oshiri-tantei-saraba-itoshiki-oshiri-yo</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/204698/gelpiyo</loc>
-    <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/213668/eri</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/145841/tesla-note-mickey-to-oliver-no-agent-yousei-kouza-tsuika-kouza</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -649,6 +673,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/9807/harimogu-harry</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/14069/shinjuku-shin-chan-yoiko-no-koutsuu-anzen</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -657,6 +687,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/102780/nami-hexin-2016-xinnian-tebie-ban</loc>
     <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/103466/genki-kun-no-christmas-tokyo-eki</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -673,14 +709,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/126880/sugar-bunnies-fleur-ova</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/128215/from-north-field</loc>
-    <lastmod>2026-12-16</lastmod>
+    <loc>https://www.aniraku.tech/watch/119998/geosindaejeon-baramui-sinju</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -711,12 +741,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/8191/hoshi-shinichi-s-short-shorts</loc>
     <lastmod>2026-12-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/9807/harimogu-harry</loc>
-    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -769,6 +793,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/108287/piercing-i</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/110452/neko-to-mata</loc>
     <lastmod>2026-11-23</lastmod>
     <changefreq>monthly</changefreq>
@@ -793,18 +823,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/119998/geosindaejeon-baramui-sinju</loc>
-    <lastmod>2026-12-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/141863/tou-xing-jiuyue-tian</loc>
-    <lastmod>2026-12-18</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/147886/time-prisoner-2</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -817,6 +835,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/163275/yuuwaku-office-lover-2</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/166043/medama-oyaji-no-april-fools</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -825,6 +849,18 @@
   <url>
     <loc>https://www.aniraku.tech/watch/177144/ninja-hattori-kun-nin-nin-furusato-daisakusen-no-maki</loc>
     <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/185715/shibuya-hachi-part-3</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/217442/fate-grand-order-fujimaru-ritsuka-wa-wakaranai-season-3-specials</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -853,14 +889,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/108287/piercing-i</loc>
-    <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/116324/sazae-san-dawn-to-ikka-de-hawaii-ryokou</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -889,20 +919,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/163275/yuuwaku-office-lover-2</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/166324/shashou-good</loc>
     <lastmod>2026-12-23</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/185715/shibuya-hachi-part-3</loc>
-    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -973,8 +991,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/217442/fate-grand-order-fujimaru-ritsuka-wa-wakaranai-season-3-specials</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/184812/gendai-goyaku</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1069,14 +1087,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/184812/gendai-goyaku</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/185670/perman-birdman-ga-yatte-kita</loc>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/185670/perman-birdman-ga-yatte-kita</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/204324/maro17-animation-cm</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1135,6 +1153,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/112029/chromosome-sweetheart</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/115294/yume-ga-shagandeiru</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -1172,7 +1196,7 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/138871/bakabon-osomatsu-no-curry-wo-tazunete-sanzenri</loc>
-    <lastmod>2026-12-30</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1185,6 +1209,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/174124/sore-ike-anpanman-yumeneko-no-kuni-no-nyanii</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/181835/shibuya-hachi-part-2</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1243,12 +1273,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/112029/chromosome-sweetheart</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/115864/aotu-shijie-3</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
@@ -1297,18 +1321,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/181835/shibuya-hachi-part-2</loc>
-    <lastmod>2026-12-14</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/204324/maro17-animation-cm</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/9070/oden-kun</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -1329,12 +1341,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/102713/little-yeyos</loc>
     <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/103466/genki-kun-no-christmas-tokyo-eki</loc>
-    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1411,6 +1417,18 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/187596/animecanvas-concept-movie</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/192634/akai-kitsune-midori-no-tanuki-web-cm-hitori-no-yoru-to-akamidori</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/198411/nezumi-kun-no-chokki-tv</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
@@ -1423,8 +1441,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/8999/origami-warriors</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/217624/petitcure-precure-fairies-season-4</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1461,6 +1479,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/103362/shiwan-ge-leng-xiaohua-2</loc>
     <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/104552/zombie-clay-animation-life-of-the-dead</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1519,20 +1543,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/187596/animecanvas-concept-movie</loc>
-    <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/192634/akai-kitsune-midori-no-tanuki-web-cm-hitori-no-yoru-to-akamidori</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/217624/petitcure-precure-fairies-season-4</loc>
+    <loc>https://www.aniraku.tech/watch/175889/jiu-tian-xuan-di-jue-5</loc>
     <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/8999/origami-warriors</loc>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1567,14 +1585,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/104552/zombie-clay-animation-life-of-the-dead</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/119455/naita-aka-oni</loc>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/119455/naita-aka-oni</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/121431/yurayura-ki</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1597,14 +1615,20 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/175889/jiu-tian-xuan-di-jue-5</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/199359/shen-hai-yu-jin</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/199359/shen-hai-yu-jin</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/202420/red-shoes-and-the-seven-dwarfs</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/220875/yami-shibai-18</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1675,20 +1699,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/121431/yurayura-ki</loc>
-    <lastmod>2026-12-17</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/128021/kaibutsu-kun-kaibutsu-land-e-no-shoutai</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/129871/eomma-chaja-sammanli</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1717,14 +1735,20 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/195383/muzik-tiger-in-the-forest-2</loc>
-    <lastmod>2026-12-22</lastmod>
+    <loc>https://www.aniraku.tech/watch/186836/tianming-da-zhuzai</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/202420/red-shoes-and-the-seven-dwarfs</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/188753/gekkan-nanmono-anime</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/195383/muzik-tiger-in-the-forest-2</loc>
+    <lastmod>2026-12-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1807,8 +1831,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/186836/tianming-da-zhuzai</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/206844/the-baby-bread</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/218011/raccoon-dog-fox</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1837,6 +1867,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/120137/nulu-chan-and-me</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/140390/the-sale</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -1849,20 +1885,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/188753/gekkan-nanmono-anime</loc>
+    <loc>https://www.aniraku.tech/watch/200373/ootsuchi-chou-kagura-dai-hammer</loc>
     <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/206844/the-baby-bread</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/218011/raccoon-dog-fox</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/220663/the-chatty-jewel-and-the-phantom-thieves-pilot</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -1897,12 +1927,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/120137/nulu-chan-and-me</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/121047/kidou</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
@@ -1927,8 +1951,20 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/200373/ootsuchi-chou-kagura-dai-hammer</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/166054/anime-ban-toukaidou-yotsuya-kaidan</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/178067/girls-f1st-gt</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/217628/wanmei-shijie-7</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2005,32 +2041,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/166054/anime-ban-toukaidou-yotsuya-kaidan</loc>
-    <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/166417/da-tang-chengfeng-lu</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/178067/girls-f1st-gt</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/182142/ginga-tetsudou-999-niji-no-michishirube</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/220875/yami-shibai-18</loc>
-    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2053,8 +2065,20 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/97953/onizushi</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/103919/nose-tale</loc>
     <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/109355/bus-and-my-hero</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2107,8 +2131,14 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/166417/da-tang-chengfeng-lu</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/174709/the-dog-s-tea</loc>
-    <lastmod>2026-12-25</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2125,8 +2155,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/97953/onizushi</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/6687/chinyuuki-tarou-to-yukai-na-nakama-tachi</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/20476/goannai-shimasu-another-world-e</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2139,12 +2175,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/104289/aigan-kaijuu</loc>
     <lastmod>2026-11-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/109355/bus-and-my-hero</loc>
-    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2222,19 +2252,13 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/206160/yun-shen-buzhi-meng-2</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/213861/let-s-roll-cinnamoroll-2</loc>
     <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/6687/chinyuuki-tarou-to-yukai-na-nakama-tachi</loc>
-    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2247,12 +2271,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/19717/zoku-naniwa-yuukyouden</loc>
     <lastmod>2026-12-23</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/20476/goannai-shimasu-another-world-e</loc>
-    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2366,7 +2384,7 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/121717/ohayou-hakushon-daimaou</loc>
-    <lastmod>2026-12-30</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2389,12 +2407,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/220663/the-chatty-jewel-and-the-phantom-thieves-pilot</loc>
-    <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/6761/cynical-hysterie-hour-yoru-wa-tanoshii</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -2408,12 +2420,6 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/18475/kagayake-yuujou-no-v-sign</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/18731/bokutachi-no-peace-river</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -2467,6 +2473,24 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/176579/damedayo</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/185539/alps-no-roujin-heidi-no-ojii-san</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/185645/oshiri-tantei-9</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/188653/punirunes-puni-3</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
@@ -2479,8 +2503,20 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/214871/ling-long-movie</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/16814/son-goku-war-and-the-stars</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/18731/bokutachi-no-peace-river</loc>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2527,6 +2563,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/129260/juejing-biannianshi</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/139263/the-body-in-the-mind</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
@@ -2545,32 +2587,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/176579/damedayo</loc>
-    <lastmod>2026-12-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/185539/alps-no-roujin-heidi-no-ojii-san</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/185645/oshiri-tantei-9</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/180847/pihotek</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/198948/host-ni-iroiro-kiitemita</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/214871/ling-long-movie</loc>
-    <lastmod>2026-12-30</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2589,6 +2613,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/16806/super-titans-15</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/19053/kaitou-jigoma-ongaku-hen</loc>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2613,12 +2643,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/112035/awol-compression-re-mix</loc>
     <lastmod>2026-12-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/129260/juejing-biannianshi</loc>
-    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2653,12 +2677,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/180847/pihotek</loc>
-    <lastmod>2026-12-25</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/204473/danyuan-meng-changjiu</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
@@ -2683,6 +2701,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/17006/sore-ike-anpanman-utaou-odorou-minna-no-christmas</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/17321/pro-golfer-saru-kouga-hikyou-kage-no-ninpou-golfer-sanjou</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -2691,12 +2715,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/18577/noobow-mini-theater</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/19053/kaitou-jigoma-ongaku-hen</loc>
-    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2719,6 +2737,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/114110/zhun-xing</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/120134/da-shi-tianxia</loc>
     <lastmod>2026-12-10</lastmod>
     <changefreq>monthly</changefreq>
@@ -2727,6 +2751,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/121081/kana-kana-kazoku-x-himitsukessha-taka-no-tsume-collaboration-film</loc>
     <lastmod>2026-12-27</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/126863/kamen-no-marionette-tachi</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2755,6 +2785,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/148826/object</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/153474/di-ba</loc>
     <lastmod>2026-11-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -2775,6 +2811,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/168870/hello-kitty-no-minna-no-mori-wo-mamore</loc>
     <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/182772/pochars</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2809,12 +2851,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/17006/sore-ike-anpanman-utaou-odorou-minna-no-christmas</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/104364/n-sheng-sushe-richang</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -2823,12 +2859,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/111853/tug-tug</loc>
     <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/114110/zhun-xing</loc>
-    <lastmod>2026-12-08</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2846,7 +2876,13 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/136546/balala-xiao-moxian-mofa-hai-ying-bao-2</loc>
-    <lastmod>2026-12-30</lastmod>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/138561/long-wu</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2857,14 +2893,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/145777/kochira-katsushikaku-kameari-kouenmae-hashutsujo-special-ryoutsu-vs-nakimushi-idol-nihon-isshuu-dai-sugoroku-game</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/145000/zenryoku-usagi-2023</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/148826/object</loc>
-    <lastmod>2026-12-11</lastmod>
+    <loc>https://www.aniraku.tech/watch/145777/kochira-katsushikaku-kameari-kouenmae-hashutsujo-special-ryoutsu-vs-nakimushi-idol-nihon-isshuu-dai-sugoroku-game</loc>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2881,20 +2917,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/182772/pochars</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/184296/terrarium-adventure</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/185828/great-journey-of-teenagers-4th-season</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/199008/uso-tantei-tomanto</loc>
-    <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2935,20 +2965,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/126863/kamen-no-marionette-tachi</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/130979/chongsheng-xiangfeng-gei-ni-wo-de-dujia-chong-ni</loc>
     <lastmod>2026-12-18</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/138561/long-wu</loc>
-    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -2965,20 +2983,26 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/145000/zenryoku-usagi-2023</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/146583/wo-shi-nezha-2-danao-dong-hai</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/184296/terrarium-adventure</loc>
-    <lastmod>2026-12-25</lastmod>
+    <loc>https://www.aniraku.tech/watch/185903/dive-in</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/199008/uso-tantei-tomanto</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/220183/lanxi-zhen</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3009,6 +3033,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/108838/boo-boo-boy</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/114525/rootless-heart</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3057,18 +3087,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/169747/to-day-plus-one</loc>
     <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/185903/dive-in</loc>
-    <lastmod>2026-12-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/220183/lanxi-zhen</loc>
-    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3151,12 +3169,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/114525/rootless-heart</loc>
-    <lastmod>2026-12-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/117228/recruit-rhapsody</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
@@ -3223,6 +3235,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/207031/sayonara-end-roll-short-douga</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/9886/ganbare-moudouken-serv</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -3277,8 +3295,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/122331/quanhuang-juexing</loc>
-    <lastmod>2026-12-21</lastmod>
+    <loc>https://www.aniraku.tech/watch/127890/drawing</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3373,8 +3391,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/127890/drawing</loc>
-    <lastmod>2026-12-11</lastmod>
+    <loc>https://www.aniraku.tech/watch/122331/quanhuang-juexing</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3409,8 +3427,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/207031/sayonara-end-roll-short-douga</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/198694/wangzhe-rongyao-rongyao-zhi-zhang-mingyun-pian</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3469,6 +3487,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/129867/happy-seven-the-tv-manga-chibi-chara-moshimo-gekijou</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/140307/sore-ike-anpanman-kuroyuki-hime-to-mote-mote-baikinman</loc>
     <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
@@ -3481,8 +3505,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/198694/wangzhe-rongyao-rongyao-zhi-zhang-mingyun-pian</loc>
-    <lastmod>2026-12-23</lastmod>
+    <loc>https://www.aniraku.tech/watch/204742/tomo-ni-kagayaku-ashita-no-tame-ni</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3523,6 +3547,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/103465/genki-kun-no-oshougatsu-tokyo-eki</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/106551/fishing</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -3559,12 +3589,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/129867/happy-seven-the-tv-manga-chibi-chara-moshimo-gekijou</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/141927/xiaolong-de-suishen-kongjian</loc>
     <lastmod>2026-12-26</lastmod>
     <changefreq>monthly</changefreq>
@@ -3579,6 +3603,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/148077/my-shelter</loc>
     <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/148375/fairy-flower</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3601,14 +3631,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/199434/tianyuan</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/185793/youtunya-christmas-tokubetsu-hen</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/204742/tomo-ni-kagayaku-ashita-no-tame-ni</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/199434/tianyuan</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3627,12 +3657,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/215523/shen-yin-wangzuo-sheng-babie-zhi-zhan</loc>
     <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/217628/wanmei-shijie-7</loc>
-    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3656,12 +3680,6 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/19547/beompeoking-jaepeo</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/103465/genki-kun-no-oshougatsu-tokyo-eki</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
@@ -3709,14 +3727,20 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/145475/sore-ike-anpanman-baikinman-to-3-bai-punch</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/140140/ak-mofa-shaon</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/148375/fairy-flower</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/140342/in-full-bloom</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/145475/sore-ike-anpanman-baikinman-to-3-bai-punch</loc>
+    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3727,8 +3751,20 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/196061/the-doraemons-mystery-x-mas-daisakusen</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/207855/maru-neun-gangjwi</loc>
     <lastmod>2026-12-21</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/2750/heisei-inu-monogatari-bow-genshi-inu-monogatari-bow</loc>
+    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3787,26 +3823,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/140140/ak-mofa-shaon</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/140342/in-full-bloom</loc>
-    <lastmod>2026-12-02</lastmod>
+    <loc>https://www.aniraku.tech/watch/154341/mee</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/162693/ashita-kirarin</loc>
     <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/176913/fushigi-no-kuni-no-alice</loc>
-    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3819,24 +3843,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/180867/kenritsu-umisora-koukou-yakyuubu-in-yamashita-tarou-kun</loc>
     <lastmod>2026-12-26</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/185793/youtunya-christmas-tokubetsu-hen</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/196061/the-doraemons-mystery-x-mas-daisakusen</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/2750/heisei-inu-monogatari-bow-genshi-inu-monogatari-bow</loc>
-    <lastmod>2026-12-11</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3901,8 +3907,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/154341/mee</loc>
-    <lastmod>2026-12-11</lastmod>
+    <loc>https://www.aniraku.tech/watch/145894/bird-in-the-peninsula</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3921,6 +3927,24 @@
   <url>
     <loc>https://www.aniraku.tech/watch/168249/lang-lang-shao-nu-lan</loc>
     <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/176913/fushigi-no-kuni-no-alice</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/204539/heroes-of-the-game</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/214834/path-of-progress</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -3985,12 +4009,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/145894/bird-in-the-peninsula</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/154468/moon-man</loc>
     <lastmod>2026-12-24</lastmod>
     <changefreq>monthly</changefreq>
@@ -4015,14 +4033,20 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/204539/heroes-of-the-game</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/193617/kaguya-hime</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/214834/path-of-progress</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/206195/fan-ying</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/214067/20001-an-earth-odyssey</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4105,6 +4129,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/149086/iizuna-fair</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/166445/feng-huo-zhan-ji</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
@@ -4112,25 +4142,19 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/168559/sylvanian-families-freya-s-happy-diary</loc>
-    <lastmod>2026-12-23</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/193617/kaguya-hime</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/182546/dr-slump-robot-taiketsu-shukuteki-dr-mashirito-toujou-keen-de-yuushou-penguin-grand-prix</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/206195/fan-ying</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/214067/20001-an-earth-odyssey</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/198408/chikyuu-no-latair</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4207,12 +4231,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/149086/iizuna-fair</loc>
-    <lastmod>2026-12-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/153491/xiong-bing-lian-4</loc>
     <lastmod>2026-12-03</lastmod>
     <changefreq>monthly</changefreq>
@@ -4231,8 +4249,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/182546/dr-slump-robot-taiketsu-shukuteki-dr-mashirito-toujou-keen-de-yuushou-penguin-grand-prix</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/168552/the-princess-of-the-desert-kingdom</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4291,26 +4309,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/147338/henkei-sakuhin-dai-5-ban-rembrandt-no-shudai-ni-yoru-henkei-kaitai-to-saikousei</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/168552/the-princess-of-the-desert-kingdom</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/186758/lord-of-infinite-realms</loc>
     <lastmod>2026-12-27</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/198408/chikyuu-no-latair</loc>
-    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4363,6 +4363,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/18773/stag-beetle-tsumami</loc>
+    <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/113271/tomato-confit</loc>
     <lastmod>2026-12-15</lastmod>
     <changefreq>monthly</changefreq>
@@ -4411,6 +4417,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/147338/henkei-sakuhin-dai-5-ban-rembrandt-no-shudai-ni-yoru-henkei-kaitai-to-saikousei</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/156623/shi-wang-zhe-a-2</loc>
     <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
@@ -4429,6 +4441,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/220698/douluo-dalu-3-longwang-chuanshuo</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/10237/ki-fighter</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -4443,12 +4461,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/18353/hadakya-no-otonosama</loc>
     <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/18773/stag-beetle-tsumami</loc>
-    <lastmod>2026-12-27</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4741,6 +4753,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/143380/polar-bear-bears-boredom</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/143549/shin-q-saiyuuki</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -4749,6 +4767,12 @@
   <url>
     <loc>https://www.aniraku.tech/watch/148836/cosmos-summer</loc>
     <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/150846/youkai-ningen-bem-part-ii</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4765,8 +4789,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/220698/douluo-dalu-3-longwang-chuanshuo</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/200446/first-light</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/217391/1999-occult-countermeasures-department</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4819,6 +4849,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/103706/dragon-egg</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/103970/bai-bian-zhuzhu-xia</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -4867,20 +4903,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/143380/polar-bear-bears-boredom</loc>
-    <lastmod>2026-12-20</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/150084/cray-shin-paradise-made-in-saitama</loc>
     <lastmod>2026-12-31</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/150846/youkai-ningen-bem-part-ii</loc>
-    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4891,8 +4915,20 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/177443/megaton-kyuu-musashi-pilot</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/195173/shibuya-hachi-part-4</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/199088/shenguo-zhi-shang-2</loc>
-    <lastmod>2026-12-20</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4933,12 +4969,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/103706/dragon-egg</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/107300/xiao-hua-xian-2</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -4951,8 +4981,20 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/114619/santa-no-yama-yousei-no-mori</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/116237/4-stories</loc>
     <lastmod>2026-12-11</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/120132/mikosuri-han-gekijou</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4963,8 +5005,14 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/148823/lovesome</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/151091/strawberry-candy</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -4975,20 +5023,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/177443/megaton-kyuu-musashi-pilot</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/186206/cat-god</loc>
     <lastmod>2026-12-23</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/200446/first-light</loc>
-    <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5001,12 +5037,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/214435/title-to-be-announced</loc>
     <lastmod>2026-12-18</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/217391/1999-occult-countermeasures-department</loc>
-    <lastmod>2026-12-31</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5077,18 +5107,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/114619/santa-no-yama-yousei-no-mori</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/120132/mikosuri-han-gekijou</loc>
-    <lastmod>2026-12-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/130366/funky-fables</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -5101,20 +5119,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/148823/lovesome</loc>
-    <lastmod>2026-12-10</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/158700/hi-no-tori-kizuna-hen</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/160856/anpanman-dororin-and-the-transformation-carnival</loc>
-    <lastmod>2026-12-31</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5133,12 +5139,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/182159/star-catch-teenieping</loc>
     <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/195173/shibuya-hachi-part-4</loc>
-    <lastmod>2026-12-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5185,6 +5185,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/135460/oniku-daisuki-zeushi-kun-3-ki-suteki-na-hamburger</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/141884/long-sword</loc>
     <lastmod>2026-12-23</lastmod>
     <changefreq>monthly</changefreq>
@@ -5197,14 +5203,44 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/143295/new-tokyo-ondo</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/145707/kakko-kawaii-sengen-ova</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/148075/yamakagashi</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/148378/anxious-body</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/160856/anpanman-dororin-and-the-transformation-carnival</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/180520/dessert-catch-teenieping</loc>
     <lastmod>2026-12-30</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/181867/shinobanai-crypto-ninja-sakuya-san-no-maki</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5293,8 +5329,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/135460/oniku-daisuki-zeushi-kun-3-ki-suteki-na-hamburger</loc>
-    <lastmod>2026-12-30</lastmod>
+    <loc>https://www.aniraku.tech/watch/137712/tian-wai-tian</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5311,32 +5347,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/143295/new-tokyo-ondo</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/143560/bajie-zhi-tian-peng-xiajie</loc>
     <lastmod>2026-11-24</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/145707/kakko-kawaii-sengen-ova</loc>
-    <lastmod>2026-12-22</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/145776/kochira-katsushikaku-kameari-kouenmae-hashutsujo-special-ryoutsu-ke-san-dai-ougonkyou-e-no-chindouchuu</loc>
     <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/148378/anxious-body</loc>
-    <lastmod>2026-11-21</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5365,20 +5383,26 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/181867/shinobanai-crypto-ninja-sakuya-san-no-maki</loc>
-    <lastmod>2026-12-31</lastmod>
+    <loc>https://www.aniraku.tech/watch/184182/zenryoku-usagi-season-2</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/198413/jochum-season-2</loc>
-    <lastmod>2026-12-15</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/199795/enjou-bokumetsu-mahou-shoujo-aiko</loc>
     <lastmod>2026-12-31</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/218257/eiga-precure-saishinsaku-provisional-title</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5461,12 +5485,6 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/137712/tian-wai-tian</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
     <loc>https://www.aniraku.tech/watch/143892/zhao-xiao-gege</loc>
     <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
@@ -5485,8 +5503,20 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/180677/danryoku-saiteki-kai</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/182301/wish-cat</loc>
     <lastmod>2026-12-04</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/193238/gakkou-de-wa-oshiete-kurenai-taisetsu-na-koto</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5581,26 +5611,8 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/180677/danryoku-saiteki-kai</loc>
-    <lastmod>2026-12-18</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/184182/zenryoku-usagi-season-2</loc>
-    <lastmod>2026-12-16</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/193238/gakkou-de-wa-oshiete-kurenai-taisetsu-na-koto</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/218257/eiga-precure-saishinsaku-provisional-title</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/186542/soreike-anpanman-chapon-no-hero</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5667,12 +5679,6 @@
   <url>
     <loc>https://www.aniraku.tech/watch/169757/in-my-room</loc>
     <lastmod>2026-12-24</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/186542/soreike-anpanman-chapon-no-hero</loc>
-    <lastmod>2026-12-30</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5773,6 +5779,12 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/98628/jingisukan-no-jin-kun</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/103489/mr-shape-high-touch-taisou</loc>
     <lastmod>2026-12-29</lastmod>
     <changefreq>monthly</changefreq>
@@ -5839,8 +5851,20 @@
     <priority>0.7</priority>
   </url>
   <url>
+    <loc>https://www.aniraku.tech/watch/163789/gumihodyeon</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://www.aniraku.tech/watch/169377/taiko-no-tatsujin-2022</loc>
     <lastmod>2026-12-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/176922/jubito</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5858,7 +5882,7 @@
   </url>
   <url>
     <loc>https://www.aniraku.tech/watch/204696/little-twin-stars-hajimari-no-monogatari</loc>
-    <lastmod>2026-12-29</lastmod>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5893,8 +5917,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/98628/jingisukan-no-jin-kun</loc>
-    <lastmod>2026-12-29</lastmod>
+    <loc>https://www.aniraku.tech/watch/20445/voice-actor-force-voicetorm-7</loc>
+    <lastmod>2027-01-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://www.aniraku.tech/watch/98611/dekiru-kana</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -5959,44 +5989,14 @@
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/176922/jubito</loc>
-    <lastmod>2026-12-25</lastmod>
+    <loc>https://www.aniraku.tech/watch/176634/duel-masters-special-movie-do-ka</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.aniraku.tech/watch/6063/penguin-no-mondai-movie</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/10239/mayutoro-the-toons</loc>
-    <lastmod>2026-12-29</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/15069/robin-with-his-100-friends-season-2</loc>
-    <lastmod>2026-12-30</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/20445/voice-actor-force-voicetorm-7</loc>
-    <lastmod>2026-12-11</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/98611/dekiru-kana</loc>
-    <lastmod>2026-11-23</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  <url>
-    <loc>https://www.aniraku.tech/watch/103456/kitsutsuki-the-ten-hole-stories</loc>
-    <lastmod>2026-12-11</lastmod>
+    <loc>https://www.aniraku.tech/watch/178620/lucky-bunny-lunny-mx-birthday</loc>
+    <lastmod>2027-01-01</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
